@@ -53,7 +53,7 @@
     <link rel="alternate" hreflang="fr" href="{{ $appUrl.$pagePath }}?lang=fr">
     <link rel="alternate" hreflang="x-default" href="{{ $canonical }}">
     <link rel="icon" type="image/x-icon" href="{{ $appUrl.'/favicon.ico' }}">
-    <link rel="icon" type="image/png" href="{{ $appUrl.'/images/logos/travelconnect-square.png' }}" sizes="256x256">
+    <link rel="icon" type="image/png" href="{{ $appUrl.'/images/logos/travelconnect-square.png' }}" sizes="192x192">
     <link rel="apple-touch-icon" href="{{ $appUrl.'/images/logos/travelconnect-square.png' }}">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="{{ app()->getLocale() === 'fr' ? 'fr_CM' : 'en_CM' }}">
