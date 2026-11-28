@@ -67,6 +67,7 @@ class SeoMetadataTest extends TestCase
         $response = $this->get('/robots.txt');
 
         $response->assertOk();
+        $response->assertSee('Allow: /$', false);
         $response->assertSee('Disallow: /admin/', false);
         $response->assertSee('Disallow: /account/', false);
         $response->assertSee('Disallow: /agency/', false);
