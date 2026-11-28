@@ -60,6 +60,8 @@ class SeoMetadataTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('name="robots" content="noindex, nofollow"', false);
+        $response->assertSee('rel="icon" type="image/png" href="'.asset('images/logos/travelconnect-square.png').'" sizes="192x192"', false);
+        $response->assertSee('rel="apple-touch-icon" href="'.asset('images/logos/travelconnect-square.png').'"', false);
     }
 
     public function test_robots_excludes_private_workspaces(): void
