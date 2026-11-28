@@ -8,8 +8,10 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as GoogleUser;
 use Mockery;
 use Tests\TestCase;
@@ -42,6 +44,38 @@ class GoogleAuthControllerTest extends TestCase
     public function test_auth_debug_endpoint_is_not_public(): void
     {
         $this->get('/debug-auth')->assertNotFound();
+    }
+
+    public function test_google_callback_logs_session_diagnostics_without_logging_state_values(): void
+    {
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')
+            ->once()
+            ->andThrow(new InvalidStateException);
+        Socialite::shouldReceive('driver')
+            ->once()
+            ->with('google')
+            ->andReturn($provider);
+        Log::spy();
+
+        $response = $this->withSession(['state' => 'stored-oauth-state'])
+            ->get(route('google.callback', [
+                'code' => 'authorization-code',
+                'state' => 'returned-oauth-state',
+            ]));
+
+        $response->assertRedirect(route('login'));
+        Log::shouldHaveReceived('warning')
+            ->with('Google OAuth callback verification failed.', Mockery::on(
+                function (array $context): bool {
+                    return $context['session_driver'] === config('session.driver')
+                        && $context['session_state_present']
+                        && ! $context['state_matches']
+                        && ! array_key_exists('stored_state', $context)
+                        && ! array_key_exists('returned_state', $context);
+                },
+            ))
+            ->once();
     }
 
     public function test_links_a_gmail_account_without_changing_existing_account_data(): void
