@@ -163,6 +163,15 @@ class GoogleAuthController extends Controller
             return $this->redirectToLoginWithError('Google sign-in was cancelled. You can try again or use your password.');
         }
 
+        $storedState = $request->session()->get('state');
+        $returnedState = $request->input('state');
+        $sessionCookieName = (string) config('session.cookie', '');
+        $sessionStatePresent = is_string($storedState) && $storedState !== '';
+        $stateMatches = $sessionStatePresent
+            && is_string($returnedState)
+            && $returnedState !== ''
+            && hash_equals($storedState, $returnedState);
+
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (Throwable $exception) {
@@ -182,6 +191,10 @@ class GoogleAuthController extends Controller
                 'has_code' => $request->query->has('code'),
                 'has_state' => $request->query->has('state'),
                 'has_error' => $request->query->has('error'),
+                'session_driver' => config('session.driver'),
+                'session_cookie_present' => $sessionCookieName !== '' && $request->cookies->has($sessionCookieName),
+                'session_state_present' => $sessionStatePresent,
+                'state_matches' => $stateMatches,
             ]);
 
             return $this->redirectToLoginWithError('We could not verify your Google sign-in. Please try again.');
