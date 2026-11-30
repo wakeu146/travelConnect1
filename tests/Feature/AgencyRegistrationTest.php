@@ -20,7 +20,7 @@ class AgencyRegistrationTest extends TestCase
         $response = $this->post(route('register.agency.store'), [
             'agency_name' => 'North Star Travel',
             'name' => 'Alex Morgan',
-            'email' => 'alex@example.com',
+            'email' => 'Alex@Example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
             'terms' => '1',
@@ -33,6 +33,7 @@ class AgencyRegistrationTest extends TestCase
 
         $this->assertTrue($user->isAgencyOwner());
         $this->assertAuthenticatedAs($user);
+        $this->assertSame('alex@example.com', $user->email);
         $this->assertDatabaseHas('agencies', [
             'user_id' => $user->id,
             'company_name' => 'North Star Travel',
