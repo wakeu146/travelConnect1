@@ -57,6 +57,8 @@ class AuthController extends Controller
 
     public function registerTraveler(Request $request): RedirectResponse
     {
+        $this->normalizeEmailInput($request);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
@@ -89,6 +91,8 @@ class AuthController extends Controller
         Request $request,
         AdminOperationalNotificationService $adminNotifications,
     ): RedirectResponse {
+        $this->normalizeEmailInput($request);
+
         $data = $request->validate([
             'agency_name' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
@@ -140,8 +144,9 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
-        $credentials['email'] = Str::lower($credentials['email']);
-        $user = User::query()->where('email', $credentials['email'])->first();
+        $credentials['email'] = Str::lower(trim($credentials['email']));
+        $user = User::query()->where('email', $credentials['email'])->first()
+            ?? User::query()->whereRaw('LOWER(email) = ?', [$credentials['email']])->first();
 
         if ($user?->isAdmin() && $adminSecurity->isPasswordLockedOut($user)) {
             $adminSecurity->recordPasswordLockoutAttempt($user, $credentials['email'], $request);
@@ -149,7 +154,12 @@ class AuthController extends Controller
             return back()->withErrors(['email' => __('messages.credentials_invalid')])->onlyInput('email');
         }
 
-        if (! Auth::validate($credentials)) {
+        $authenticationCredentials = $credentials;
+        if ($user) {
+            $authenticationCredentials['email'] = $user->email;
+        }
+
+        if (! Auth::validate($authenticationCredentials)) {
             $adminSecurity->recordFailedPasswordAttempt($user, $credentials['email'], $request);
 
             return back()->withErrors(['email' => __('messages.credentials_invalid')])->onlyInput('email');
@@ -340,5 +350,14 @@ class AuthController extends Controller
     private function performDummyResetWork(): void
     {
         Hash::make(Str::random(32));
+    }
+
+    private function normalizeEmailInput(Request $request): void
+    {
+        $email = $request->input('email');
+
+        if (is_string($email)) {
+            $request->merge(['email' => Str::lower(trim($email))]);
+        }
     }
 }
