@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -92,6 +93,7 @@ class GoogleAuthControllerTest extends TestCase
             'google_id' => null,
         ]);
         $agency = Agency::factory()->create(['user_id' => $user->id]);
+        $this->trustCurrentDevice($user);
         $this->fakeGoogleUser([
             'id' => 'google-owner-id',
             'email' => 'OWNER@gmail.com',
@@ -120,6 +122,7 @@ class GoogleAuthControllerTest extends TestCase
             'email' => 'owner@travel.example',
             'google_id' => null,
         ]);
+        $this->trustCurrentDevice($user);
         $this->fakeGoogleUser([
             'id' => 'workspace-google-id',
             'email' => 'OWNER@TRAVEL.EXAMPLE',
@@ -243,6 +246,7 @@ class GoogleAuthControllerTest extends TestCase
             'role' => UserRole::TRAVELER,
             'google_id' => 'stable-google-id',
         ]);
+        $this->trustCurrentDevice($user);
         $this->fakeGoogleUser([
             'id' => 'stable-google-id',
             'email' => 'current-address@gmail.com',
@@ -343,5 +347,15 @@ class GoogleAuthControllerTest extends TestCase
             ->once()
             ->with('google')
             ->andReturn($provider);
+    }
+
+    private function trustCurrentDevice(User $user): void
+    {
+        $token = Str::random(64);
+        $user->trustedUserDevices()->create([
+            'token_hash' => hash('sha256', $token),
+            'user_agent' => 'Feature test browser',
+        ]);
+        $this->withCookie('travelconnect_trusted_device', $token);
     }
 }

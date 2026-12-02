@@ -39,6 +39,39 @@ class PasswordRecoveryTest extends TestCase
         Notification::assertSentTo($user, PasswordResetCode::class);
     }
 
+    public function test_password_reset_code_expires_after_one_minute(): void
+    {
+        $user = User::factory()->create(['email' => 'traveler@example.com']);
+        Mail::fake();
+        Notification::fake();
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertRedirect(route('password.code'));
+
+        $code = null;
+        Notification::assertSentTo(
+            $user,
+            PasswordResetCode::class,
+            function (PasswordResetCode $notification) use (&$code): bool {
+                $code = $notification->code;
+
+                return true;
+            },
+        );
+        $this->assertIsString($code);
+
+        $this->travel(61)->seconds();
+
+        $this->from(route('password.code'))
+            ->withSession(['password_reset_email' => $user->email])
+            ->post(route('password.code.verify'), [
+                'email' => $user->email,
+                'code' => $code,
+            ])
+            ->assertRedirect(route('password.code'))
+            ->assertSessionHasErrors('code');
+    }
+
     public function test_admin_normal_and_unknown_reset_requests_have_the_same_neutral_response(): void
     {
         $admin = User::factory()->withRole(UserRole::ADMIN)->create(['email' => 'admin-reset@example.com']);
@@ -111,7 +144,7 @@ class PasswordRecoveryTest extends TestCase
             'email' => $email,
             'code_hash' => Hash::make('123456'),
             'attempts' => 0,
-            'expires_at' => now()->addMinutes(10),
+            'expires_at' => now()->addMinute(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -134,7 +167,7 @@ class PasswordRecoveryTest extends TestCase
             'email' => $email,
             'code_hash' => Hash::make('123456'),
             'attempts' => 0,
-            'expires_at' => now()->addMinutes(10),
+            'expires_at' => now()->addMinute(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);

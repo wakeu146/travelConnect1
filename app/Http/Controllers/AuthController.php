@@ -9,6 +9,8 @@ use App\Notifications\PasswordResetCode;
 use App\Services\AdminAuthenticationService;
 use App\Services\AdminLoginSecurityService;
 use App\Services\AdminOperationalNotificationService;
+use App\Services\UserLoginSecurityService;
+use App\Services\UserSecurityNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,19 +46,97 @@ class AuthController extends Controller
         return back()->with('status', 'Profile photo updated.');
     }
 
-    public function updatePassword(Request $request): RedirectResponse
-    {
+    public function updatePassword(
+        Request $request,
+        UserSecurityNotificationService $securityNotifications,
+        UserLoginSecurityService $loginSecurity,
+    ): RedirectResponse {
         $data = $request->validate([
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $request->user()->update(['password' => $data['password']]);
+        $user = $request->user();
+        $user->update(['password' => $data['password']]);
+        $loginSecurity->invalidatePendingChallenges($user);
+        $securityNotifications->send($user, 'password_changed', [
+            'ip_address' => $request->ip(),
+            'device' => $request->userAgent() ?? '',
+        ]);
 
         return back()->with('password_status', __('messages.password_updated_successfully'));
     }
 
-    public function registerTraveler(Request $request): RedirectResponse
-    {
+    public function updateProfile(
+        Request $request,
+        UserSecurityNotificationService $securityNotifications,
+        UserLoginSecurityService $loginSecurity,
+    ): RedirectResponse {
+        $this->normalizeEmailInput($request);
+        $user = $request->user();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:191', 'unique:users,email,'.$user->id],
+            'phone' => ['nullable', 'string', 'max:30'],
+        ]);
+        $data['email'] = Str::lower(trim($data['email']));
+
+        $previousEmail = $user->email;
+        $emailChanged = $previousEmail !== $data['email'];
+        $phoneChanged = $user->phone !== ($data['phone'] ?? null);
+        $user->forceFill([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'] ?? null,
+            ...($emailChanged ? [
+                'email_verified_at' => null,
+                'email_verification_required' => true,
+            ] : []),
+        ])->save();
+
+        if ($emailChanged) {
+            $loginSecurity->invalidatePendingChallenges($user);
+            $securityNotifications->sendToAddress(
+                $previousEmail,
+                $user->name,
+                'email_changed_old',
+                ['new_email' => $user->email],
+                $user->id,
+            );
+            $securityNotifications->send($user, 'email_changed_new', ['old_email' => $previousEmail]);
+
+            if ($phoneChanged) {
+                $securityNotifications->sendToAddress(
+                    $previousEmail,
+                    $user->name,
+                    'phone_changed',
+                    userId: $user->id,
+                );
+            }
+
+            $request->session()->put('pending_email_verification_user_id', $user->id);
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            $request->session()->put('pending_email_verification_user_id', $user->id);
+
+            $sent = $securityNotifications->sendVerificationLink($user);
+
+            return redirect()->route('verification.notice')->with('status', $sent
+                ? __('messages.email_verification_sent_after_change')
+                : __('messages.email_verification_send_failed'));
+        }
+
+        if ($phoneChanged) {
+            $securityNotifications->send($user, 'phone_changed');
+        }
+
+        return back()->with('status', __('messages.profile_updated'));
+    }
+
+    public function registerTraveler(
+        Request $request,
+        UserSecurityNotificationService $securityNotifications,
+    ): RedirectResponse {
         $this->normalizeEmailInput($request);
 
         $data = $request->validate([
@@ -76,20 +156,22 @@ class AuthController extends Controller
             'email' => $data['email'],
             'password' => $data['password'],
         ]);
-        $user->forceFill(['role' => UserRole::TRAVELER])->save();
+        $user->forceFill([
+            'role' => UserRole::TRAVELER,
+            'email_verification_required' => true,
+        ])->save();
+        $request->session()->put('pending_email_verification_user_id', $user->id);
+        $sent = $securityNotifications->sendVerificationLink($user);
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route('auth.success')->with([
-            'message' => 'Registration successful',
-            'success_redirect' => route('dashboard'),
-        ]);
+        return redirect()->route('verification.notice')->with('status', $sent
+            ? __('messages.email_verification_sent')
+            : __('messages.email_verification_send_failed'));
     }
 
     public function registerAgency(
         Request $request,
         AdminOperationalNotificationService $adminNotifications,
+        UserSecurityNotificationService $securityNotifications,
     ): RedirectResponse {
         $this->normalizeEmailInput($request);
 
@@ -112,7 +194,10 @@ class AuthController extends Controller
                 'email' => $data['email'],
                 'password' => $data['password'],
             ]);
-            $user->forceFill(['role' => UserRole::AGENCY_OWNER])->save();
+            $user->forceFill([
+                'role' => UserRole::AGENCY_OWNER,
+                'email_verification_required' => true,
+            ])->save();
 
             $agency = $user->agency()->create([
                 'company_name' => $data['agency_name'],
@@ -126,19 +211,19 @@ class AuthController extends Controller
             return $user;
         });
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        $request->session()->put('pending_email_verification_user_id', $user->id);
+        $sent = $securityNotifications->sendVerificationLink($user);
 
-        return redirect()->route('auth.success')->with([
-            'message' => 'Registration successful',
-            'success_redirect' => route('agency.dashboard'),
-        ]);
+        return redirect()->route('verification.notice')->with('status', $sent
+            ? __('messages.email_verification_sent')
+            : __('messages.email_verification_send_failed'));
     }
 
     public function login(
         Request $request,
         AdminAuthenticationService $adminAuthentication,
         AdminLoginSecurityService $adminSecurity,
+        UserLoginSecurityService $userLoginSecurity,
     ): RedirectResponse {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -161,11 +246,25 @@ class AuthController extends Controller
 
         if (! Auth::validate($authenticationCredentials)) {
             $adminSecurity->recordFailedPasswordAttempt($user, $credentials['email'], $request);
+            if ($user && ! $user->isAdmin()) {
+                $userLoginSecurity->recordFailedPasswordAttempt($user, $request);
+            }
 
             return back()->withErrors(['email' => __('messages.credentials_invalid')])->onlyInput('email');
         }
 
-        if ($user?->isAdmin()) {
+        if (! $user) {
+            return back()->withErrors(['email' => __('messages.credentials_invalid')])->onlyInput('email');
+        }
+
+        if ($user->requiresEmailVerification()) {
+            $request->session()->put('pending_email_verification_user_id', $user->id);
+
+            return redirect()->route('verification.notice')
+                ->with('status', __('messages.email_verification_required_to_sign_in'));
+        }
+
+        if ($user->isAdmin()) {
             try {
                 $adminAuthentication->begin($user, $request);
             } catch (TransportExceptionInterface $exception) {
@@ -183,19 +282,11 @@ class AuthController extends Controller
                     : __('messages.admin_login_code_sent'));
         }
 
-        Auth::login($user, $request->boolean('remember'));
-        $successRedirect = route('dashboard');
-
-        if ($user->isAgencyOwner()) {
-            $successRedirect = route('agency.dashboard');
-        }
-
-        $request->session()->regenerate();
-
-        return redirect()->route('auth.success')->with([
-            'message' => 'Login successful',
-            'success_redirect' => $successRedirect,
-        ]);
+        return $userLoginSecurity->authenticateOrChallenge(
+            $user,
+            $request,
+            $request->boolean('remember'),
+        );
     }
 
     public function logout(Request $request): RedirectResponse
@@ -212,8 +303,10 @@ class AuthController extends Controller
         return redirect()->route('home');
     }
 
-    public function sendResetLink(Request $request): RedirectResponse
-    {
+    public function sendResetLink(
+        Request $request,
+        UserSecurityNotificationService $securityNotifications,
+    ): RedirectResponse {
         $email = Str::lower($request->validate(['email' => ['required', 'email']])['email']);
         $user = User::where('email', $email)->first();
         $neutralMessage = __('messages.password_reset_neutral');
@@ -245,13 +338,18 @@ class AuthController extends Controller
             return redirect()->route('password.code')->with('status', $neutralMessage);
         }
 
+        $securityNotifications->send($user, 'password_reset_requested', [
+            'ip_address' => $request->ip(),
+            'device' => $request->userAgent() ?? '',
+        ]);
+
         $code = (string) random_int(100000, 999999);
         DB::table('password_reset_codes')->updateOrInsert(
             ['email' => $email],
             [
                 'code_hash' => Hash::make($code),
                 'attempts' => 0,
-                'expires_at' => now()->addMinutes(10),
+                'expires_at' => now()->addMinute(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -318,8 +416,11 @@ class AuthController extends Controller
         return view('auth.reset-password');
     }
 
-    public function resetPassword(Request $request): RedirectResponse
-    {
+    public function resetPassword(
+        Request $request,
+        UserSecurityNotificationService $securityNotifications,
+        UserLoginSecurityService $loginSecurity,
+    ): RedirectResponse {
         $email = $request->session()->get('password_reset_verified_email');
         if (! $email) {
             return redirect()->route('password.request');
@@ -342,7 +443,12 @@ class AuthController extends Controller
             'password' => $data['password'],
             'remember_token' => Str::random(60),
         ])->save();
+        $loginSecurity->invalidatePendingChallenges($user);
         $request->session()->forget(['password_reset_email', 'password_reset_verified_email']);
+        $securityNotifications->send($user, 'password_changed_after_reset', [
+            'ip_address' => $request->ip(),
+            'device' => $request->userAgent() ?? '',
+        ]);
 
         return redirect()->route('login')->with('status', 'Your password has been reset.');
     }

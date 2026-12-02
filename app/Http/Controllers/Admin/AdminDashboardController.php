@@ -19,6 +19,7 @@ use App\Services\AdminReviewReportManagementService;
 use App\Services\AdminTravelManagementService;
 use App\Services\AdminTrustScoreManagementService;
 use App\Services\CountryCatalogueSynchronizer;
+use App\Services\UserSecurityNotificationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,7 @@ class AdminDashboardController extends Controller
     public function exportAnalytics(
         Request $request,
         AdminAnalyticsManagementService $analyticsManagement,
+        UserSecurityNotificationService $securityNotifications,
     ): StreamedResponse {
         $filters = $this->analyticsFilters($request);
         $format = $request->validate([
@@ -53,6 +55,10 @@ class AdminDashboardController extends Controller
         ])['format'];
         $analyticsData = $analyticsManagement->pageData($filters);
         $filename = 'app-analytics-'.$analyticsData['from'].'-'.$analyticsData['to'].'.'.$format;
+        $securityNotifications->notifyOtherAdmins($request->user(), 'admin_report_exported', [
+            'name' => $request->user()->name,
+            'report' => 'analytics',
+        ]);
 
         if ($format === 'json') {
             return response()->streamDownload(function () use ($analyticsData): void {

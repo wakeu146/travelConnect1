@@ -21,8 +21,11 @@ use App\Notifications\AgencyActivityNotification;
 use App\Services\BookingService;
 use App\Services\ConversationService;
 use App\Services\CountryCatalogueSynchronizer;
+use App\Services\UserLoginSecurityService;
+use App\Services\UserSecurityNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
@@ -217,13 +220,22 @@ class AgencyController extends Controller
             ->with('inquiry_delete_status', 'The closed inquiry was deleted.');
     }
 
-    public function updateProfile(Request $request, CountryCatalogueSynchronizer $countryCatalogue): RedirectResponse
-    {
+    public function updateProfile(
+        Request $request,
+        CountryCatalogueSynchronizer $countryCatalogue,
+        UserSecurityNotificationService $securityNotifications,
+        UserLoginSecurityService $loginSecurity,
+    ): RedirectResponse {
         $countryCatalogue->synchronize();
         $agency = $this->currentAgency();
         $inactiveCountryIds = $agency->countries()
             ->where('is_active', false)
             ->pluck('countries.id');
+        $email = $request->input('email');
+
+        if (is_string($email)) {
+            $request->merge(['email' => Str::lower(trim($email))]);
+        }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -267,6 +279,7 @@ class AgencyController extends Controller
 
         $data['phone'] = $normalizeCameroonPhone($data['phone'] ?? null);
         $data['agency_phone'] = $normalizeCameroonPhone($data['agency_phone'] ?? null);
+        $data['email'] = Str::lower(trim($data['email']));
 
         $disk = Storage::disk('public');
         $oldPaths = [];
@@ -307,12 +320,28 @@ class AgencyController extends Controller
 
         try {
             $owner = $agency->owner;
-            DB::transaction(function () use ($owner, $agency, $data, $agencyUpdates, $inactiveCountryIds): void {
-                $owner->update([
+            $previousEmail = $owner->email;
+            $previousPhone = $owner->phone;
+            $emailChanged = $previousEmail !== $data['email'];
+            $phoneChanged = $previousPhone !== ($data['phone'] ?? null);
+            DB::transaction(function () use (
+                $owner,
+                $agency,
+                $data,
+                $agencyUpdates,
+                $inactiveCountryIds,
+                $emailChanged,
+            ): void {
+                $owner->forceFill([
                     'name' => $data['name'],
                     'email' => $data['email'],
                     'phone' => $data['phone'] ?? $owner->phone,
+                    ...($emailChanged ? [
+                        'email_verified_at' => null,
+                        'email_verification_required' => true,
+                    ] : []),
                 ]);
+                $owner->save();
                 $agency->update($agencyUpdates);
                 $agency->countries()->sync(collect($data['countries'] ?? [])
                     ->merge($inactiveCountryIds)
@@ -328,12 +357,49 @@ class AgencyController extends Controller
         $currentPaths = array_filter([$agency->logo_path, $agency->cover_image_path]);
         $disk->delete(array_diff($oldPaths, $currentPaths));
 
+        if ($emailChanged) {
+            $loginSecurity->invalidatePendingChallenges($owner);
+            $securityNotifications->sendToAddress(
+                $previousEmail,
+                $owner->name,
+                'email_changed_old',
+                ['new_email' => $owner->email],
+                $owner->id,
+            );
+            $securityNotifications->send($owner, 'email_changed_new', ['old_email' => $previousEmail]);
+
+            if ($phoneChanged) {
+                $securityNotifications->sendToAddress(
+                    $previousEmail,
+                    $owner->name,
+                    'phone_changed',
+                    userId: $owner->id,
+                );
+            }
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            $request->session()->put('pending_email_verification_user_id', $owner->id);
+            $sent = $securityNotifications->sendVerificationLink($owner);
+
+            return redirect()->route('verification.notice')->with('status', $sent
+                ? __('messages.email_verification_sent_after_change')
+                : __('messages.email_verification_send_failed'));
+        }
+
+        if ($phoneChanged) {
+            $securityNotifications->send($owner, 'phone_changed');
+        }
+
         return redirect()->route('agency.profile', ['lang' => app()->getLocale()])
             ->with('status', __('messages.agency_profile_updated'));
     }
 
-    public function storeDocument(Request $request): RedirectResponse
-    {
+    public function storeDocument(
+        Request $request,
+        UserSecurityNotificationService $securityNotifications,
+    ): RedirectResponse {
         $agency = $this->currentAgency();
 
         $request->validate([
@@ -408,18 +474,22 @@ class AgencyController extends Controller
         }
 
         $this->notifyAdminsOfDocument($document);
+        $securityNotifications->send($agency->owner, 'agency_documents_changed');
 
         return redirect()->route('agency.profile', ['lang' => app()->getLocale()])->with('status', __('messages.document_uploaded'));
     }
 
-    public function updateDocument(Request $request, AgencyDocument $document): RedirectResponse
-    {
+    public function updateDocument(
+        Request $request,
+        AgencyDocument $document,
+        UserSecurityNotificationService $securityNotifications,
+    ): RedirectResponse {
         $agency = $this->currentAgency();
 
         abort_unless($document->agency_id === $agency->id, 403);
 
         if ($agency->verification_status === VerificationStatus::REJECTED) {
-            return $this->storeDocument($request);
+            return $this->storeDocument($request, $securityNotifications);
         }
 
         if ($agency->verification_status !== VerificationStatus::PENDING || ! $document->canBeModified()) {
@@ -450,12 +520,15 @@ class AgencyController extends Controller
 
         $document->load('agency:id,company_name');
         $this->notifyAdminsOfDocument($document);
+        $securityNotifications->send($agency->owner, 'agency_documents_changed');
 
         return redirect()->route('agency.profile', ['lang' => app()->getLocale()])->with('status', __('messages.document_updated'));
     }
 
-    public function destroyDocument(AgencyDocument $document): RedirectResponse
-    {
+    public function destroyDocument(
+        AgencyDocument $document,
+        UserSecurityNotificationService $securityNotifications,
+    ): RedirectResponse {
         $agency = $this->currentAgency();
 
         abort_unless($document->agency_id === $agency->id, 403);
@@ -473,6 +546,7 @@ class AgencyController extends Controller
         }
 
         $document->delete();
+        $securityNotifications->send($agency->owner, 'agency_documents_changed');
 
         return redirect()->route('agency.profile', ['lang' => app()->getLocale()])->with('status', __('messages.document_deleted'));
     }

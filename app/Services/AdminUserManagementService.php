@@ -20,6 +20,10 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AdminUserManagementService
 {
+    public function __construct(
+        private readonly UserSecurityNotificationService $securityNotifications,
+    ) {}
+
     /**
      * Permanently removes an account and its related user and agency data.
      *
@@ -110,6 +114,8 @@ class AdminUserManagementService
                 $deletedAccount['agency'],
             );
         }
+
+        $this->securityNotifications->send($deletedAccount['user'], 'account_deleted');
 
         return null;
     }
@@ -229,7 +235,7 @@ class AdminUserManagementService
             [
                 'code_hash' => Hash::make($code),
                 'attempts' => 0,
-                'expires_at' => now()->addMinutes(10),
+                'expires_at' => now()->addMinute(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -250,6 +256,7 @@ class AdminUserManagementService
         }
 
         $this->recordActivity($user, $actor, 'password_reset_requested', 'success');
+        $this->securityNotifications->send($user, 'password_reset_requested');
 
         return true;
     }

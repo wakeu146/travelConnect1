@@ -42,6 +42,10 @@ class AdminAgencyManagementService
         'rejected',
     ];
 
+    public function __construct(
+        private readonly UserSecurityNotificationService $securityNotifications,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array{agencies: LengthAwarePaginator<int, Agency>, countries: Collection<int, Country>, filters: array<string, mixed>, requiredDocumentTypes: array<int, string>}
@@ -331,6 +335,10 @@ class AdminAgencyManagementService
         });
 
         $agencyName = $agency->company_name;
+        $this->securityNotifications->notifyOtherAdmins($admin, 'agency_suspended', [
+            'name' => $admin->name,
+            'agency' => $agencyName,
+        ]);
         $message = __('messages.agency_suspended_notification', ['agency' => $agencyName]);
         $owner = $agency->owner()->first();
 
@@ -381,6 +389,11 @@ class AdminAgencyManagementService
                 'reason' => $reason,
             ]);
         });
+
+        $this->securityNotifications->notifyOtherAdmins($admin, 'agency_reinstated', [
+            'name' => $admin->name,
+            'agency' => $agency->company_name,
+        ]);
 
         $agency->owner()->first()?->notify(new AgencyActivityNotification(
             __('messages.agency_moderation_notification_title'),

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TravelRequest;
 use App\Models\TravelRequestAdminNote;
 use App\Services\CustomTravelRequestService;
+use App\Services\UserSecurityNotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -136,8 +137,10 @@ class AdminCustomRequestController extends Controller
         return back()->with('status', __('messages.custom_requests.note_saved'));
     }
 
-    public function export(Request $request): StreamedResponse
-    {
+    public function export(
+        Request $request,
+        UserSecurityNotificationService $securityNotifications,
+    ): StreamedResponse {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:120'],
             'status' => ['nullable', Rule::in(['draft', 'open', 'on_hold', 'converted', 'closed', 'withdrawn', 'rejected', 'expired'])],
@@ -160,6 +163,10 @@ class AdminCustomRequestController extends Controller
                 ->orWhere('destination', 'like', $term)
                 ->orWhereHas('traveler', fn ($traveler) => $traveler->where('name', 'like', $term)->orWhere('email', 'like', $term)));
         }
+        $securityNotifications->notifyOtherAdmins($request->user(), 'admin_report_exported', [
+            'name' => $request->user()->name,
+            'report' => 'custom travel requests',
+        ]);
 
         return response()->streamDownload(function () use ($query): void {
             $handle = fopen('php://output', 'w');

@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
@@ -119,6 +120,13 @@ class AgencyGoogleSignupTest extends TestCase
         ], $notification->data);
         $response->assertSessionMissing('pending_google_agency_registration');
         $this->assertSame(route('agency.dashboard'), session('success_redirect'));
+
+        $deviceToken = Str::random(64);
+        $user->trustedUserDevices()->create([
+            'token_hash' => hash('sha256', $deviceToken),
+            'user_agent' => 'Feature test browser',
+        ]);
+        $this->withCookie('travelconnect_trusted_device', $deviceToken);
 
         Auth::logout();
         $passwordLogin = $this->post(route('login.store'), [

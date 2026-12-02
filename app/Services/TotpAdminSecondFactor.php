@@ -17,7 +17,10 @@ class TotpAdminSecondFactor implements AdminSecondFactor
 {
     private const RECOVERY_CODE_COUNT = 10;
 
-    public function __construct(private readonly Google2FA $google2fa) {}
+    public function __construct(
+        private readonly Google2FA $google2fa,
+        private readonly UserSecurityNotificationService $securityNotifications,
+    ) {}
 
     public function usesAuthenticator(User $admin): bool
     {
@@ -150,6 +153,10 @@ class TotpAdminSecondFactor implements AdminSecondFactor
             $credential->forceFill([
                 'recovery_code_hashes' => array_values($recoveryCodeHashes),
             ])->save();
+            DB::afterCommit(fn () => $this->securityNotifications->send(
+                $admin,
+                'two_factor_recovery_used',
+            ));
 
             return true;
         }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ConfirmAdminTotpEnrollmentRequest;
 use App\Models\User;
 use App\Services\TotpAdminSecondFactor;
+use App\Services\UserSecurityNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,6 +38,7 @@ class AdminTotpEnrollmentController extends Controller
     public function confirm(
         ConfirmAdminTotpEnrollmentRequest $request,
         TotpAdminSecondFactor $totp,
+        UserSecurityNotificationService $securityNotifications,
     ): RedirectResponse {
         $admin = $request->user();
         abort_unless($admin instanceof User && $admin->isAdmin(), 403);
@@ -45,6 +47,11 @@ class AdminTotpEnrollmentController extends Controller
         if (! $recoveryCodes) {
             return back()->withErrors(['code' => __('messages.admin_totp_code_invalid')]);
         }
+
+        $securityNotifications->send($admin, 'two_factor_enabled', [
+            'ip_address' => $request->ip(),
+            'device' => $securityNotifications->deviceName($request),
+        ]);
 
         return redirect()->route('admin.totp.setup')
             ->with('admin_totp_recovery_codes', $recoveryCodes);

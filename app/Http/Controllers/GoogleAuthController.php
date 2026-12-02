@@ -6,11 +6,12 @@ use App\Enums\UserRole;
 use App\Models\IntegrationFailure;
 use App\Models\User;
 use App\Services\AdminOperationalNotificationService;
+use App\Services\UserLoginSecurityService;
+use App\Services\UserSecurityNotificationService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -78,6 +79,8 @@ class GoogleAuthController extends Controller
     public function completeAgencyRegistration(
         Request $request,
         AdminOperationalNotificationService $adminNotifications,
+        UserLoginSecurityService $loginSecurity,
+        UserSecurityNotificationService $securityNotifications,
     ): RedirectResponse {
         $pendingRegistration = $this->pendingAgencyRegistration($request);
 
@@ -129,17 +132,19 @@ class GoogleAuthController extends Controller
         }
 
         $request->session()->forget(self::PENDING_AGENCY_REGISTRATION);
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route('auth.success')->with([
-            'message' => 'Registration successful',
-            'success_redirect' => route('agency.dashboard'),
+        $securityNotifications->send($user, 'google_first_sign_in', [
+            'ip_address' => $request->ip(),
+            'device' => $securityNotifications->deviceName($request),
         ]);
+
+        return $loginSecurity->authenticateVerifiedSignup($user, $request, 'Registration successful');
     }
 
-    public function callback(Request $request): RedirectResponse
-    {
+    public function callback(
+        Request $request,
+        UserLoginSecurityService $loginSecurity,
+        UserSecurityNotificationService $securityNotifications,
+    ): RedirectResponse {
         if ($request->session()->has(self::AGENCY_SIGNUP_INTENT)) {
             $intentTimestamp = $request->session()->pull(self::AGENCY_SIGNUP_INTENT);
             $request->session()->forget(self::PENDING_AGENCY_REGISTRATION);
@@ -225,11 +230,34 @@ class GoogleAuthController extends Controller
         $user = User::query()->where('google_id', $googleId)->first();
 
         if ($user) {
-            return $this->authenticate($request, $user, 'Login successful');
+            if ($user->requiresEmailVerification()) {
+                if (! $emailVerified || Str::lower($user->email) !== $email) {
+                    $request->session()->put('pending_email_verification_user_id', $user->id);
+
+                    return redirect()->route('verification.notice')
+                        ->with('status', __('messages.email_verification_required_to_sign_in'));
+                }
+
+                $user->forceFill([
+                    'email_verified_at' => now(),
+                    'email_verification_required' => false,
+                ])->save();
+            }
+
+            return $this->authenticate($request, $user, $loginSecurity);
         }
 
         if ($user = $this->findUserByEmail($email)) {
-            return $this->linkGoogleAccount($request, $user, $googleId, $authoritativeEmail);
+            return $this->linkGoogleAccount(
+                $request,
+                $user,
+                $googleId,
+                $email,
+                $authoritativeEmail,
+                $emailVerified,
+                $loginSecurity,
+                $securityNotifications,
+            );
         }
 
         try {
@@ -240,23 +268,49 @@ class GoogleAuthController extends Controller
                 'google_id' => $googleId,
             ]);
             $user->forceFill(['role' => UserRole::TRAVELER]);
-            $user->email_verified_at = $emailVerified ? now() : null;
+            $user->forceFill([
+                'email_verified_at' => $emailVerified ? now() : null,
+                'email_verification_required' => ! $emailVerified,
+            ]);
             $user->save();
         } catch (UniqueConstraintViolationException) {
             $user = User::query()->where('google_id', $googleId)->first();
 
             if ($user) {
-                return $this->authenticate($request, $user, 'Login successful');
+                return $this->authenticate($request, $user, $loginSecurity);
             }
 
             if ($user = $this->findUserByEmail($email)) {
-                return $this->linkGoogleAccount($request, $user, $googleId, $authoritativeEmail);
+                return $this->linkGoogleAccount(
+                    $request,
+                    $user,
+                    $googleId,
+                    $email,
+                    $authoritativeEmail,
+                    $emailVerified,
+                    $loginSecurity,
+                    $securityNotifications,
+                );
             }
 
             return $this->redirectToLoginWithError('Google sign-in could not be completed. Please try again.');
         }
 
-        return $this->authenticate($request, $user, 'Registration successful');
+        $securityNotifications->send($user, 'google_first_sign_in', [
+            'ip_address' => $request->ip(),
+            'device' => $securityNotifications->deviceName($request),
+        ]);
+
+        if (! $emailVerified) {
+            $request->session()->put('pending_email_verification_user_id', $user->id);
+            $sent = $securityNotifications->sendVerificationLink($user);
+
+            return redirect()->route('verification.notice')->with('status', $sent
+                ? __('messages.email_verification_sent')
+                : __('messages.email_verification_send_failed'));
+        }
+
+        return $loginSecurity->authenticateVerifiedSignup($user, $request, 'Registration successful');
     }
 
     private function handleAgencyCallback(Request $request): RedirectResponse
@@ -402,7 +456,11 @@ class GoogleAuthController extends Controller
         Request $request,
         User $user,
         string $googleId,
-        bool $authoritativeEmail
+        string $googleEmail,
+        bool $authoritativeEmail,
+        bool $emailVerified,
+        UserLoginSecurityService $loginSecurity,
+        UserSecurityNotificationService $securityNotifications,
     ): RedirectResponse {
         if ($user->isAdmin()) {
             return $this->rejectAdminGoogleSignIn();
@@ -410,7 +468,7 @@ class GoogleAuthController extends Controller
 
         if ($user->google_id !== null) {
             if ($user->google_id === $googleId) {
-                return $this->authenticate($request, $user, 'Login successful');
+                return $this->authenticate($request, $user, $loginSecurity);
             }
 
             return $this->redirectToLoginWithError(
@@ -424,8 +482,20 @@ class GoogleAuthController extends Controller
             );
         }
 
+        if ($user->requiresEmailVerification()
+            && (! $emailVerified || Str::lower($user->email) !== Str::lower($googleEmail))) {
+            $request->session()->put('pending_email_verification_user_id', $user->id);
+
+            return redirect()->route('verification.notice')
+                ->with('status', __('messages.email_verification_required_to_sign_in'));
+        }
+
         try {
             $user->google_id = $googleId;
+            if ($emailVerified && Str::lower($user->email) === Str::lower($googleEmail)) {
+                $user->email_verified_at = now();
+                $user->email_verification_required = false;
+            }
             $user->save();
         } catch (UniqueConstraintViolationException) {
             return $this->redirectToLoginWithError(
@@ -433,7 +503,12 @@ class GoogleAuthController extends Controller
             );
         }
 
-        return $this->authenticate($request, $user, 'Login successful');
+        $securityNotifications->send($user, 'google_account_linked', [
+            'ip_address' => $request->ip(),
+            'device' => $securityNotifications->deviceName($request),
+        ]);
+
+        return $loginSecurity->authenticateOrChallenge($user, $request, false);
     }
 
     private function findUserByEmail(string $email): ?User
@@ -450,21 +525,23 @@ class GoogleAuthController extends Controller
         );
     }
 
-    private function authenticate(Request $request, User $user, string $message): RedirectResponse
-    {
+    private function authenticate(
+        Request $request,
+        User $user,
+        UserLoginSecurityService $loginSecurity,
+    ): RedirectResponse {
         if ($user->isAdmin()) {
             return $this->rejectAdminGoogleSignIn();
         }
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        if ($user->requiresEmailVerification()) {
+            $request->session()->put('pending_email_verification_user_id', $user->id);
 
-        $successRedirect = $user->isAgencyOwner() ? route('agency.dashboard') : route('dashboard');
+            return redirect()->route('verification.notice')
+                ->with('status', __('messages.email_verification_required_to_sign_in'));
+        }
 
-        return redirect()->route('auth.success')->with([
-            'message' => $message,
-            'success_redirect' => $successRedirect,
-        ]);
+        return $loginSecurity->authenticateOrChallenge($user, $request, false);
     }
 
     private function rejectAdminGoogleSignIn(): RedirectResponse
