@@ -111,6 +111,26 @@ class PublicHelpPagesTest extends TestCase
             ->assertSee(route('privacy', ['lang' => 'en']), false);
     }
 
+    public function test_account_selection_and_registration_pages_share_the_login_brand_and_home_navigation(): void
+    {
+        $homeUrl = route('home', ['lang' => 'en']);
+
+        foreach ([
+            route('login'),
+            route('register'),
+            route('register.traveler'),
+            route('register.agency'),
+        ] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('TravelConnect')
+                ->assertSee('aria-label="Home"', false)
+                ->assertSee($homeUrl, false)
+                ->assertSee('lg:inline-flex', false)
+                ->assertDontSee('<a href="'.$homeUrl.'" class="flex items-center gap-3 text-lg font-semibold tracking-tight"', false);
+        }
+    }
+
     public function test_public_pages_follow_the_selected_french_locale(): void
     {
         $this->get(route('contact', ['lang' => 'fr']))
