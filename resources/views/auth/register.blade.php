@@ -6,10 +6,10 @@
             <img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1400&q=85" alt="Travel agency destination" class="absolute inset-0 h-full w-full object-cover opacity-60">
             <div class="absolute inset-0 bg-[linear-gradient(145deg,rgba(16,39,54,.95),rgba(23,48,66,.35))]"></div>
             <div class="relative flex h-full flex-col justify-between p-12 text-white xl:p-16">
-                <a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="flex items-center gap-3 text-lg font-semibold">
+                <div class="flex items-center gap-3 text-lg font-semibold tracking-tight">
                     <x-brand-logo variant="dark" class="h-10 w-auto sm:h-12" />
-                    Travel<span class="font-normal text-[#f6c9bb]">Connect</span>
-                </a>
+                    <span>Travel<span class="font-normal text-[#f6c9bb]">Connect</span></span>
+                </div>
                 <div class="max-w-sm">
                     <p class="text-xs font-bold uppercase tracking-[.2em] text-[#f6c9bb]">{{ __('messages.for_travel_agencies') }}</p>
                     <h1 class="mt-5 font-serif text-5xl leading-tight">{{ __('messages.grow_your_business') }}</h1>
@@ -21,13 +21,7 @@
 
         <section class="flex min-h-screen items-center justify-center px-6 py-12 sm:px-10">
             <div class="w-full max-w-md">
-            <div class="mb-10 flex items-center justify-between lg:hidden">
-                    <a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="flex items-center gap-3 text-lg font-semibold">
-                        <x-brand-logo class="h-8 w-auto sm:h-10" />
-                        Travel<span class="font-normal text-[#e76f51]">Connect</span>
-                    </a>
-                    <a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="text-sm font-semibold text-[#607985]">{{ __('messages.home') }}</a>
-                </div>
+            <x-auth-page-navigation />
 
                 <div>
                     <div class="border-b border-[#dbe3e5] pb-7">
