@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Mail\UserSecurityAlertMail;
 use App\Models\Agency;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
@@ -283,6 +285,7 @@ class GoogleAuthControllerTest extends TestCase
 
     public function test_creates_a_new_google_user_as_a_traveler_and_normalizes_email_verified(): void
     {
+        Mail::fake();
         $this->fakeGoogleUser([
             'id' => 'new-google-id',
             'email' => 'new.person@example.net',
@@ -298,6 +301,12 @@ class GoogleAuthControllerTest extends TestCase
         $this->assertSame(UserRole::TRAVELER, $user->role);
         $this->assertNotNull($user->email_verified_at);
         $this->assertSame(1, User::query()->where('email', 'new.person@example.net')->count());
+        Mail::assertSent(
+            UserSecurityAlertMail::class,
+            fn (UserSecurityAlertMail $mail): bool => $mail->hasTo($user->email)
+                && $mail->eventMessage === __('messages.security_events.first_google_sign_in')
+                && ! str_contains($mail->eventMessage, 'messages.'),
+        );
     }
 
     public function test_google_callback_failure_creates_a_safe_integration_alert(): void

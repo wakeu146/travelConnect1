@@ -132,7 +132,7 @@ class GoogleAuthController extends Controller
         }
 
         $request->session()->forget(self::PENDING_AGENCY_REGISTRATION);
-        $securityNotifications->send($user, 'google_first_sign_in', [
+        $securityNotifications->send($user, 'first_google_sign_in', [
             'ip_address' => $request->ip(),
             'device' => $securityNotifications->deviceName($request),
         ]);
@@ -296,7 +296,7 @@ class GoogleAuthController extends Controller
             return $this->redirectToLoginWithError('Google sign-in could not be completed. Please try again.');
         }
 
-        $securityNotifications->send($user, 'google_first_sign_in', [
+        $securityNotifications->send($user, 'first_google_sign_in', [
             'ip_address' => $request->ip(),
             'device' => $securityNotifications->deviceName($request),
         ]);
