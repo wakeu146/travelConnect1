@@ -124,7 +124,7 @@
                 <div
                     class="invisible absolute left-1/2 top-full z-40 w-52 -translate-x-1/2 translate-y-2 rounded-xl border border-[#dbe3e5] bg-white p-2 opacity-0 shadow-[0_14px_30px_rgba(23,48,66,.12)] transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
 
-                    <a href="{{ route('home', ['lang' => app()->getLocale()]) }}"
+                    <a href="{{ route('contact', ['lang' => app()->getLocale()]) }}"
                         class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#607985] transition hover:bg-[#f1f6f4] hover:text-[#173042]">
 
                         <!--<span
@@ -135,7 +135,7 @@
                         <span>{{ __('messages.contact_us') }}</span>
                     </a>
 
-                    <a href="{{ route('home', ['lang' => app()->getLocale()]) }}"
+                    <a href="{{ route('faq', ['lang' => app()->getLocale()]) }}"
                         class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#607985] transition hover:bg-[#f1f6f4] hover:text-[#173042]">
                         <span>{{ __('messages.help_faq') }}</span>
                     </a>
@@ -439,7 +439,7 @@
                         <div class="ml-10 mt-0.5 space-y-0.5 px-5 pl-2.5">
 
                             <a
-                                href="{{ route('home', ['lang' => app()->getLocale()]) }}"
+                                href="{{ route('contact', ['lang' => app()->getLocale()]) }}"
                                 class="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[#607985] transition hover:bg-[#f1f6f4] hover:text-[#173042]">
 
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
@@ -449,7 +449,7 @@
                             </a>
 
                             <a
-                                href="{{ route('home', ['lang' => app()->getLocale()]) }}"
+                                href="{{ route('faq', ['lang' => app()->getLocale()]) }}"
                                 class="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[#607985] transition hover:bg-[#f1f6f4] hover:text-[#173042]">
                                 <span>{{ __('messages.help_faq') }}</span>
                             </a>

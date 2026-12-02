@@ -6,6 +6,7 @@ use App\Contracts\AdminSecondFactor;
 use App\Enums\UserRole;
 use App\Mail\AdminAccountSecurityMail;
 use App\Mail\AgencyModerationMail;
+use App\Mail\UserSecurityAlertMail;
 use App\Models\AdminLoginEvent;
 use App\Models\AdminUserActivity;
 use App\Models\Agency;
@@ -160,6 +161,29 @@ class AdminUserControllerTest extends TestCase
             ->assertSessionHas('status', __('messages.admin_users.permanently_deleted'));
 
         $this->assertDatabaseMissing('users', ['id' => $traveler->id]);
+    }
+
+    public function test_permanent_deletion_security_email_includes_the_admin_ip_and_device(): void
+    {
+        $this->verifiedAdmin();
+        $traveler = User::factory()->create(['name' => 'Delete with security context']);
+        Mail::fake();
+
+        $this->withServerVariables([
+            'REMOTE_ADDR' => '203.0.113.44',
+            'HTTP_USER_AGENT' => 'TravelConnect admin test browser',
+        ])->delete(route('admin.users.destroy', [
+            'userId' => $traveler->id,
+            'lang' => 'en',
+        ]), ['return_page' => 'travelers'])
+            ->assertRedirect(route('admin.users.travelers', ['lang' => 'en']));
+
+        Mail::assertSent(
+            UserSecurityAlertMail::class,
+            fn (UserSecurityAlertMail $mail): bool => $mail->hasTo($traveler->email)
+                && $mail->ipAddress === '203.0.113.44'
+                && $mail->device === 'TravelConnect admin test browser',
+        );
     }
 
     public function test_permanently_deleting_an_agency_owner_also_removes_their_agency(): void

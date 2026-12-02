@@ -149,6 +149,7 @@ class AdminUserController extends Controller
             $request->user(),
             $userId,
             $agencyManagement,
+            $request,
         );
         $returnFilters = array_intersect_key($data, array_flip(['search', 'role', 'status', 'from', 'to']));
 
@@ -316,6 +317,7 @@ class AdminUserController extends Controller
                         $request->user(),
                         (int) $userId,
                         $agencyManagement,
+                        $request,
                     ) === false) {
                         $emailFailed++;
                     }

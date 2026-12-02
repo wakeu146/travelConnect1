@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class PublicHelpPagesTest extends TestCase
+{
+    public function test_how_it_works_explains_how_travelers_can_find_and_assess_agencies(): void
+    {
+        $response = $this->get(route('how-it-works'));
+
+        $response->assertOk()
+            ->assertSee('Write down your destination or the kind of experience you want')
+            ->assertSee('Search by an agency name, destination, country, service')
+            ->assertSee('An inquiry starts a conversation; it is not itself a confirmed booking')
+            ->assertSee('it is not a guarantee of service quality')
+            ->assertSee(route('discover'), false)
+            ->assertSee(route('for-agencies'), false);
+    }
+
+    public function test_contact_page_shows_the_published_support_email_without_unrelated_stock_imagery(): void
+    {
+        $response = $this->get(route('contact'));
+
+        $response->assertOk()
+            ->assertSee('mailto:travelconnect.mail@gmail.com', false)
+            ->assertDontSee('images/support/support-agent.jpg')
+            ->assertDontSee('unsplash.com')
+            ->assertSee(route('faq'), false)
+            ->assertSee(route('how-it-works'), false)
+            ->assertDontSee('phone number');
+    }
+
+    public function test_faq_page_answers_traveler_security_and_agency_questions(): void
+    {
+        $response = $this->get(route('faq'));
+
+        $response->assertOk()
+            ->assertSee('How do I find a travel agency?')
+            ->assertSee('An inquiry opens a conversation and does not by itself reserve availability')
+            ->assertSee('The confirmation link is valid for one minute')
+            ->assertSee('Which verification documents are required?')
+            ->assertSee('Still need help?')
+            ->assertSee(route('contact'), false);
+    }
+
+    public function test_privacy_page_renders_structured_sections_and_privacy_request_contact(): void
+    {
+        $response = $this->get(route('privacy'));
+
+        $response->assertOk()
+            ->assertSee('Last updated: December 2, 2026')
+            ->assertSee('Information you provide')
+            ->assertSee('Cookies and similar storage')
+            ->assertSee('Retention and account requests')
+            ->assertSee('travelconnect.mail@gmail.com')
+            ->assertSee('href="#policy-section-1"', false);
+    }
+
+    public function test_accessibility_page_describes_commitments_without_claiming_certification(): void
+    {
+        $response = $this->get(route('accessibility'));
+
+        $response->assertOk()
+            ->assertSee('Web Content Accessibility Guidelines (WCAG) 2.2 Level AA')
+            ->assertSee('we have not certified every page or interaction as fully conformant')
+            ->assertSee('Known limitations')
+            ->assertSee('Report an accessibility issue')
+            ->assertSee('travelconnect.mail@gmail.com');
+    }
+
+    public function test_terms_page_explains_platform_use_agency_verification_and_booking_expectations(): void
+    {
+        $response = $this->get(route('terms'));
+
+        $response->assertOk()
+            ->assertSee('Last updated: December 2, 2026')
+            ->assertSee('Agency accounts and verification')
+            ->assertSee('An inquiry is a request to communicate and does not by itself reserve a place')
+            ->assertSee('Acceptable use')
+            ->assertSee('Nothing in them limits a right that cannot lawfully be limited or excluded')
+            ->assertSee('href="#policy-section-1"', false);
+    }
+
+    public function test_agency_page_explains_registration_verification_and_realistic_expectations(): void
+    {
+        $response = $this->get(route('for-agencies'));
+
+        $response->assertOk()
+            ->assertSee('Create an agency account')
+            ->assertSee('one PDF containing your travel business license')
+            ->assertSee('identity proof')
+            ->assertSee('Business registration')
+            ->assertSee('does not guarantee bookings or business results')
+            ->assertSee(route('register.agency'), false)
+            ->assertSee(route('faq'), false)
+            ->assertSee(route('contact'), false);
+    }
+
+    public function test_registration_forms_link_to_terms_and_privacy_pages(): void
+    {
+        $this->get(route('register.agency'))
+            ->assertOk()
+            ->assertSee(route('terms', ['lang' => 'en']), false)
+            ->assertSee(route('privacy', ['lang' => 'en']), false);
+
+        $this->get(route('register.traveler'))
+            ->assertOk()
+            ->assertSee(route('terms', ['lang' => 'en']), false)
+            ->assertSee(route('privacy', ['lang' => 'en']), false);
+    }
+
+    public function test_public_pages_follow_the_selected_french_locale(): void
+    {
+        $this->get(route('contact', ['lang' => 'fr']))
+            ->assertOk()
+            ->assertSee('Dites-nous comment nous pouvons vous aider');
+
+        $this->get(route('privacy', ['lang' => 'fr']))
+            ->assertOk()
+            ->assertSee('Dernière mise à jour : 2 décembre 2026')
+            ->assertSee('Informations que vous fournissez');
+
+        $this->get(route('terms', ['lang' => 'fr']))
+            ->assertOk()
+            ->assertSee('Dernière mise à jour : 2 décembre 2026')
+            ->assertSee('Demandes, réservations et voyages');
+
+        $this->get(route('for-agencies', ['lang' => 'fr']))
+            ->assertOk()
+            ->assertSee('Mettez votre expertise à la portée des voyageurs')
+            ->assertSee('un seul PDF contenant la licence de votre agence de voyage');
+    }
+}

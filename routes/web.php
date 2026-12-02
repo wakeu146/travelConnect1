@@ -37,6 +37,8 @@ Route::get('/sitemap.xml', function () {
     $urls = [
         ['loc' => $baseUrl.'/', 'changefreq' => 'daily', 'priority' => '1.0'],
         ['loc' => $baseUrl.'/how-it-works', 'changefreq' => 'monthly', 'priority' => '0.7'],
+        ['loc' => $baseUrl.'/faq', 'changefreq' => 'monthly', 'priority' => '0.5'],
+        ['loc' => $baseUrl.'/contact', 'changefreq' => 'yearly', 'priority' => '0.4'],
         ['loc' => $baseUrl.'/for-agencies', 'changefreq' => 'monthly', 'priority' => '0.7'],
         ['loc' => $baseUrl.'/terms', 'changefreq' => 'yearly', 'priority' => '0.3'],
         ['loc' => $baseUrl.'/privacy', 'changefreq' => 'yearly', 'priority' => '0.3'],
@@ -246,27 +248,35 @@ Route::post('/agency/inquiries/{inquiry}/reply', [AgencyController::class, 'repl
 Route::post('/agency/inquiries/{inquiry}/close', [AgencyController::class, 'closeInquiry'])->middleware(['auth', 'agency-owner'])->name('agency.inquiries.close');
 Route::delete('/agency/inquiries/{inquiry}', [AgencyController::class, 'destroyInquiry'])->middleware(['auth', 'agency-owner'])->name('agency.inquiries.destroy');
 Route::view('/how-it-works', 'how-it-works')->name('how-it-works');
+Route::view('/contact', 'contact')->name('contact');
+Route::view('/faq', 'faq')->name('faq');
 Route::view('/for-agencies', 'for-agencies')->name('for-agencies');
 Route::get('/terms', fn () => view('static-page', [
     'pageTitle' => __('messages.seo.terms.heading'),
     'seoTitle' => __('messages.seo.terms.title'),
     'seoDescription' => __('messages.seo.terms.description'),
-    'pageIntro' => __('messages.terms_intro'),
-    'pageBody' => __('messages.terms_body'),
+    'pageIntro' => __('public_pages.terms.intro'),
+    'pageBody' => '',
+    'pageSections' => __('public_pages.terms.sections'),
+    'pageLastUpdated' => __('public_pages.last_updated'),
 ]))->name('terms');
 Route::get('/privacy', fn () => view('static-page', [
     'pageTitle' => __('messages.seo.privacy.heading'),
     'seoTitle' => __('messages.seo.privacy.title'),
     'seoDescription' => __('messages.seo.privacy.description'),
-    'pageIntro' => __('messages.privacy_intro'),
+    'pageIntro' => __('public_pages.privacy.intro'),
     'pageBody' => __('messages.privacy_body'),
+    'pageSections' => __('public_pages.privacy.sections'),
+    'pageLastUpdated' => __('public_pages.last_updated'),
 ]))->name('privacy');
 Route::get('/accessibility', fn () => view('static-page', [
     'pageTitle' => __('messages.seo.accessibility.heading'),
     'seoTitle' => __('messages.seo.accessibility.title'),
     'seoDescription' => __('messages.seo.accessibility.description'),
-    'pageIntro' => __('messages.accessibility_intro'),
-    'pageBody' => __('messages.accessibility_body'),
+    'pageIntro' => __('public_pages.accessibility.intro'),
+    'pageBody' => '',
+    'pageSections' => __('public_pages.accessibility.sections'),
+    'pageLastUpdated' => __('public_pages.last_updated'),
 ]))->name('accessibility');
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
 Route::get('/auth/google/agency', [GoogleAuthController::class, 'agencyRedirect'])->name('google.agency.redirect');
