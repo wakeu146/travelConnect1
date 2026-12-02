@@ -8,6 +8,7 @@ use App\Models\AdminUserActivity;
 use App\Models\Agency;
 use App\Models\User;
 use App\Notifications\PasswordResetCode;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +34,7 @@ class AdminUserManagementService
         User $actor,
         int $userId,
         AdminAgencyManagementService $agencyManagement,
+        Request $request,
     ): ?bool {
         $this->assertAdministrator($actor);
 
@@ -115,7 +117,10 @@ class AdminUserManagementService
             );
         }
 
-        $this->securityNotifications->send($deletedAccount['user'], 'account_deleted');
+        $this->securityNotifications->send($deletedAccount['user'], 'account_deleted', [
+            'ip_address' => $request->ip(),
+            'device' => $this->securityNotifications->deviceName($request),
+        ]);
 
         return null;
     }

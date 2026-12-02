@@ -4,14 +4,29 @@
             <img src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1400&q=85" alt="Sunlit coastal landscape" class="absolute inset-0 h-full w-full object-cover opacity-60">
             <div class="absolute inset-0 bg-[linear-gradient(145deg,rgba(16,39,54,.95),rgba(23,48,66,.35))]"></div>
             <div class="relative flex h-full flex-col justify-between p-12 text-white xl:p-16">
-                <a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="flex items-center gap-3 text-lg font-semibold">                <x-brand-logo variant="dark" class="h-10 w-auto sm:h-12" />Travel<span class="font-normal text-[#f6c9bb]">Connect</span></a>
+                <div class="flex items-center gap-3 text-lg font-semibold tracking-tight">
+                    <x-brand-logo variant="dark" class="h-10 w-auto sm:h-12" />
+                    <span>Travel<span class="font-normal text-[#f6c9bb]">Connect</span></span>
+                </div>
                 <div class="max-w-sm"><p class="text-xs font-bold uppercase tracking-[.2em] text-[#f6c9bb]">{{ __('messages.your_journeys_together') }}</p><h1 class="mt-5 font-serif text-5xl leading-tight">{{ __('messages.welcome_back') }}</h1></div>
                 <p class="text-sm text-white/50">{{ __('messages.trusted_journeys_begin_here') }}</p>
             </div>
         </section>
         <section class="flex min-h-screen items-center justify-center px-6 py-12 sm:px-10">
             <div class="w-full max-w-md">
-                <div class="mb-10 flex items-center justify-between lg:hidden"><a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="flex items-center gap-3 text-lg font-semibold">                <x-brand-logo class="h-8 w-auto sm:h-10" />Travel<span class="font-normal text-[#e76f51]">Connect</span></a><a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="text-sm font-semibold text-[#607985]">{{ __('messages.home') }}</a></div>
+                <div class="mb-10 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 text-lg font-semibold tracking-tight lg:hidden">
+                        <x-brand-logo class="h-8 w-auto sm:h-10" />
+                        <span>Travel<span class="font-normal text-[#e76f51]">Connect</span></span>
+                    </div>
+                    <a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#607985] hover:text-[#173042] lg:hidden">
+                        {{ __('messages.home') }}
+                    </a>
+                    <a href="{{ route('home', ['lang' => app()->getLocale()]) }}" aria-label="{{ __('messages.home') }}" class="hidden items-center gap-2 text-sm font-semibold text-[#607985] hover:text-[#173042] lg:ml-auto lg:inline-flex">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>
+                        <span>{{ __('messages.home') }}</span>
+                    </a>
+                </div>
                 <div class="border-b border-[#dbe3e5] pb-7"><p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.your_travelconnect_account') }}</p><h2 class="mt-3 font-serif text-4xl leading-tight tracking-tight">{{ __('messages.log_in_to_travelconnect') }}</h2><p class="mt-4 text-sm leading-6 text-[#607985]">{{ __('messages.continue_as_traveler') }}</p></div>
                     @if (session('status'))
                         <div class="mt-5 border border-[#b8d7cc] bg-[#f1f8f5] px-4 py-3 text-sm font-semibold text-[#315b4a]" role="status">{{ session('status') }}</div>

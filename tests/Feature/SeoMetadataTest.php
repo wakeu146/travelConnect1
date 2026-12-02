@@ -21,8 +21,8 @@ class SeoMetadataTest extends TestCase
         $response->assertSee('rel="canonical" href="https://travelconnect.cm/"', false);
         $response->assertSee('property="og:site_name" content="TravelConnect"', false);
         $response->assertSee('type="application/ld+json"', false);
-        $response->assertSee('href="'.route('sitemap').'"', false);
-        $response->assertSee(__('messages.sitemap'));
+        $response->assertDontSee(route('sitemap'), false);
+        $response->assertDontSee(__('messages.sitemap'));
         $response->assertSee('property="og:image" content="https://travelconnect.cm/images/logos/travelconnect1.png"', false);
         $response->assertSee('property="og:image:width" content="570"', false);
         $response->assertSee('property="og:image:height" content="217"', false);
@@ -62,6 +62,9 @@ class SeoMetadataTest extends TestCase
         $response->assertSee('name="robots" content="noindex, nofollow"', false);
         $response->assertSee('rel="icon" type="image/png" href="'.asset('images/logos/travelconnect-square.png').'" sizes="192x192"', false);
         $response->assertSee('rel="apple-touch-icon" href="'.asset('images/logos/travelconnect-square.png').'"', false);
+        $response->assertSee('aria-label="Home"', false);
+        $response->assertSee(route('home', ['lang' => 'en']), false);
+        $response->assertDontSee('<a href="'.route('home', ['lang' => 'en']).'" class="flex items-center gap-3 text-lg font-semibold tracking-tight"', false);
     }
 
     public function test_robots_excludes_private_workspaces(): void
@@ -94,6 +97,8 @@ class SeoMetadataTest extends TestCase
         $response->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
         $response->assertSee('<loc>https://travelconnect.cm/</loc>', false);
         $response->assertSee('<loc>https://travelconnect.cm/how-it-works</loc>', false);
+        $response->assertSee('<loc>https://travelconnect.cm/faq</loc>', false);
+        $response->assertSee('<loc>https://travelconnect.cm/contact</loc>', false);
         $response->assertSee('<loc>https://travelconnect.cm/for-agencies</loc>', false);
         $response->assertSee('<loc>https://travelconnect.cm/agencies/cameroon-trips</loc>', false);
         $response->assertDontSee('pending-cameroon-agency');
