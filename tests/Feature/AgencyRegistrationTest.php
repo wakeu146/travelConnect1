@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Mail\VerifyAccountMail;
 use App\Models\Agency;
 use App\Models\User;
 use App\Notifications\AdminAgencyRegistered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AgencyRegistrationTest extends TestCase
@@ -15,6 +17,7 @@ class AgencyRegistrationTest extends TestCase
 
     public function test_agency_registration_creates_an_agency_profile_for_the_owner(): void
     {
+        Mail::fake();
         $admin = User::factory()->withRole(UserRole::ADMIN)->create();
 
         $response = $this->post(route('register.agency.store'), [
@@ -26,13 +29,13 @@ class AgencyRegistrationTest extends TestCase
             'terms' => '1',
         ]);
 
-        $response->assertRedirect(route('auth.success'));
-        $response->assertSessionHas('success_redirect', route('agency.dashboard'));
+        $response->assertRedirect(route('verification.notice'));
 
         $user = User::where('email', 'alex@example.com')->firstOrFail();
 
         $this->assertTrue($user->isAgencyOwner());
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest();
+        $this->assertTrue($user->requiresEmailVerification());
         $this->assertSame('alex@example.com', $user->email);
         $this->assertDatabaseHas('agencies', [
             'user_id' => $user->id,
@@ -41,6 +44,7 @@ class AgencyRegistrationTest extends TestCase
             'verification_status' => 'pending',
         ]);
         $this->assertInstanceOf(Agency::class, $user->fresh()->agency);
+        Mail::assertSent(VerifyAccountMail::class, fn (VerifyAccountMail $mail): bool => $mail->hasTo('alex@example.com'));
 
         $notification = $admin->notifications()
             ->where('type', AdminAgencyRegistered::class)

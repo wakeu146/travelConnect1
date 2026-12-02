@@ -40,6 +40,7 @@ class AgencyDashboardTest extends TestCase
             'email' => 'traveler-login@example.com',
             'role' => UserRole::TRAVELER,
         ]);
+        $this->trustCurrentDevice($traveler);
 
         $response = $this->post(route('login.store'), [
             'email' => $traveler->email,
@@ -53,6 +54,7 @@ class AgencyDashboardTest extends TestCase
     public function test_an_agency_owner_login_redirects_to_the_agency_dashboard(): void
     {
         $agency = Agency::factory()->create();
+        $this->trustCurrentDevice($agency->owner);
 
         $response = $this->post(route('login.store'), [
             'email' => $agency->owner->email,
@@ -1189,5 +1191,15 @@ class AgencyDashboardTest extends TestCase
             'document' => UploadedFile::fake()->create('locked-update.pdf', 120, 'application/pdf'),
         ]);
         $blockedUpdate->assertSessionHasErrors('document');
+    }
+
+    private function trustCurrentDevice(User $user): void
+    {
+        $token = Str::random(64);
+        $user->trustedUserDevices()->create([
+            'token_hash' => hash('sha256', $token),
+            'user_agent' => 'Feature test browser',
+        ]);
+        $this->withCookie('travelconnect_trusted_device', $token);
     }
 }

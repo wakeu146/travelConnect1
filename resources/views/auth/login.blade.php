@@ -13,6 +13,9 @@
             <div class="w-full max-w-md">
                 <div class="mb-10 flex items-center justify-between lg:hidden"><a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="flex items-center gap-3 text-lg font-semibold">                <x-brand-logo class="h-8 w-auto sm:h-10" />Travel<span class="font-normal text-[#e76f51]">Connect</span></a><a href="{{ route('home', ['lang' => app()->getLocale()]) }}" class="text-sm font-semibold text-[#607985]">{{ __('messages.home') }}</a></div>
                 <div class="border-b border-[#dbe3e5] pb-7"><p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.your_travelconnect_account') }}</p><h2 class="mt-3 font-serif text-4xl leading-tight tracking-tight">{{ __('messages.log_in_to_travelconnect') }}</h2><p class="mt-4 text-sm leading-6 text-[#607985]">{{ __('messages.continue_as_traveler') }}</p></div>
+                    @if (session('status'))
+                        <div class="mt-5 border border-[#b8d7cc] bg-[#f1f8f5] px-4 py-3 text-sm font-semibold text-[#315b4a]" role="status">{{ session('status') }}</div>
+                    @endif
                     @if ($errors->any())
                         <div class="mt-5 flex items-center gap-3 rounded-xl border border-[#fda29b] bg-[#fef3f2] px-4 py-3 text-sm font-semibold text-[#b42318]" role="alert"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f04438] text-xs text-white" aria-hidden="true">!</span><span>{{ $errors->first() }}</span></div>
                     @endif

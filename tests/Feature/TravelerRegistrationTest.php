@@ -2,16 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Mail\VerifyAccountMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class TravelerRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_traveler_registration_redirects_to_the_traveler_dashboard(): void
+    public function test_traveler_registration_requires_email_verification(): void
     {
+        Mail::fake();
+
         $response = $this->post(route('register.traveler.store'), [
             'name' => 'Nadia Stone',
             'email' => 'nadia@example.com',
@@ -20,15 +26,18 @@ class TravelerRegistrationTest extends TestCase
             'terms' => '1',
         ]);
 
-        $response->assertRedirect(route('auth.success'))
-            ->assertSessionHas('success_redirect', route('dashboard'));
+        $response->assertRedirect(route('verification.notice'));
 
-        $this->assertAuthenticatedAs(User::query()->where('email', 'nadia@example.com')->firstOrFail());
+        $user = User::query()->where('email', 'nadia@example.com')->firstOrFail();
+        $this->assertGuest();
+        $this->assertTrue($user->requiresEmailVerification());
+        Mail::assertSent(VerifyAccountMail::class, fn (VerifyAccountMail $mail): bool => $mail->hasTo('nadia@example.com'));
     }
 
-    public function test_mixed_case_registration_email_is_normalized_and_can_log_in(): void
+    public function test_verification_link_requires_a_post_confirmation(): void
     {
-        $registrationResponse = $this->post(route('register.traveler.store'), [
+        Mail::fake();
+        $this->post(route('register.traveler.store'), [
             'name' => 'Nadia Stone',
             'email' => 'Nadia.Example@Example.com',
             'password' => 'secret-password',
@@ -36,31 +45,46 @@ class TravelerRegistrationTest extends TestCase
             'terms' => '1',
         ]);
         $user = User::query()->where('email', 'nadia.example@example.com')->firstOrFail();
-
-        $registrationResponse->assertRedirect(route('auth.success'))
-            ->assertSessionHas('success_redirect', route('dashboard'));
-        $this->assertAuthenticatedAs($user);
-
-        $this->post(route('logout'))->assertRedirect(route('home'));
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addHour(),
+            [
+                'id' => $user->id,
+                'hash' => sha1($user->getEmailForVerification()),
+            ],
+        );
 
         $this->post(route('login.store'), [
-            'email' => 'NADIA.EXAMPLE@EXAMPLE.COM',
+            'email' => $user->email,
             'password' => 'secret-password',
-        ])->assertRedirect(route('auth.success'));
+        ])->assertRedirect(route('verification.notice'));
+        $this->assertGuest();
 
-        $this->assertAuthenticatedAs($user);
+        $this->get($verificationUrl)->assertOk()->assertViewIs('auth.confirm-email');
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+
+        $this->post($verificationUrl)->assertRedirect(route('login'));
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->assertFalse($user->fresh()->requiresEmailVerification());
+        $this->assertGuest();
     }
 
-    public function test_login_accepts_case_variations_for_an_existing_account(): void
+    public function test_login_accepts_case_variations_on_a_trusted_device(): void
     {
         $user = User::factory()->create([
             'email' => 'Legacy.User@example.com',
         ]);
+        $deviceToken = Str::random(64);
+        $user->trustedUserDevices()->create([
+            'token_hash' => hash('sha256', $deviceToken),
+            'user_agent' => 'Feature test browser',
+        ]);
 
-        $this->post(route('login.store'), [
-            'email' => 'legacy.user@example.com',
-            'password' => 'password',
-        ])->assertRedirect(route('auth.success'));
+        $this->withCookie('travelconnect_trusted_device', $deviceToken)
+            ->post(route('login.store'), [
+                'email' => 'legacy.user@example.com',
+                'password' => 'password',
+            ])->assertRedirect(route('auth.success'));
 
         $this->assertAuthenticatedAs($user);
     }

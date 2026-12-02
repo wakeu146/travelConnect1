@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Services\AdminBookingManagementService;
 use App\Services\BookingDisputeService;
 use App\Services\BookingService;
+use App\Services\UserSecurityNotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
@@ -177,8 +178,11 @@ class AdminBookingController extends Controller
             ->with('status', __('messages.admin_disputes.case_opened'));
     }
 
-    public function export(Request $request, AdminBookingManagementService $management): StreamedResponse
-    {
+    public function export(
+        Request $request,
+        AdminBookingManagementService $management,
+        UserSecurityNotificationService $securityNotifications,
+    ): StreamedResponse {
         $exportPage = $request->validate([
             'page' => ['nullable', Rule::in([
                 'all_bookings',
@@ -198,6 +202,10 @@ class AdminBookingController extends Controller
         $query = $management->query($exportPage, $filters)
             ->when($selectedIds !== [], fn (Builder $bookingQuery) => $bookingQuery->whereKey($selectedIds))
             ->orderBy('id');
+        $securityNotifications->notifyOtherAdmins($request->user(), 'admin_report_exported', [
+            'name' => $request->user()->name,
+            'report' => 'bookings',
+        ]);
 
         return response()->streamDownload(function () use ($query): void {
             $output = fopen('php://output', 'w');

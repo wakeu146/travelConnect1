@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -16,7 +17,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
@@ -32,6 +33,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'email_verification_required' => 'boolean',
             'password' => 'hashed',
             'role' => UserRole::class,
             'admin_session_version' => 'integer',
@@ -63,6 +65,21 @@ class User extends Authenticatable
     public function trustedAdminDevices(): HasMany
     {
         return $this->hasMany(TrustedAdminDevice::class);
+    }
+
+    public function trustedUserDevices(): HasMany
+    {
+        return $this->hasMany(TrustedUserDevice::class);
+    }
+
+    public function loginChallenges(): HasMany
+    {
+        return $this->hasMany(UserLoginChallenge::class);
+    }
+
+    public function requiresEmailVerification(): bool
+    {
+        return $this->email_verification_required && ! $this->hasVerifiedEmail();
     }
 
     public function agency(): HasOne
@@ -121,15 +138,15 @@ class User extends Authenticatable
     }
 
     public function profilePhotoUrl(): ?string
-{
-    if (! $this->profile_photo_path) {
-        return null;
+    {
+        if (! $this->profile_photo_path) {
+            return null;
+        }
+
+        $disk = config('filesystems.default') === 's3' ? 's3' : 'public';
+
+        return Storage::disk($disk)->url($this->profile_photo_path);
     }
-
-    $disk = config('filesystems.default') === 's3' ? 's3' : 'public';
-
-    return Storage::disk($disk)->url($this->profile_photo_path);
-}
 
     public function isAdmin(): bool
     {
