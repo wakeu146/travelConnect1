@@ -48,7 +48,7 @@
 
 <x-auth-layout :title="$pageTitle . ' | TravelConnect'">
     <div data-agency-shell class="dashboard-shell min-h-screen bg-[#f7f8f6] text-[#173042] transition-colors duration-300">
-        <aside data-agency-sidebar class="fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col overflow-y-auto overscroll-contain border-r border-[#e4e9e7] bg-white px-5 py-6 shadow-xl transition-transform duration-300 lg:translate-x-0 lg:shadow-none">
+        <aside data-agency-sidebar class="fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col overflow-hidden border-r border-[#e4e9e7] bg-white px-5 py-6 shadow-xl transition-transform duration-300 lg:translate-x-0 lg:shadow-none">
         <div class="flex items-center justify-between gap-2 px-2">
             <div data-agency-brand class="flex min-w-0 items-center">
                 <x-brand-logo variant="both" class="h-8 w-auto shrink-0 sm:h-10" />
@@ -60,9 +60,9 @@
             </button>
         </div>
 
-        <div class="mt-10">
+        <div class="mt-10 flex min-h-0 flex-1 flex-col">
             <p data-agency-label class="px-3 text-[10px] font-bold uppercase tracking-[.2em] text-[#9aadb2]">{{ __('messages.agency_workspace') }}</p>
-            <nav class="mt-3 grid gap-1" aria-label="{{ __('messages.dashboard_navigation') }}">
+            <nav class="mt-3 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto overscroll-contain pb-2" aria-label="{{ __('messages.dashboard_navigation') }}">
                 @foreach ($navItems as $item)
                     @php
                         $isActive = request()->routeIs($item['active'] ?? $item['route']);
@@ -81,7 +81,7 @@
             </nav>
         </div>
 
-        <div class="mt-auto border-t border-[#e4e9e7] pt-5">
+        <div class="mt-auto shrink-0 border-t border-[#e4e9e7] pt-5">
             <div class="agency-user-card flex items-center gap-3 px-2">
                 <span class="agency-user-avatar flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#173042] text-sm font-bold text-white">
                     @if ($agency?->logoUrl())
@@ -317,6 +317,7 @@
                         return;
                     }
                     updateAgencyLinks();
+                    window.scrollTo(0, 0);
                 })
                 .catch(() => {
                     navigatingAway = true;

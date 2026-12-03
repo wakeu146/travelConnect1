@@ -549,6 +549,9 @@ class AgencyDashboardTest extends TestCase
         $response->assertSee('data-agency-shell', false);
         $response->assertSee('id="agency-main-content"', false);
         $response->assertSee('data-agency-sidebar', false);
+        $response->assertSee('overflow-hidden border-r border-[#e4e9e7]', false);
+        $response->assertSee('overflow-y-auto overscroll-contain pb-2', false);
+        $response->assertSeeInOrder(['</nav>', 'agency-sidebar-logout']);
         $response->assertSee('data-agency-topbar', false);
         $response->assertSee('data-agency-search', false);
         $response->assertSee('data-agency-search-submit', false);
