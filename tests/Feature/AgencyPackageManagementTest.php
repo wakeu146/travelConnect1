@@ -288,6 +288,8 @@ class AgencyPackageManagementTest extends TestCase
             ->get(route('agency.packages.edit', ['package' => $package->id]))
             ->assertOk()
             ->assertSee('data-package-image-delete-icon', false)
+            ->assertSee(__('messages.image_upload_size_limit', ['size' => 4]))
+            ->assertSee('data-max-file-size-bytes="4194304"', false)
             ->assertSee(Storage::disk('public')->url($package->fresh()->images()->where('caption', 'Second image')->firstOrFail()->path));
 
         $this->assertDatabaseHas('package_images', ['package_id' => $package->id, 'caption' => 'First image', 'is_primary' => false]);
@@ -301,6 +303,25 @@ class AgencyPackageManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseMissing('package_images', ['id' => $image->id]);
+    }
+
+    public function test_package_image_upload_rejects_files_over_four_megabytes_with_a_clear_message(): void
+    {
+        Storage::fake('public');
+        $agency = Agency::factory()->create();
+        $package = Package::factory()->create(['agency_id' => $agency->id]);
+
+        $response = $this->actingAs($agency->owner)
+            ->post(route('agency.packages.images.store', ['package' => $package->id]), [
+                'image' => UploadedFile::fake()->image('oversized-package.jpg')->size(4097),
+            ]);
+
+        $response->assertSessionHasErrors([
+            'image' => __('messages.image_upload_too_large', ['size' => 4]),
+        ]);
+
+        $this->assertDatabaseCount('package_images', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
     public function test_verification_document_upload_redirects_to_profile_and_counts_toward_completion(): void

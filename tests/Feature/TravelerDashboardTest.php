@@ -893,6 +893,11 @@ class TravelerDashboardTest extends TestCase
         Storage::fake('public');
         $traveler = User::factory()->create(['role' => 'traveler']);
 
+        $this->actingAs($traveler)->get(route('settings'))
+            ->assertOk()
+            ->assertSee(__('messages.image_upload_size_limit', ['size' => 5]))
+            ->assertSee('data-max-file-size-bytes="5242880"', false);
+
         $response = $this->actingAs($traveler)->post(route('settings.profile-photo'), [
             'profile_photo' => UploadedFile::fake()->image('traveler.jpg'),
         ]);
@@ -901,6 +906,26 @@ class TravelerDashboardTest extends TestCase
         $path = $traveler->refresh()->profile_photo_path;
         $this->assertNotNull($path);
         $this->assertTrue(Storage::disk('public')->exists($path));
+    }
+
+    public function test_a_traveler_cannot_upload_a_profile_photo_over_the_size_limit(): void
+    {
+        Storage::fake('public');
+        $traveler = User::factory()->create(['role' => 'traveler']);
+
+        $response = $this->actingAs($traveler)
+            ->from(route('settings'))
+            ->post(route('settings.profile-photo'), [
+                'profile_photo' => UploadedFile::fake()->image('oversized.jpg')->size(5121),
+            ]);
+
+        $response->assertRedirect(route('settings'))
+            ->assertSessionHasErrors([
+                'profile_photo' => __('messages.image_upload_too_large', ['size' => 5]),
+            ]);
+
+        $this->assertNull($traveler->fresh()->profile_photo_path);
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
     public function test_account_pages_keep_the_authenticated_navigation_visible(): void

@@ -793,6 +793,72 @@ class AgencyDashboardTest extends TestCase
         $public->assertSee('Rail journeys');
     }
 
+    public function test_agency_profile_displays_logo_and_cover_image_size_limits(): void
+    {
+        $agency = Agency::factory()->create();
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.profile'))
+            ->assertOk()
+            ->assertSee(__('messages.image_upload_size_limit', ['size' => 2]))
+            ->assertSee(__('messages.image_upload_size_limit', ['size' => 4]))
+            ->assertSee('data-max-file-size-bytes="2097152"', false)
+            ->assertSee('data-max-file-size-bytes="4194304"', false);
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.profile', ['lang' => 'fr']))
+            ->assertOk()
+            ->assertSee(__('messages.image_upload_size_limit', ['size' => 2], 'fr'))
+            ->assertSee(__('messages.image_upload_too_large', ['size' => 4], 'fr'));
+    }
+
+    public function test_agency_profile_rejects_logo_and_cover_images_over_their_size_limits(): void
+    {
+        Storage::fake('public');
+        $agency = Agency::factory()->create();
+
+        $response = $this->actingAs($agency->owner)
+            ->from(route('agency.profile', ['lang' => 'en']))
+            ->put(route('agency.settings.update', ['lang' => 'en']), [
+                'name' => $agency->owner->name,
+                'email' => $agency->owner->email,
+                'company_name' => $agency->company_name,
+                'logo' => UploadedFile::fake()->image('oversized-logo.jpg')->size(2049),
+                'cover_image' => UploadedFile::fake()->image('oversized-cover.jpg')->size(4097),
+            ]);
+
+        $response->assertRedirect(route('agency.profile', ['lang' => 'en']))
+            ->assertSessionHasErrors([
+                'logo' => __('messages.image_upload_too_large', ['size' => 2]),
+                'cover_image' => __('messages.image_upload_too_large', ['size' => 4]),
+            ]);
+
+        $this->assertNull($agency->fresh()->logo_path);
+        $this->assertNull($agency->fresh()->cover_image_path);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_agency_experience_image_upload_rejects_files_over_four_megabytes(): void
+    {
+        Storage::fake('public');
+        $agency = Agency::factory()->create();
+
+        $response = $this->actingAs($agency->owner)
+            ->from(route('agency.profile', ['lang' => 'en']))
+            ->post(route('agency.experiences.store', ['lang' => 'en']), [
+                'image' => UploadedFile::fake()->image('oversized-experience.jpg')->size(4097),
+                'destination' => 'Kyoto',
+            ]);
+
+        $response->assertRedirect(route('agency.profile', ['lang' => 'en']))
+            ->assertSessionHasErrors([
+                'image' => __('messages.image_upload_too_large', ['size' => 4]),
+            ]);
+
+        $this->assertSame(0, $agency->experiences()->count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
     public function test_agency_profile_keeps_a_removed_country_link_when_saving_profile_changes(): void
     {
         $agency = Agency::factory()->create();

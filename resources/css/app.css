@@ -1346,6 +1346,20 @@ input:not([type='checkbox']):not([type='radio']) {
     color: #173042;
 }
 
+body.dashboard-dark [data-scroll-to-top],
+[data-dashboard-shell].dashboard-dark ~ [data-scroll-to-top] {
+    border-color: #486873;
+    background-color: #173042;
+    color: #f5f7f5;
+}
+
+body.dashboard-dark [data-scroll-to-top]:hover,
+[data-dashboard-shell].dashboard-dark ~ [data-scroll-to-top]:hover {
+    border-color: #f29a83;
+    background-color: #234552;
+    color: #f29a83;
+}
+
 @media (min-width: 1024px) {
     .account-collapsed [data-account-sidebar] {
         width: 5.5rem;

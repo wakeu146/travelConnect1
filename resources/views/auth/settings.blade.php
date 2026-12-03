@@ -22,7 +22,44 @@
                     <button type="submit" class="w-fit rounded-xl bg-[#173042] px-5 py-3 text-sm font-bold text-white">{{ __('messages.save_new_password') }}</button>
                 </form>
             </section>
-            <section class="mt-5 border border-[#e4e9e7] bg-white p-6 sm:p-8"><div class="flex items-center gap-4"><div class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#173042] text-xl font-bold text-white">@if (auth()->user()->profile_photo_path)<img src="{{ auth()->user()->profilePhotoUrl() }}" alt="{{ auth()->user()->name }}" class="h-full w-full object-cover">@else{{ str(auth()->user()->name)->substr(0, 1)->upper() }}@endif</div><div><h2 class="text-lg font-bold">{{ __('messages.profile_photo') }}</h2><p class="mt-1 text-sm text-[#607985]">{{ __('messages.profile_photo_hint') }}</p></div></div><form action="{{ route('settings.profile-photo') }}" method="POST" enctype="multipart/form-data" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">@csrf<label class="flex-1 text-sm font-semibold">{{ __('messages.choose_photo') }}<input type="file" name="profile_photo" accept="image/*" required class="mt-2 block w-full rounded-xl border border-[#d7e0e1] bg-white p-2 text-sm"></label><button type="submit" class="rounded-xl bg-[#e76f51] px-5 py-3 text-sm font-bold text-white">{{ __('messages.upload_photo') }}</button></form>@if (session('status'))<p class="mt-3 text-sm font-semibold text-[#2f9e7a]">{{ session('status') }}</p>@endif</section>
+            <section class="mt-5 border border-[#e4e9e7] bg-white p-6 sm:p-8">
+                <div class="flex items-center gap-4">
+                    <div class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#173042] text-xl font-bold text-white">
+                        @if (auth()->user()->profile_photo_path)
+                            <img src="{{ auth()->user()->profilePhotoUrl() }}" alt="{{ auth()->user()->name }}" class="h-full w-full object-cover">
+                        @else
+                            {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
+                        @endif
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold">{{ __('messages.profile_photo') }}</h2>
+                        <p class="mt-1 text-sm text-[#607985]">{{ __('messages.profile_photo_hint') }}</p>
+                    </div>
+                </div>
+                <form action="{{ route('settings.profile-photo') }}" method="POST" enctype="multipart/form-data" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
+                    @csrf
+                    <label class="flex-1 text-sm font-semibold">
+                        {{ __('messages.choose_photo') }}
+                        <input
+                            type="file"
+                            name="profile_photo"
+                            accept="image/*"
+                            required
+                            data-max-file-size-bytes="5242880"
+                            data-file-size-message="{{ __('messages.image_upload_too_large', ['size' => 5]) }}"
+                            data-file-size-error-id="profile-photo-size-error"
+                            aria-describedby="profile-photo-size-hint profile-photo-size-error"
+                            class="mt-2 block w-full rounded-xl border border-[#d7e0e1] bg-white p-2 text-sm"
+                        >
+                        <span id="profile-photo-size-hint" class="mt-1 block text-xs font-normal text-[#607985]">{{ __('messages.image_upload_size_limit', ['size' => 5]) }}</span>
+                        <span id="profile-photo-size-error" class="mt-1 block text-sm font-medium text-red-700" role="alert" @if (! $errors->has('profile_photo')) hidden @endif>{{ $errors->first('profile_photo') }}</span>
+                    </label>
+                    <button type="submit" class="rounded-xl bg-[#e76f51] px-5 py-3 text-sm font-bold text-white">{{ __('messages.upload_photo') }}</button>
+                </form>
+                @if (session('status'))
+                    <p class="mt-3 text-sm font-semibold text-[#2f9e7a]">{{ session('status') }}</p>
+                @endif
+            </section>
         </div>
     </main>
 </x-account-shell>

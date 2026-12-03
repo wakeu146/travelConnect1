@@ -134,7 +134,9 @@
                                     <div id="agency-logo-preview-fallback" class="agency-panel-muted mt-3 flex h-20 w-20 items-center justify-center rounded-xl border text-2xl font-bold">{{ str($agency->company_name)->substr(0, 1)->upper() }}</div>
                                     <img id="agency-logo-preview" alt="{{ __('messages.agency_logo_alt', ['name' => $agency->company_name]) }}" class="mt-3 hidden h-20 w-20 rounded-xl border object-cover" width="80" height="80">
                                 @endif
-                                <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" data-image-preview-input="#agency-logo-preview" class="mt-2 block w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#173042]">
+                                <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" data-image-preview-input="#agency-logo-preview" data-max-file-size-bytes="2097152" data-file-size-message="{{ __('messages.image_upload_too_large', ['size' => 2]) }}" data-file-size-error-id="agency-logo-size-error" aria-describedby="agency-logo-size-hint agency-logo-size-error" class="mt-2 block w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#173042]">
+                                <p id="agency-logo-size-hint" class="mt-1 text-xs text-[#607985]">{{ __('messages.image_upload_size_limit', ['size' => 2]) }}</p>
+                                <p id="agency-logo-size-error" class="mt-1 text-sm font-medium text-red-700" role="alert" @if (! $errors->has('logo')) hidden @endif>{{ $errors->first('logo') }}</p>
                             </div>
                             <div>
                                 <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.upload_cover') }}</label>
@@ -145,7 +147,9 @@
                                     <div id="agency-cover-preview-fallback" class="agency-panel-muted mt-3 flex h-28 items-center justify-center rounded-xl border border-dashed text-xs agency-text-subtle">{{ __('messages.no_cover_uploaded') }}</div>
                                     <img id="agency-cover-preview" alt="{{ __('messages.upload_cover') }}" class="mt-3 hidden h-28 w-full rounded-xl border object-cover" width="640" height="112">
                                 @endif
-                                <input type="file" name="cover_image" accept="image/jpeg,image/png,image/webp" data-image-preview-input="#agency-cover-preview" class="mt-2 block w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#173042]">
+                                <input type="file" name="cover_image" accept="image/jpeg,image/png,image/webp" data-image-preview-input="#agency-cover-preview" data-max-file-size-bytes="4194304" data-file-size-message="{{ __('messages.image_upload_too_large', ['size' => 4]) }}" data-file-size-error-id="agency-cover-size-error" aria-describedby="agency-cover-size-hint agency-cover-size-error" class="mt-2 block w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#173042]">
+                                <p id="agency-cover-size-hint" class="mt-1 text-xs text-[#607985]">{{ __('messages.image_upload_size_limit', ['size' => 4]) }}</p>
+                                <p id="agency-cover-size-error" class="mt-1 text-sm font-medium text-red-700" role="alert" @if (! $errors->has('cover_image')) hidden @endif>{{ $errors->first('cover_image') }}</p>
                             </div>
                         </div>
                     </div>

@@ -262,6 +262,8 @@ class AgencyController extends Controller
         ], [
             'phone.regex' => __('messages.cameroon_phone_invalid'),
             'agency_phone.regex' => __('messages.cameroon_phone_invalid'),
+            'logo.max' => __('messages.image_upload_too_large', ['size' => 2]),
+            'cover_image.max' => __('messages.image_upload_too_large', ['size' => 4]),
         ]);
 
         $normalizeCameroonPhone = static function (?string $value): ?string {
@@ -560,6 +562,8 @@ class AgencyController extends Controller
             'destination' => ['required', 'string', 'max:255'],
             'caption' => ['nullable', 'string', 'max:255'],
             'alt_text' => ['nullable', 'string', 'max:255'],
+        ], [
+            'image.max' => __('messages.image_upload_too_large', ['size' => 4]),
         ]);
 
         $agency->experiences()->create([
@@ -864,6 +868,8 @@ class AgencyController extends Controller
             'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
             'caption' => ['nullable', 'string', 'max:255'],
             'is_primary' => ['nullable', 'boolean'],
+        ], [
+            'image.max' => __('messages.image_upload_too_large', ['size' => 4]),
         ]);
 
         $path = $request->file('image')->store('package-images', 'public');
