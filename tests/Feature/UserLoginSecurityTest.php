@@ -6,6 +6,7 @@ use App\Mail\UserLoginConfirmationMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class UserLoginSecurityTest extends TestCase
@@ -26,6 +27,34 @@ class UserLoginSecurityTest extends TestCase
         $this->assertGuest();
         $this->assertDatabaseCount('user_login_challenges', 1);
         Mail::assertSent(UserLoginConfirmationMail::class, 1);
+    }
+
+    public function test_trusted_device_remains_recognized_after_its_ip_address_changes(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create();
+        $token = Str::random(64);
+        $user->trustedUserDevices()->create([
+            'token_hash' => hash('sha256', $token),
+            'user_agent' => 'Feature test browser',
+            'first_ip' => '203.0.113.10',
+            'last_ip' => '203.0.113.10',
+        ]);
+
+        $response = $this->withCookie('travelconnect_trusted_device', $token)
+            ->withServerVariables(['REMOTE_ADDR' => '203.0.113.25'])
+            ->post(route('login.store'), [
+                'email' => $user->email,
+                'password' => 'password',
+            ]);
+
+        $response->assertRedirect(route('auth.success'));
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseCount('user_login_challenges', 0);
+        $this->assertDatabaseHas('trusted_user_devices', [
+            'user_id' => $user->id,
+            'last_ip' => '203.0.113.25',
+        ]);
     }
 
     public function test_confirming_sign_in_authenticates_and_trusts_the_device(): void

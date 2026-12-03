@@ -1031,6 +1031,8 @@ return [
     'accessibility_body' => 'Nous améliorons continuellement l’accès au clavier, la lisibilité, les libellés utiles et la compatibilité avec les technologies d’assistance.',
     'profile_photo' => 'Photo de profil',
     'profile_photo_hint' => 'Utilisez une image claire pour que les agences vous reconnaissent.',
+    'image_upload_size_limit' => 'Taille maximale du fichier : :size Mo.',
+    'image_upload_too_large' => 'Cette image est trop volumineuse. Taille maximale autorisée : :size Mo.',
     'choose_photo' => 'Choisir une photo',
     'upload_photo' => 'Téléverser la photo',
     'phone' => 'Téléphone',

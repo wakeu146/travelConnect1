@@ -131,7 +131,9 @@
                             <div>
                                 <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.choose_photo') }}</label>
                                 <img id="package-image-upload-preview" alt="{{ __('messages.package_image_preview') }}" class="agency-panel-muted mt-3 hidden h-40 w-full rounded-xl border object-cover" width="640" height="160">
-                                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-preview-input="#package-image-upload-preview" required class="mt-2 block w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#173042]">
+                                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-preview-input="#package-image-upload-preview" data-max-file-size-bytes="4194304" data-file-size-message="{{ __('messages.image_upload_too_large', ['size' => 4]) }}" data-file-size-error-id="package-image-size-error" aria-describedby="package-image-size-hint package-image-size-error" required class="mt-2 block w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#173042]">
+                                <p id="package-image-size-hint" class="mt-1 text-xs text-[#607985]">{{ __('messages.image_upload_size_limit', ['size' => 4]) }}</p>
+                                <p id="package-image-size-error" class="mt-1 text-sm font-medium text-red-700" role="alert" @if (! $errors->has('image')) hidden @endif>{{ $errors->first('image') }}</p>
                             </div>
                             <div>
                                 <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.caption') }}</label>

@@ -27,7 +27,10 @@ class AuthController extends Controller
 {
     public function updateProfilePhoto(Request $request): RedirectResponse
     {
-        $request->validate(['profile_photo' => ['required', 'image', 'max:5120']]);
+        $request->validate(
+            ['profile_photo' => ['required', 'image', 'max:5120']],
+            ['profile_photo.max' => __('messages.image_upload_too_large', ['size' => 5])],
+        );
         $user = $request->user();
         $disk = config('filesystems.default') === 's3' ? 's3' : 'public';
 

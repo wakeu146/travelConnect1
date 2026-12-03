@@ -160,8 +160,40 @@ window.addEventListener('pageshow', (event) => {
 });
 
 const previewObjectUrls = new WeakMap();
+const validateImageFileSize = (input) => {
+	const maximumBytes = Number(input.dataset.maxFileSizeBytes);
+	const file = input.files?.[0];
+	const isTooLarge = Boolean(
+		file
+		&& Number.isFinite(maximumBytes)
+		&& maximumBytes > 0
+		&& file.size > maximumBytes
+	);
+	const errorElement = input.dataset.fileSizeErrorId
+		? document.getElementById(input.dataset.fileSizeErrorId)
+		: null;
+	const errorMessage = isTooLarge ? input.dataset.fileSizeMessage : '';
+
+	input.setCustomValidity(errorMessage || '');
+	if (errorElement) {
+		errorElement.textContent = errorMessage || '';
+		errorElement.hidden = !isTooLarge;
+	}
+
+	return !isTooLarge;
+};
+
+document.addEventListener('invalid', (event) => {
+	const input = event.target;
+	if (!(input instanceof HTMLInputElement) || !input.matches('input[type="file"][data-max-file-size-bytes]')) return;
+	validateImageFileSize(input);
+}, true);
+
 document.addEventListener('change', (event) => {
-	const input = event.target.closest('[data-image-preview-input]');
+	const changedInput = event.target;
+	if (!(changedInput instanceof HTMLInputElement)) return;
+	if (changedInput.matches('input[type="file"][data-max-file-size-bytes]') && !validateImageFileSize(changedInput)) return;
+	const input = changedInput.closest('[data-image-preview-input]');
 	const file = input?.files?.[0];
 	if (!input || !file || !file.type.startsWith('image/')) return;
 	const preview = document.querySelector(input.dataset.imagePreviewInput);
