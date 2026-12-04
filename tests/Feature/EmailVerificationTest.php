@@ -17,6 +17,7 @@ class EmailVerificationTest extends TestCase
         Mail::fake();
         $user = User::factory()->unverified()->create([
             'email_verification_required' => true,
+            'preferred_locale' => 'fr',
         ]);
         $this->withSession(['pending_email_verification_user_id' => $user->id])
             ->get(route('verification.notice'))
@@ -27,10 +28,15 @@ class EmailVerificationTest extends TestCase
             ->post(route('verification.send'))
             ->assertSessionHas('status', __('messages.email_verification_resent'));
 
-        Mail::assertSent(VerifyAccountMail::class, 1);
+        Mail::assertSent(
+            VerifyAccountMail::class,
+            fn (VerifyAccountMail $mail): bool => $mail->hasTo($user->email)
+                && $mail->locale === 'fr'
+                && str_contains($mail->verificationUrl, 'lang=fr'),
+        );
     }
 
-    public function test_verification_link_expires_after_one_minute(): void
+    public function test_verification_link_is_valid_before_its_two_minute_expiry(): void
     {
         Mail::fake();
         $user = User::factory()->unverified()->create([
@@ -51,8 +57,35 @@ class EmailVerificationTest extends TestCase
         );
         $this->assertIsString($verificationUrl);
 
-        $this->travel(61)->seconds();
+        $this->travel(1)->minute();
+        $this->post($verificationUrl)->assertRedirect(route('login'));
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
 
+    public function test_verification_link_expires_after_two_minutes(): void
+    {
+        Mail::fake();
+        $user = User::factory()->unverified()->create([
+            'email_verification_required' => true,
+        ]);
+        $this->withSession(['pending_email_verification_user_id' => $user->id])
+            ->post(route('verification.send'))
+            ->assertRedirect();
+
+        $verificationUrl = null;
+        Mail::assertSent(
+            VerifyAccountMail::class,
+            function (VerifyAccountMail $mail) use (&$verificationUrl): bool {
+                $verificationUrl = $mail->verificationUrl;
+
+                return true;
+            },
+        );
+        $this->assertIsString($verificationUrl);
+
+        $this->travel(2)->minutes();
+        $this->travel(1)->seconds();
         $this->get($verificationUrl)->assertForbidden();
+        $this->assertNull($user->fresh()->email_verified_at);
     }
 }

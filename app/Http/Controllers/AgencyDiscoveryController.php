@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PackageStatus;
 use App\Models\Agency;
+use App\Models\Package;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -16,13 +18,53 @@ class AgencyDiscoveryController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $search = trim($request->string('search')->toString());
-
-        $agencyQuery = $this->agencyQuery();
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', 'string', 'in:all,agencies,packages'],
+        ]);
+        $search = trim($validated['search'] ?? '');
+        $type = $validated['type'] ?? 'all';
 
         if ($search !== '') {
-            $this->applySearch($agencyQuery, $search);
+            $agencies = collect();
+            if ($type !== 'packages') {
+                $agencyQuery = $this->agencyQuery();
+                $this->applySearch($agencyQuery, $search);
+                $agencies = $agencyQuery
+                    ->orderByDesc('trust_score')
+                    ->orderBy('company_name')
+                    ->orderBy('id')
+                    ->get();
+            }
+
+            $packages = collect();
+            if ($type !== 'agencies') {
+                $packages = $this->applyPackageSearch($this->publishedPackageQuery(Package::query()), $search)
+                    ->with(['agency:id,company_name', 'images'])
+                    ->orderByDesc('published_at')
+                    ->orderBy('title')
+                    ->orderBy('id')
+                    ->get();
+            }
+
+            $savedAgencyIds = $user->favoriteAgencies()
+                ->whereIn('agencies.id', $agencies->pluck('id'))
+                ->pluck('agencies.id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+
+            return view('discover', [
+                'agencies' => $agencies,
+                'packages' => $packages,
+                'savedAgencyIds' => $savedAgencyIds,
+                'searchResults' => true,
+                'searchType' => $type,
+                'searchTerm' => $search,
+                'searchResultCount' => $agencies->count() + $packages->count(),
+            ]);
         }
+
+        $agencyQuery = $this->agencyQuery();
 
         $agencies = $agencyQuery
             ->orderByDesc('trust_score')
@@ -39,53 +81,100 @@ class AgencyDiscoveryController extends Controller
 
         return view('discover', [
             'agencies' => $agencies,
+            'packages' => collect(),
             'savedAgencyIds' => $savedAgencyIds,
+            'searchResults' => false,
+            'searchType' => $type,
+            'searchTerm' => '',
+            'searchResultCount' => 0,
         ]);
     }
 
     public function search(Request $request): JsonResponse
     {
-        $request->merge(['search' => trim($request->string('search')->toString())]);
+        $request->merge([
+            'search' => trim($request->string('search')->toString()),
+            'type' => $request->string('type')->toString() ?: 'all',
+        ]);
         $validated = $request->validate([
             'search' => ['required', 'string', 'min:1', 'max:100'],
+            'type' => ['required', 'string', 'in:all,agencies,packages'],
         ]);
         $search = $validated['search'];
+        $type = $validated['type'];
 
-        $agencies = $this->applyNameSearch($this->agencyQuery(), $search)
-            ->orderByDesc('trust_score')
-            ->orderBy('company_name')
-            ->orderBy('id')
-            ->get();
+        $agencies = collect();
+        if ($type !== 'packages') {
+            $agencies = $this->agencyQuery()
+                ->where(function (Builder $query) use ($search): void {
+                    $this->applyNameSearch($query, $search);
+                    $query->orWhereHas('packages', fn (Builder $packageQuery): Builder => $this
+                        ->applyPackageSearch($this->publishedPackageQuery($packageQuery), $search));
+                })
+                ->orderByDesc('trust_score')
+                ->orderBy('company_name')
+                ->orderBy('id')
+                ->get();
+        }
+
+        $packages = collect();
+        if ($type !== 'agencies') {
+            $packages = $this->applyPackageSearch($this->publishedPackageQuery(Package::query()), $search)
+                ->with(['agency:id,company_name', 'images'])
+                ->orderByDesc('published_at')
+                ->orderBy('title')
+                ->orderBy('id')
+                ->get();
+        }
+
         $savedAgencyIds = $request->user()
             ->favoriteAgencies()
-            ->whereIn('agencies.id', $agencies->modelKeys())
+            ->whereIn('agencies.id', $agencies->pluck('id'))
             ->pluck('agencies.id')
             ->map(fn ($id): int => (int) $id)
             ->all();
+        $agencyData = $agencies->map(fn (Agency $agency): array => [
+            'name' => $agency->company_name,
+            'location' => $agency->address,
+            'destinations' => $agency->countries->take(2)->pluck('name')->all(),
+            'service' => $agency->services->first()?->name,
+            'category' => $agency->services->first()?->name,
+            'rating' => $agency->published_reviews_count > 0
+                ? number_format((float) $agency->published_rating, 1)
+                : null,
+            'review_count' => $agency->published_reviews_count,
+            'image_url' => $agency->logoUrl() ?? $agency->coverImageUrl(),
+            'saved' => in_array((int) $agency->id, $savedAgencyIds, true),
+            'url' => route('agency.show', [
+                'slug' => Str::slug($agency->company_name),
+                'lang' => app()->getLocale(),
+            ]),
+        ])->all();
+        $packageData = $packages->map(function (Package $package): array {
+            $primaryImage = $package->images->firstWhere('is_primary', true) ?? $package->images->first();
 
-        return response()->json([
-            'count' => $agencies->count(),
-            'cards_html' => view('discover.partials.agency-cards', [
-                'agencies' => $agencies,
-                'savedAgencyIds' => $savedAgencyIds,
-            ])->render(),
-            'data' => $agencies->map(fn (Agency $agency): array => [
-                'name' => $agency->company_name,
-                'location' => $agency->address,
-                'destinations' => $agency->countries->take(2)->pluck('name')->all(),
-                'service' => $agency->services->first()?->name,
-                'category' => $agency->services->first()?->name,
-                'rating' => $agency->published_reviews_count > 0
-                    ? number_format((float) $agency->published_rating, 1)
-                    : null,
-                'review_count' => $agency->published_reviews_count,
-                'image_url' => $agency->logoUrl() ?? $agency->coverImageUrl(),
-                'saved' => in_array((int) $agency->id, $savedAgencyIds, true),
-                'url' => route('agency.show', [
-                    'slug' => Str::slug($agency->company_name),
+            return [
+                'name' => $package->title,
+                'destination' => $package->destination,
+                'agency' => $package->agency->company_name,
+                'image_url' => $primaryImage?->publicUrl(),
+                'url' => route('packages.show', [
+                    'package' => $package->id,
                     'lang' => app()->getLocale(),
                 ]),
-            ])->all(),
+            ];
+        })->all();
+
+        return response()->json([
+            'count' => $agencies->count() + $packages->count(),
+            'cards_html' => view('discover.partials.search-results', [
+                'agencies' => $agencies,
+                'packages' => $packages,
+                'savedAgencyIds' => $savedAgencyIds,
+            ])->render(),
+            'agencies' => $agencyData,
+            'packages' => $packageData,
+            'data' => $agencyData,
         ]);
     }
 
@@ -128,7 +217,30 @@ class AgencyDiscoveryController extends Controller
 
             $query->orWhere('description', 'like', $likeSearch)
                 ->orWhereHas('countries', fn (Builder $countryQuery) => $countryQuery->where('countries.name', 'like', $likeSearch))
-                ->orWhereHas('services', fn (Builder $serviceQuery) => $serviceQuery->where('services.name', 'like', $likeSearch));
+                ->orWhereHas('services', fn (Builder $serviceQuery) => $serviceQuery->where('services.name', 'like', $likeSearch))
+                ->orWhereHas('packages', fn (Builder $packageQuery): Builder => $this
+                    ->applyPackageSearch($this->publishedPackageQuery($packageQuery), $search));
+        });
+    }
+
+    private function publishedPackageQuery(Builder $query): Builder
+    {
+        return $query
+            ->where('status', PackageStatus::PUBLISHED->value)
+            ->whereHas('agency', fn (Builder $agencyQuery): Builder => $agencyQuery->verified());
+    }
+
+    private function applyPackageSearch(Builder $query, string $search): Builder
+    {
+        $likeSearch = '%'.$search.'%';
+
+        return $query->where(function (Builder $query) use ($likeSearch): void {
+            $query->where('title', 'like', $likeSearch)
+                ->orWhere('summary', 'like', $likeSearch)
+                ->orWhere('description', 'like', $likeSearch)
+                ->orWhere('destination', 'like', $likeSearch)
+                ->orWhereHas('agency', fn (Builder $agencyQuery): Builder => $agencyQuery
+                    ->where('company_name', 'like', $likeSearch));
         });
     }
 }

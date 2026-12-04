@@ -426,6 +426,38 @@ class AdminUserControllerTest extends TestCase
             ->assertSee(__('messages.admin_users.traveler_activity'));
     }
 
+    public function test_admin_sees_a_traveler_about_category_only_when_the_traveler_selected_one(): void
+    {
+        $this->verifiedAdmin();
+        $travelerWithCategory = User::factory()->create([
+            'role' => UserRole::TRAVELER,
+            'profile_category' => 'student',
+        ]);
+
+        $this->get(route('admin.users.show', [
+            'userId' => $travelerWithCategory->id,
+            'lang' => 'en',
+        ]))
+            ->assertSee('data-traveler-about', false)
+            ->assertSee(__('messages.about'))
+            ->assertSee(__('messages.traveler_profile_categories.student'));
+    }
+
+    public function test_admin_does_not_show_a_traveler_about_category_when_the_traveler_has_not_selected_one(): void
+    {
+        $this->verifiedAdmin();
+        $traveler = User::factory()->create([
+            'role' => UserRole::TRAVELER,
+            'profile_category' => null,
+        ]);
+
+        $this->get(route('admin.users.show', [
+            'userId' => $traveler->id,
+            'lang' => 'en',
+        ]))
+            ->assertDontSee('data-traveler-about', false);
+    }
+
     public function test_admin_login_history_displays_localized_outcome_and_step_labels(): void
     {
         $this->verifiedAdmin();

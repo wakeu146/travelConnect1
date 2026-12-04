@@ -18,7 +18,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,6 +37,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        View::composer('components.account-shell', function (ViewInstance $view): void {
+            $user = auth()->user();
+            $isTraveler = $user?->isTraveler() ?? false;
+
+            $view->with('travelerNotifications', $isTraveler
+                ? $user->notifications()->latest()->limit(5)->get()
+                : collect());
+            $view->with('travelerUnreadNotificationCount', $isTraveler
+                ? $user->unreadNotifications()->count()
+                : 0);
+        });
+
         if (app()->environment('production')) {
             URL::forceScheme('https');
         }

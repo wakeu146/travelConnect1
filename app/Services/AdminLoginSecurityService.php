@@ -233,7 +233,7 @@ class AdminLoginSecurityService
     private function sendAlert(User $admin, Request $request, string $alertMessage): void
     {
         try {
-            Mail::to($admin->email)->send(new AdminSecurityAlertMail(
+            Mail::to($admin)->send(new AdminSecurityAlertMail(
                 $admin->name,
                 $alertMessage,
                 now()->toDayDateTimeString(),

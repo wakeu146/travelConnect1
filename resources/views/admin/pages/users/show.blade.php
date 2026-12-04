@@ -90,6 +90,12 @@
                             <dd class="break-words whitespace-pre-wrap text-sm admin-heading">{{ $value ?: __('messages.admin_users.unavailable') }}</dd>
                         </div>
                     @endforeach
+                    @if ($userDetails->role === \App\Enums\UserRole::TRAVELER && $userDetails->profile_category !== null)
+                        <div class="grid min-w-0 gap-1 border-b pb-3 admin-border" data-traveler-about>
+                            <dt class="text-xs font-semibold admin-muted">{{ __('messages.about') }}</dt>
+                            <dd class="text-sm admin-heading">{{ __('messages.traveler_profile_categories.'.$userDetails->profile_category) }}</dd>
+                        </div>
+                    @endif
                 </dl>
             </section>
 

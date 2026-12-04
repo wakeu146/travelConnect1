@@ -8,6 +8,7 @@ use App\Mail\UserSecurityAlertMail;
 use App\Mail\VerifyAccountMail;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -26,6 +27,7 @@ class UserSecurityNotificationService
             $event,
             $context,
             $user->id,
+            $user->preferredLocale(),
         );
     }
 
@@ -38,15 +40,17 @@ class UserSecurityNotificationService
         string $event,
         array $context = [],
         ?int $userId = null,
+        ?string $locale = null,
     ): bool {
         $ipAddress = $context['ip_address'] ?? null;
         $device = $context['device'] ?? null;
         unset($context['ip_address'], $context['device']);
+        $locale ??= app()->getLocale();
 
         try {
-            Mail::to($address)->send(new UserSecurityAlertMail(
+            Mail::to($address)->locale($locale)->send(new UserSecurityAlertMail(
                 name: $name,
-                eventMessage: __('messages.security_events.'.$event, $context),
+                eventMessage: Lang::get('messages.security_events.'.$event, $context, $locale),
                 time: now()->timezone(config('app.timezone'))->format('Y-m-d H:i T'),
                 ipAddress: $ipAddress,
                 device: $device,
@@ -67,17 +71,19 @@ class UserSecurityNotificationService
 
     public function sendVerificationLink(User $user): bool
     {
+        $locale = $user->preferredLocale();
         $verificationUrl = URL::temporarySignedRoute(
             'verification.verify',
-            now()->addMinute(),
+            now()->addMinutes(2),
             [
                 'id' => $user->getKey(),
                 'hash' => sha1($user->getEmailForVerification()),
+                'lang' => $locale,
             ],
         );
 
         try {
-            Mail::to($user->email)->send(new VerifyAccountMail($user->name, $verificationUrl));
+            Mail::to($user->email)->locale($locale)->send(new VerifyAccountMail($user->name, $verificationUrl));
         } catch (TransportExceptionInterface $exception) {
             Log::warning('Account verification email could not be delivered.', [
                 'user_id' => $user->id,
@@ -92,10 +98,12 @@ class UserSecurityNotificationService
 
     public function sendLoginConfirmation(User $user, string $token, Request $request): bool
     {
+        $locale = $user->preferredLocale();
+
         try {
-            Mail::to($user->email)->send(new UserLoginConfirmationMail(
+            Mail::to($user->email)->locale($locale)->send(new UserLoginConfirmationMail(
                 name: $user->name,
-                confirmationUrl: route('user-login.confirm', ['token' => $token]),
+                confirmationUrl: route('user-login.confirm', ['token' => $token, 'lang' => $locale]),
                 time: now()->timezone(config('app.timezone'))->format('Y-m-d H:i T'),
                 ipAddress: $request->ip(),
                 device: $this->deviceName($request),

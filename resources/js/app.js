@@ -248,6 +248,17 @@ document.querySelectorAll('[data-lang-button]').forEach((button) => {
 	});
 });
 
+document.querySelectorAll('[data-account-locale]').forEach((button) => {
+	button.addEventListener('click', () => {
+		const locale = button.dataset.accountLocale;
+		if (!['en', 'fr'].includes(locale)) return;
+
+		const nextUrl = new URL(window.location.href);
+		nextUrl.searchParams.set('lang', locale);
+		window.location.assign(nextUrl.toString());
+	});
+});
+
 document.querySelectorAll('form').forEach((form) => {
 	form.addEventListener('submit', () => {
 		const locale = getCurrentLocale();
@@ -403,13 +414,17 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 		const grid = discoverPage.querySelector('[data-discover-grid]');
 		const heading = discoverPage.querySelector('[data-discover-heading]');
 		const pagination = discoverPage.querySelector('[data-discover-pagination]');
-		const mobileView = discoverPage.querySelector('[data-discover-mobile-search]');
+		const mobileView = document.querySelector('[data-discover-mobile-search]');
 		const mobileInput = mobileView?.querySelector('[data-mobile-search-input]');
 		const recentSection = mobileView?.querySelector('[data-mobile-recent-searches]');
 		const recentList = mobileView?.querySelector('[data-mobile-recent-list]');
 		const recentEmpty = mobileView?.querySelector('[data-mobile-recent-empty]');
 		const clearRecentButton = mobileView?.querySelector('[data-mobile-search-clear-all]');
 		const mobileResults = mobileView?.querySelector('[data-mobile-search-results]');
+		const filterBars = [
+			discoverPage.querySelector('[data-search-filter-bar="discover"]'),
+			mobileView?.querySelector('[data-mobile-search-filters]'),
+		].filter(Boolean);
 		if (!grid || !heading || !mobileView || !mobileInput || !recentSection || !recentList || !mobileResults) return;
 
 		const originalGrid = grid.innerHTML;
@@ -421,6 +436,53 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 		let activeRequest = null;
 		let searchRevision = 0;
 		let previousBodyOverflow = '';
+		let searchType = form.querySelector('[data-search-type-input]')?.value || 'all';
+
+		const showSearchFilters = (show) => {
+			filterBars.forEach((filterBar) => filterBar.classList.toggle('hidden', !show));
+		};
+
+		const updateSearchFilters = () => {
+			filterBars.forEach((filterBar) => {
+				filterBar.querySelectorAll('[data-search-filter]').forEach((button) => {
+					const selected = button.dataset.searchFilter === searchType;
+					button.setAttribute('aria-pressed', String(selected));
+					if (filterBar.matches('[data-mobile-search-filters]')) {
+						button.classList.toggle('border-[#e76f51]', selected);
+						button.classList.toggle('border-transparent', !selected);
+						button.classList.toggle('font-semibold', selected);
+						button.classList.toggle('font-medium', !selected);
+						button.classList.toggle('text-[#173042]', selected);
+						button.classList.toggle('text-[#607985]', !selected);
+						button.classList.toggle('dark:text-white', selected);
+						button.classList.toggle('dark:text-white/70', !selected);
+						return;
+					}
+
+					button.classList.toggle('border-[#173042]', selected);
+					button.classList.toggle('bg-[#173042]', selected);
+					button.classList.toggle('text-white', selected);
+					button.classList.toggle('border-[#dbe3e5]', !selected);
+					button.classList.toggle('bg-white', !selected);
+					button.classList.toggle('text-[#607985]', !selected);
+				});
+			});
+		};
+
+		filterBars.forEach((filterBar) => {
+			filterBar.addEventListener('click', (event) => {
+				const button = event.target instanceof Element
+					? event.target.closest('[data-search-filter]')
+					: null;
+				if (!button || button.dataset.searchFilter === searchType) return;
+
+				searchType = button.dataset.searchFilter;
+				const typeInput = form.querySelector('[data-search-type-input]');
+				if (typeInput) typeInput.value = searchType;
+				updateSearchFilters();
+				scheduleSearch(mobileView.classList.contains('hidden') ? input : mobileInput);
+			});
+		});
 
 		const readRecentSearches = () => {
 			try {
@@ -491,59 +553,86 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 			mobileResults.classList.remove('hidden');
 		};
 
-		const renderMobileMatches = (agencies, query) => {
+		const renderMobileMatches = (agencies, packages, query) => {
 			mobileResults.replaceChildren();
-			if (agencies.length === 0) {
+			if (agencies.length === 0 && packages.length === 0) {
 				setMobileMessage(form.dataset.searchNoResults.replace(':query', query));
 				return;
 			}
 
-			const list = document.createElement('ul');
-			list.className = 'grid';
-			agencies.forEach((agency) => {
-				const item = document.createElement('li');
-				const link = document.createElement('a');
-				link.href = agency.url;
-				link.dataset.agencySearchResult = '';
-				link.className = 'flex items-center gap-3 border-b border-[#e4e9e7] py-3 dark:border-white/15';
+			const renderGroup = (label, items, type) => {
+				if (items.length === 0) return null;
 
-				const logo = document.createElement('span');
-				logo.className = 'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden bg-[#f1f6f4] text-sm font-bold text-[#173042] dark:bg-white/10 dark:text-white';
-				if (agency.image_url) {
-					const image = document.createElement('img');
-					image.src = agency.image_url;
-					image.alt = '';
-					image.loading = 'lazy';
-					image.className = 'h-full w-full object-cover';
-					image.addEventListener('error', () => {
-						image.replaceWith(document.createTextNode(agency.name.trim().slice(0, 2).toUpperCase()));
-					}, { once: true });
-					logo.append(image);
-				} else {
-					logo.textContent = agency.name.trim().slice(0, 2).toUpperCase();
-				}
+				const section = document.createElement('section');
+				section.className = 'grid gap-1';
+				const heading = document.createElement('h2');
+				heading.className = 'py-2 text-xs font-bold uppercase tracking-wide text-[#607985] dark:text-white/70';
+				heading.textContent = label;
+				section.append(heading);
 
-				const details = document.createElement('span');
-				details.className = 'grid min-w-0 flex-1 gap-1';
-				const name = document.createElement('span');
-				name.className = 'truncate text-sm font-semibold text-[#173042] dark:text-white';
-				name.textContent = agency.name;
-				details.append(name);
+				const list = document.createElement('ul');
+				list.className = 'grid';
+				items.forEach((itemData) => {
+					const item = document.createElement('li');
+					const link = document.createElement('a');
+					link.href = itemData.url;
+					link.dataset.searchResult = '';
+					link.className = 'flex items-center gap-3 border-b border-[#e4e9e7] py-3 dark:border-white/15';
 
-				const metadata = [agency.location, agency.category || agency.service].filter(Boolean).join(' · ');
-				if (metadata) {
+					const imageFrame = document.createElement('span');
+					imageFrame.className = 'flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden bg-[#f1f6f4] text-sm font-bold text-[#173042] dark:bg-white/10 dark:text-white';
+					if (type === 'agencies') imageFrame.classList.add('rounded-full');
+					if (itemData.image_url) {
+						const image = document.createElement('img');
+						image.src = itemData.image_url;
+						image.alt = '';
+						image.loading = 'lazy';
+						image.className = 'h-full w-full object-cover';
+						image.addEventListener('error', () => {
+							image.replaceWith(document.createTextNode(itemData.name.trim().slice(0, 2).toUpperCase()));
+						}, { once: true });
+						imageFrame.append(image);
+					} else {
+						imageFrame.textContent = itemData.name.trim().slice(0, 2).toUpperCase();
+					}
+
+					const details = document.createElement('span');
+					details.className = 'grid min-w-0 flex-1 gap-1';
+					const name = document.createElement('span');
+					name.className = 'truncate text-[15px] leading-5 font-semibold text-[#173042] dark:text-white';
+					name.textContent = itemData.name;
+					details.append(name);
+
+					const metadata = type === 'packages'
+						? [itemData.destination, itemData.agency]
+						: [itemData.location, itemData.category || itemData.service];
 					const description = document.createElement('span');
-					description.className = 'truncate text-xs text-[#607985] dark:text-white/70';
-					description.textContent = metadata;
+					description.className = 'truncate text-[13px] leading-4 text-[#607985] dark:text-white/70';
+					description.textContent = metadata.filter(Boolean).join(' · ');
 					details.append(description);
-				}
 
-				link.append(logo, details);
-				item.append(link);
-				list.append(item);
-			});
+					link.append(imageFrame, details);
+					if (itemData.saved) {
+						const saved = document.createElement('span');
+						saved.className = 'shrink-0 text-xs font-semibold text-[#e76f51]';
+						saved.textContent = '♥';
+						saved.setAttribute('aria-label', form.dataset.savedLabel);
+						link.append(saved);
+					}
+					item.append(link);
+					list.append(item);
+				});
 
-			mobileResults.append(list);
+				section.append(list);
+
+				return section;
+			};
+
+			const groups = [
+				renderGroup(form.dataset.filterPackages, packages, 'packages'),
+				renderGroup(form.dataset.filterAgencies, agencies, 'agencies'),
+			].filter(Boolean);
+			mobileResults.replaceChildren(...groups);
 			mobileResults.classList.remove('hidden');
 		};
 
@@ -566,8 +655,11 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 		};
 
 		const renderSearchResults = (payload, query) => {
-			if (!Array.isArray(payload.data) || typeof payload.count !== 'number' || typeof payload.cards_html !== 'string') {
-				throw new Error('Agency search response was invalid.');
+			if (!Array.isArray(payload.agencies)
+				|| !Array.isArray(payload.packages)
+				|| typeof payload.count !== 'number'
+				|| typeof payload.cards_html !== 'string') {
+				throw new Error('Global search response was invalid.');
 			}
 
 			grid.innerHTML = payload.cards_html;
@@ -576,13 +668,14 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 			));
 			if (pagination) pagination.hidden = true;
 			if (payload.count === 0) renderDesktopEmptyState(query);
-			renderMobileMatches(payload.data, query);
+			renderMobileMatches(payload.agencies, payload.packages, query);
 		};
 
 		const restoreOriginalResults = () => {
 			grid.innerHTML = originalGrid;
 			heading.textContent = originalHeading;
 			if (pagination) pagination.hidden = originalPaginationHidden;
+			showSearchFilters(false);
 			mobileResults.replaceChildren();
 			mobileResults.classList.add('hidden');
 		};
@@ -593,6 +686,7 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 			activeRequest = request;
 			const url = new URL(form.dataset.searchUrl, window.location.origin);
 			url.searchParams.set('search', query);
+			url.searchParams.set('type', searchType);
 			mobileResults.replaceChildren();
 			setMobileMessage(form.dataset.searchLoading);
 
@@ -601,7 +695,7 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 					headers: { Accept: 'application/json' },
 					signal: request.signal,
 				});
-				if (!response.ok) throw new Error('Agency search request failed.');
+				if (!response.ok) throw new Error('Global search request failed.');
 
 				const payload = await response.json();
 				if (revision !== searchRevision) return;
@@ -623,6 +717,10 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 			window.clearTimeout(debounceTimer);
 			activeRequest?.abort();
 			searchRevision += 1;
+			searchType = 'all';
+			const typeInput = form.querySelector('[data-search-type-input]');
+			if (typeInput) typeInput.value = searchType;
+			updateSearchFilters();
 			input.value = '';
 			mobileInput.value = '';
 			restoreOriginalResults();
@@ -650,6 +748,7 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 				return;
 			}
 
+			showSearchFilters(true);
 			if (sourceInput === mobileInput) {
 				recentSection.classList.add('hidden');
 				mobileResults.classList.remove('hidden');
@@ -700,7 +799,7 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 			renderRecentSearches();
 		});
 		mobileResults.addEventListener('click', (event) => {
-			const result = event.target instanceof Element ? event.target.closest('[data-agency-search-result]') : null;
+			const result = event.target instanceof Element ? event.target.closest('[data-search-result]') : null;
 			if (result) saveRecentSearch(mobileInput.value.trim());
 		});
 		document.addEventListener('keydown', (event) => {
@@ -715,20 +814,311 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 		return;
 	}
 
+	const mobileView = document.querySelector('[data-discover-mobile-search]');
+	const mobileInput = mobileView?.querySelector('[data-mobile-search-input]');
+	const mobileFilters = mobileView?.querySelector('[data-mobile-search-filters]');
+	const recentSection = mobileView?.querySelector('[data-mobile-recent-searches]');
+	const recentList = mobileView?.querySelector('[data-mobile-recent-list]');
+	const recentEmpty = mobileView?.querySelector('[data-mobile-recent-empty]');
+	const clearRecentButton = mobileView?.querySelector('[data-mobile-search-clear-all]');
+	const mobileResults = mobileView?.querySelector('[data-mobile-search-results]');
+	const mobileBreakpoint = window.matchMedia('(max-width: 768px)');
+	const recentStorageKey = 'travelconnect:recent-agency-searches';
+	let previousBodyOverflow = '';
+
+	const panel = document.createElement('div');
+	panel.className = 'absolute left-0 right-0 top-full z-50 mt-2 hidden border border-[#dbe3e5] bg-white shadow-xl';
+	const filters = document.createElement('div');
+	filters.className = 'hidden flex flex-wrap gap-2 border-b border-[#e4e9e7] p-2';
+	filters.setAttribute('role', 'group');
+	filters.setAttribute('aria-label', form.dataset.filterLabel);
 	const results = document.createElement('div');
 	results.id = input.getAttribute('aria-controls');
-	results.className = 'absolute left-0 right-0 top-full z-50 mt-2 hidden max-h-[min(70vh,28rem)] overflow-y-auto border border-[#dbe3e5] bg-white p-2 shadow-xl';
-	results.setAttribute('role', 'listbox');
+	results.className = 'max-h-[min(70vh,28rem)] overflow-y-auto p-2';
+	results.setAttribute('role', 'region');
 	results.setAttribute('aria-live', 'polite');
 	results.dataset.agencySearchResults = '';
-	form.append(results);
+	panel.append(filters, results);
+	form.append(panel);
 
 	let debounceTimer = null;
 	let activeRequest = null;
 	let searchRevision = 0;
+	let searchType = form.querySelector('[data-search-type-input]')?.value || 'all';
+
+	const updateMobileFilters = () => {
+		mobileFilters?.querySelectorAll('[data-search-filter]').forEach((button) => {
+			const selected = button.dataset.searchFilter === searchType;
+			button.setAttribute('aria-pressed', String(selected));
+			button.classList.toggle('border-[#e76f51]', selected);
+			button.classList.toggle('border-transparent', !selected);
+			button.classList.toggle('font-semibold', selected);
+			button.classList.toggle('font-medium', !selected);
+			button.classList.toggle('text-[#173042]', selected);
+			button.classList.toggle('text-[#607985]', !selected);
+			button.classList.toggle('dark:text-white', selected);
+			button.classList.toggle('dark:text-white/70', !selected);
+		});
+	};
+
+	const renderFilters = () => {
+		filters.replaceChildren();
+		[
+			['all', form.dataset.filterAll],
+			['agencies', form.dataset.filterAgencies],
+			['packages', form.dataset.filterPackages],
+		].forEach(([type, label]) => {
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.dataset.searchFilter = type;
+			button.setAttribute('aria-pressed', String(type === searchType));
+			button.className = 'border px-3 py-1.5 text-xs font-semibold';
+			button.classList.toggle('border-[#173042]', type === searchType);
+			button.classList.toggle('bg-[#173042]', type === searchType);
+			button.classList.toggle('text-white', type === searchType);
+			button.classList.toggle('border-[#dbe3e5]', type !== searchType);
+			button.classList.toggle('bg-white', type !== searchType);
+			button.classList.toggle('text-[#607985]', type !== searchType);
+			button.textContent = label;
+			button.addEventListener('click', () => {
+				if (searchType === type) return;
+				searchType = type;
+				const typeInput = form.querySelector('[data-search-type-input]');
+				if (typeInput) typeInput.value = type;
+				renderFilters();
+				scheduleSearch();
+			});
+			filters.append(button);
+		});
+		updateMobileFilters();
+	};
+
+	renderFilters();
+
+	const mobileSearchIsOpen = () => mobileView && !mobileView.classList.contains('hidden');
+
+	const setMobileMessage = (message, isError = false) => {
+		if (!mobileResults) return;
+		const status = document.createElement('p');
+		status.className = 'py-4 text-sm ' + (isError ? 'text-[#b42318]' : 'text-[#607985] dark:text-white/70');
+		status.setAttribute('role', isError ? 'alert' : 'status');
+		status.textContent = message;
+		mobileResults.replaceChildren(status);
+		mobileResults.classList.remove('hidden');
+		recentSection?.classList.add('hidden');
+	};
+
+	const readRecentSearches = () => {
+		try {
+			const recentSearches = JSON.parse(window.localStorage.getItem(recentStorageKey) || '[]');
+			return Array.isArray(recentSearches)
+				? recentSearches.filter((search) => typeof search === 'string' && search.trim() !== '').slice(0, 8)
+				: [];
+		} catch (error) {
+			console.error('Recent agency searches could not be read.', error);
+			return [];
+		}
+	};
+
+	const writeRecentSearches = (recentSearches) => {
+		try {
+			window.localStorage.setItem(recentStorageKey, JSON.stringify(recentSearches));
+		} catch (error) {
+			console.error('Recent agency searches could not be saved.', error);
+		}
+	};
+
+	const renderRecentSearches = () => {
+		if (!recentList) return;
+		const recentSearches = readRecentSearches();
+		recentList.replaceChildren();
+		recentSearches.forEach((search) => {
+			const item = document.createElement('li');
+			item.className = 'flex items-center gap-2';
+
+			const searchButton = document.createElement('button');
+			searchButton.type = 'button';
+			searchButton.className = 'min-w-0 flex-1 truncate py-3 text-left text-sm text-[#173042] dark:text-white';
+			searchButton.textContent = search;
+			searchButton.addEventListener('click', () => {
+				mobileInput.value = search;
+				input.value = search;
+				scheduleSearch();
+			});
+
+			const removeButton = document.createElement('button');
+			removeButton.type = 'button';
+			removeButton.className = 'flex h-9 w-9 shrink-0 items-center justify-center text-lg text-[#607985] dark:text-white/70';
+			removeButton.setAttribute('aria-label', form.dataset.recentRemove.replace(':query', search));
+			removeButton.textContent = '×';
+			removeButton.addEventListener('click', () => {
+				writeRecentSearches(readRecentSearches().filter((item) => item !== search));
+				renderRecentSearches();
+			});
+
+			item.append(searchButton, removeButton);
+			recentList.append(item);
+		});
+
+		recentEmpty?.classList.toggle('hidden', recentSearches.length > 0);
+		if (clearRecentButton) clearRecentButton.hidden = recentSearches.length === 0;
+	};
+
+	const saveRecentSearch = (search) => {
+		const recentSearches = readRecentSearches()
+			.filter((item) => item.toLocaleLowerCase() !== search.toLocaleLowerCase());
+		writeRecentSearches([search, ...recentSearches].slice(0, 8));
+	};
+
+	const renderMobileMatches = (agencies, packages, query) => {
+		if (!mobileResults) return;
+		mobileResults.replaceChildren();
+		if (agencies.length === 0 && packages.length === 0) {
+			setMobileMessage(form.dataset.searchNoResults.replace(':query', query));
+			return;
+		}
+
+		const renderGroup = (label, items, type) => {
+			if (items.length === 0) return null;
+
+			const section = document.createElement('section');
+			section.className = 'grid gap-1';
+			const heading = document.createElement('h2');
+			heading.className = 'py-2 text-xs font-bold uppercase tracking-wide text-[#607985] dark:text-white/70';
+			heading.textContent = label;
+			section.append(heading);
+
+			const list = document.createElement('ul');
+			list.className = 'grid';
+			items.forEach((itemData) => {
+				const item = document.createElement('li');
+				const link = document.createElement('a');
+				link.href = itemData.url;
+				link.dataset.searchResult = '';
+				link.className = 'flex items-center gap-3 border-b border-[#e4e9e7] py-3 dark:border-white/15';
+
+				const imageFrame = document.createElement('span');
+				imageFrame.className = 'flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden bg-[#f1f6f4] text-sm font-bold text-[#173042] dark:bg-white/10 dark:text-white';
+				if (type === 'agencies') imageFrame.classList.add('rounded-full');
+				if (itemData.image_url) {
+					const image = document.createElement('img');
+					image.src = itemData.image_url;
+					image.alt = '';
+					image.loading = 'lazy';
+					image.className = 'h-full w-full object-cover';
+					image.addEventListener('error', () => {
+						image.replaceWith(document.createTextNode(itemData.name.trim().slice(0, 2).toUpperCase()));
+					}, { once: true });
+					imageFrame.append(image);
+				} else {
+					imageFrame.textContent = itemData.name.trim().slice(0, 2).toUpperCase();
+				}
+
+				const details = document.createElement('span');
+				details.className = 'grid min-w-0 flex-1 gap-1';
+				const name = document.createElement('span');
+				name.className = 'truncate text-[15px] leading-5 font-semibold text-[#173042] dark:text-white';
+				name.textContent = itemData.name;
+				details.append(name);
+
+				const metadata = type === 'packages'
+					? [itemData.destination, itemData.agency]
+					: [itemData.location, itemData.category || itemData.service];
+				const description = document.createElement('span');
+				description.className = 'truncate text-[13px] leading-4 text-[#607985] dark:text-white/70';
+				description.textContent = metadata.filter(Boolean).join(' · ');
+				details.append(description);
+
+				link.append(imageFrame, details);
+				if (itemData.saved) {
+					const saved = document.createElement('span');
+					saved.className = 'shrink-0 text-xs font-semibold text-[#e76f51]';
+					saved.textContent = '♥';
+					saved.setAttribute('aria-label', form.dataset.savedLabel);
+					link.append(saved);
+				}
+				item.append(link);
+				list.append(item);
+			});
+
+			section.append(list);
+			return section;
+		};
+
+		const groups = [
+			renderGroup(form.dataset.filterPackages, packages, 'packages'),
+			renderGroup(form.dataset.filterAgencies, agencies, 'agencies'),
+		].filter(Boolean);
+		mobileResults.replaceChildren(...groups);
+		mobileResults.classList.remove('hidden');
+		recentSection?.classList.add('hidden');
+	};
+
+	const openMobileSearch = () => {
+		if (!mobileView || !mobileInput || !mobileBreakpoint.matches) return;
+		mobileInput.value = input.value;
+		previousBodyOverflow = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		mobileView.classList.remove('hidden');
+		mobileView.classList.add('flex');
+		mobileView.setAttribute('aria-hidden', 'false');
+		if (mobileInput.value.trim()) {
+			recentSection?.classList.add('hidden');
+			scheduleSearch();
+		} else {
+			mobileResults?.replaceChildren();
+			mobileResults?.classList.add('hidden');
+			mobileFilters?.classList.add('hidden');
+			recentSection?.classList.remove('hidden');
+			renderRecentSearches();
+		}
+		mobileInput.focus({ preventScroll: true });
+	};
+
+	const closeMobileSearch = () => {
+		if (!mobileView) return;
+		mobileView.classList.remove('flex');
+		mobileView.classList.add('hidden');
+		mobileView.setAttribute('aria-hidden', 'true');
+		document.body.style.overflow = previousBodyOverflow;
+		if (mobileInput) input.value = mobileInput.value;
+		closeResults();
+	};
+
+	mobileFilters?.addEventListener('click', (event) => {
+		const button = event.target instanceof Element
+			? event.target.closest('[data-search-filter]')
+			: null;
+		if (!button || button.dataset.searchFilter === searchType) return;
+		searchType = button.dataset.searchFilter;
+		const typeInput = form.querySelector('[data-search-type-input]');
+		if (typeInput) typeInput.value = searchType;
+		renderFilters();
+		scheduleSearch();
+	});
+
+	mobileInput?.addEventListener('input', () => {
+		input.value = mobileInput.value;
+		scheduleSearch();
+	});
+	mobileView?.querySelector('[data-mobile-search-close]')?.addEventListener('click', closeMobileSearch);
+	clearRecentButton?.addEventListener('click', () => {
+		writeRecentSearches([]);
+		renderRecentSearches();
+	});
+	mobileResults?.addEventListener('click', (event) => {
+		const result = event.target instanceof Element ? event.target.closest('[data-search-result]') : null;
+		if (result && mobileInput?.value.trim()) saveRecentSearch(mobileInput.value.trim());
+	});
+	document.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape' && mobileSearchIsOpen()) closeMobileSearch();
+	});
+	mobileBreakpoint.addEventListener('change', (event) => {
+		if (!event.matches && mobileSearchIsOpen()) closeMobileSearch();
+	});
 
 	const closeResults = () => {
-		results.classList.add('hidden');
+		panel.classList.add('hidden');
 		input.setAttribute('aria-expanded', 'false');
 	};
 
@@ -738,80 +1128,102 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 		status.setAttribute('role', isError ? 'alert' : 'status');
 		status.textContent = message;
 		results.replaceChildren(status);
-		results.classList.remove('hidden');
+		panel.classList.remove('hidden');
 		input.setAttribute('aria-expanded', 'true');
+		if (mobileSearchIsOpen()) setMobileMessage(message, isError);
 	};
 
-	const showAgencies = (agencies) => {
+	const showResults = (payload) => {
 		results.replaceChildren();
-		if (agencies.length === 0) {
+		filters.classList.remove('hidden');
+		if (payload.agencies.length === 0 && payload.packages.length === 0) {
 			showMessage(form.dataset.searchEmpty);
+			if (mobileSearchIsOpen()) {
+				setMobileMessage(form.dataset.searchNoResults.replace(':query', input.value.trim()));
+			}
 			return;
 		}
 
-		agencies.forEach((agency) => {
-			const link = document.createElement('a');
-			link.href = agency.url;
-			link.className = 'flex items-center gap-3 border-b border-[#e4e9e7] px-3 py-3 last:border-b-0 hover:bg-[#f7f8f6] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e76f51]';
-			link.setAttribute('role', 'option');
+		const renderGroup = (label, items, type) => {
+			if (items.length === 0) return;
 
-			const imageFrame = document.createElement('span');
-			imageFrame.className = 'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden bg-[#f1f6f4] text-sm font-bold text-[#173042]';
-			if (agency.image_url) {
-				const image = document.createElement('img');
-				image.src = agency.image_url;
-				image.alt = '';
-				image.loading = 'lazy';
-				image.className = 'h-full w-full object-cover';
-				image.addEventListener('error', () => {
-					image.replaceWith(document.createTextNode(agency.name.trim().slice(0, 2).toUpperCase()));
-				}, { once: true });
-				imageFrame.append(image);
-			} else {
-				imageFrame.textContent = agency.name.trim().slice(0, 2).toUpperCase();
-			}
-			link.append(imageFrame);
+			const section = document.createElement('section');
+			section.className = 'grid gap-1';
+			const heading = document.createElement('h2');
+			heading.className = 'px-3 py-2 text-xs font-bold uppercase tracking-wide text-[#607985]';
+			heading.textContent = label;
+			section.append(heading);
 
-			const details = document.createElement('span');
-			details.className = 'grid min-w-0 flex-1 gap-1';
-			const name = document.createElement('span');
-			name.className = 'truncate text-sm font-bold text-[#173042]';
-			name.textContent = agency.name;
-			details.append(name);
+			items.forEach((itemData) => {
+				const link = document.createElement('a');
+				link.href = itemData.url;
+				link.className = 'flex items-center gap-3 border-b border-[#e4e9e7] px-3 py-3 last:border-b-0 hover:bg-[#f7f8f6] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e76f51]';
 
-			const metadata = [agency.destinations.join(', '), agency.service, agency.location]
-				.filter(Boolean)
-				.join(' · ');
-			if (metadata) {
-				const description = document.createElement('span');
-				description.className = 'truncate text-xs text-[#607985]';
-				description.textContent = metadata;
-				details.append(description);
-			}
+				const imageFrame = document.createElement('span');
+				imageFrame.className = 'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden bg-[#f1f6f4] text-sm font-bold text-[#173042]';
+				if (itemData.image_url) {
+					const image = document.createElement('img');
+					image.src = itemData.image_url;
+					image.alt = '';
+					image.loading = 'lazy';
+					image.className = 'h-full w-full object-cover';
+					image.addEventListener('error', () => {
+						image.replaceWith(document.createTextNode(itemData.name.trim().slice(0, 2).toUpperCase()));
+					}, { once: true });
+					imageFrame.append(image);
+				} else {
+					imageFrame.textContent = itemData.name.trim().slice(0, 2).toUpperCase();
+				}
+				link.append(imageFrame);
 
-			if (agency.rating) {
-				const rating = document.createElement('span');
-				rating.className = 'text-xs font-semibold text-[#607985]';
-				rating.textContent = '★ ' + agency.rating + ' · ' + agency.review_count;
-				details.append(rating);
-			}
+				const details = document.createElement('span');
+				details.className = 'grid min-w-0 flex-1 gap-1';
+				const name = document.createElement('span');
+				name.className = 'truncate text-sm font-bold text-[#173042]';
+				name.textContent = itemData.name;
+				details.append(name);
 
-			link.append(details);
-			if (agency.saved) {
-				const saved = document.createElement('span');
-				saved.className = 'shrink-0 text-xs font-semibold text-[#e76f51]';
-				saved.textContent = '♥';
-				saved.setAttribute('aria-label', form.dataset.savedLabel);
-				link.append(saved);
-			}
-			results.append(link);
-		});
+				const metadata = type === 'packages'
+					? [itemData.destination, itemData.agency]
+					: [itemData.destinations.join(', '), itemData.service, itemData.location];
+				if (metadata.filter(Boolean).length > 0) {
+					const description = document.createElement('span');
+					description.className = 'truncate text-xs text-[#607985]';
+					description.textContent = metadata.filter(Boolean).join(' · ');
+					details.append(description);
+				}
 
-		results.classList.remove('hidden');
+				if (itemData.rating) {
+					const rating = document.createElement('span');
+					rating.className = 'text-xs font-semibold text-[#607985]';
+					rating.textContent = '★ ' + itemData.rating + ' · ' + itemData.review_count;
+					details.append(rating);
+				}
+
+				link.append(details);
+				if (itemData.saved) {
+					const saved = document.createElement('span');
+					saved.className = 'shrink-0 text-xs font-semibold text-[#e76f51]';
+					saved.textContent = '♥';
+					saved.setAttribute('aria-label', form.dataset.savedLabel);
+					link.append(saved);
+				}
+				section.append(link);
+			});
+
+			results.append(section);
+		};
+
+		renderGroup(form.dataset.filterPackages, payload.packages, 'packages');
+		renderGroup(form.dataset.filterAgencies, payload.agencies, 'agencies');
+		panel.classList.remove('hidden');
 		input.setAttribute('aria-expanded', 'true');
+		if (mobileSearchIsOpen()) {
+			renderMobileMatches(payload.agencies, payload.packages, input.value.trim());
+		}
 	};
 
-	const searchAgencies = async (revision) => {
+	const searchResults = async (revision) => {
 		const query = input.value.trim();
 		if (query.length < 2) {
 			closeResults();
@@ -823,6 +1235,7 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 		activeRequest = request;
 		const url = new URL(form.dataset.searchUrl, window.location.origin);
 		url.searchParams.set('search', query);
+		url.searchParams.set('type', searchType);
 		showMessage(form.dataset.searchLoading);
 
 		try {
@@ -833,9 +1246,11 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 			if (!response.ok) throw new Error('Agency search request failed.');
 
 			const payload = await response.json();
-			if (!Array.isArray(payload.data)) throw new Error('Agency search response was invalid.');
+			if (!Array.isArray(payload.agencies) || !Array.isArray(payload.packages)) {
+				throw new Error('Global search response was invalid.');
+			}
 			if (revision !== searchRevision) return;
-			showAgencies(payload.data);
+			showResults(payload);
 		} catch (error) {
 			if (error.name === 'AbortError' || revision !== searchRevision) return;
 			showMessage(form.dataset.searchError, true);
@@ -850,15 +1265,35 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 
 		if (input.value.trim().length < 2) {
 			closeResults();
+			if (mobileSearchIsOpen()) {
+				if (input.value.trim() === '') {
+					mobileResults?.replaceChildren();
+					mobileResults?.classList.add('hidden');
+					mobileFilters?.classList.add('hidden');
+					recentSection?.classList.remove('hidden');
+					renderRecentSearches();
+				} else {
+					recentSection?.classList.add('hidden');
+					mobileFilters?.classList.remove('hidden');
+					setMobileMessage(form.dataset.searchPrompt);
+				}
+			}
 			return;
 		}
 
 		showMessage(form.dataset.searchLoading);
-		debounceTimer = window.setTimeout(() => searchAgencies(revision), 220);
+		filters.classList.remove('hidden');
+		if (mobileSearchIsOpen()) mobileFilters?.classList.remove('hidden');
+		debounceTimer = window.setTimeout(() => searchResults(revision), 220);
 	};
 
 	input.addEventListener('input', scheduleSearch);
 	input.addEventListener('focus', () => {
+		if (mobileBreakpoint.matches && mobileView) {
+			input.blur();
+			openMobileSearch();
+			return;
+		}
 		if (input.value.trim().length >= 2) {
 			scheduleSearch();
 		} else {
@@ -1020,4 +1455,97 @@ document.querySelectorAll('[data-admin-shell]').forEach((shell) => {
 		closePopovers();
 		if (sidebarToggle?.getAttribute('aria-expanded') === 'true') closeSidebar(true);
 	});
+});
+
+document.querySelectorAll('[data-account-settings]').forEach((settings) => {
+	const tablist = settings.querySelector('[data-settings-tablist]');
+	const tabs = Array.from(settings.querySelectorAll('[data-settings-tab]'));
+	const panels = Array.from(settings.querySelectorAll('[data-settings-panel]'));
+	if (!tablist || tabs.length === 0 || panels.length === 0) return;
+
+	const updateOrientation = () => {
+		tablist.setAttribute('aria-orientation', window.matchMedia('(min-width: 1024px)').matches ? 'vertical' : 'horizontal');
+	};
+
+	const activateTab = (activeTab) => {
+		tabs.forEach((tab) => {
+			const isActive = tab === activeTab;
+			tab.setAttribute('aria-selected', String(isActive));
+			tab.tabIndex = isActive ? 0 : -1;
+			tab.classList.toggle('border-[#e76f51]', isActive);
+			tab.classList.toggle('text-[#173042]', isActive);
+			tab.classList.toggle('border-transparent', !isActive);
+			tab.classList.toggle('text-[#607985]', !isActive);
+		});
+
+		panels.forEach((panel) => {
+			const isActive = panel.dataset.settingsPanel === activeTab.dataset.settingsTab;
+			panel.classList.toggle('hidden', !isActive);
+		});
+	};
+
+	tabs.forEach((tab) => {
+		tab.addEventListener('click', () => activateTab(tab));
+		tab.addEventListener('keydown', (event) => {
+			const currentIndex = tabs.indexOf(tab);
+			const isVertical = tablist.getAttribute('aria-orientation') === 'vertical';
+			let nextIndex = currentIndex;
+
+			if (event.key === 'Home') {
+				nextIndex = 0;
+			} else if (event.key === 'End') {
+				nextIndex = tabs.length - 1;
+			} else if (isVertical && event.key === 'ArrowDown') {
+				nextIndex = (currentIndex + 1) % tabs.length;
+			} else if (isVertical && event.key === 'ArrowUp') {
+				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+			} else if (!isVertical && event.key === 'ArrowRight') {
+				nextIndex = (currentIndex + 1) % tabs.length;
+			} else if (!isVertical && event.key === 'ArrowLeft') {
+				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+			} else {
+				return;
+			}
+
+			event.preventDefault();
+			const nextTab = tabs[nextIndex];
+			activateTab(nextTab);
+			nextTab.focus();
+		});
+	});
+
+	updateOrientation();
+	window.addEventListener('resize', updateOrientation);
+});
+
+document.querySelectorAll('[data-phone-country]').forEach((countrySelect) => {
+	const numberInput = document.querySelector('[data-phone-number]');
+	const countryFlag = document.querySelector('[data-phone-country-flag]');
+	const dialCode = document.querySelector('[data-phone-country-dial]');
+	if (!numberInput || !countryFlag || !dialCode) return;
+
+	const flagForCountry = (countryCode) => Array.from(countryCode.toUpperCase())
+		.map((character) => String.fromCodePoint(character.charCodeAt(0) + 127397))
+		.join('');
+
+	const updatePhoneCountry = () => {
+		const selectedOption = countrySelect.selectedOptions[0];
+		if (!selectedOption) return;
+
+		countryFlag.textContent = flagForCountry(selectedOption.value);
+		dialCode.textContent = selectedOption.dataset.dialCode;
+		numberInput.placeholder = numberInput.dataset.phoneExampleTemplate
+			.replace('__EXAMPLE__', selectedOption.dataset.phoneExample);
+		selectedOption.parentElement.querySelectorAll('option').forEach((option) => {
+			option.textContent = `${flagForCountry(option.value)} ${option.dataset.countryName} (${option.dataset.dialCode})`;
+		});
+	};
+
+	countrySelect.addEventListener('change', () => {
+		updatePhoneCountry();
+	});
+	numberInput.addEventListener('input', () => {
+		numberInput.value = numberInput.value.replace(/\D/g, '').slice(0, 30);
+	});
+	updatePhoneCountry();
 });

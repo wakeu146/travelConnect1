@@ -303,7 +303,7 @@ class AdminUserManagementService
     private function sendSecurityEmail(User $user, User $actor, string $action): bool
     {
         try {
-            Mail::to($user->email)->send(new AdminAccountSecurityMail(
+            Mail::to($user)->send(new AdminAccountSecurityMail(
                 name: $user->name,
                 action: $action,
                 time: now()->timezone(config('app.timezone'))->format('Y-m-d H:i T'),

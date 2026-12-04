@@ -35,7 +35,7 @@ class EmailAdminSecondFactor implements AdminSecondFactor
         ])->save();
 
         try {
-            Mail::to($admin->email)->send(new AdminLoginCodeMail(
+            Mail::to($admin)->send(new AdminLoginCodeMail(
                 $admin->name,
                 $code,
                 (int) config('admin.login_code_expires_minutes'),

@@ -43,6 +43,9 @@ class TravelerDashboardTest extends TestCase
             )
             ->assertSee('<div data-account-brand', false)
             ->assertDontSee('<a data-account-brand', false)
+            ->assertSee('data-discover-mobile-search', false)
+            ->assertSee('data-mobile-search-input', false)
+            ->assertSee('data-mobile-search-filters', false)
             ->assertSee('data-brand-logo-light', false)
             ->assertSee('images/logos/travelconnect1.png', false)
             ->assertSee('data-brand-logo-dark', false)
@@ -217,6 +220,9 @@ class TravelerDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertDontSee('data-discover-search', false)
+            ->assertSee('data-search-filter="all"', false)
+            ->assertSee('data-search-filter="agencies"', false)
+            ->assertSee('data-search-filter="packages"', false)
             ->assertSee("accountProfileLink?.classList.add('sm:hidden')", false);
         $this->assertSame(1, substr_count($response->getContent(), 'type="search"'));
     }
@@ -258,6 +264,137 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonMissing(['license_number' => 'private-license-value'])
             ->assertJsonMissing(['name' => 'Alpine Routes'])
             ->assertJsonMissing(['name' => 'Japan Pending Agency']);
+    }
+
+    public function test_global_search_returns_matching_published_packages_and_their_verified_agencies(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = $this->createVerifiedAgency('Highland Routes', 80);
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Andes Explorer',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Draft Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::DRAFT,
+        ]);
+        $pendingAgency = Agency::factory()->create([
+            'company_name' => 'Pending Peru Tours',
+            'verification_status' => 'pending',
+        ]);
+        Package::factory()->create([
+            'agency_id' => $pendingAgency->id,
+            'title' => 'Private Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+
+        $response = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'lang' => 'en',
+            'search' => 'Peru',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('count', 2)
+            ->assertJsonCount(1, 'agencies')
+            ->assertJsonPath('agencies.0.name', 'Highland Routes')
+            ->assertJsonCount(1, 'packages')
+            ->assertJsonPath('packages.0.name', 'Andes Explorer')
+            ->assertJsonMissing(['name' => 'Draft Peru Journey'])
+            ->assertJsonMissing(['name' => 'Pending Peru Tours']);
+
+        $this->assertStringContainsString('data-search-group="packages"', $response->json('cards_html'));
+        $this->assertStringContainsString('data-search-group="agencies"', $response->json('cards_html'));
+    }
+
+    public function test_agency_search_filter_includes_an_agency_with_a_matching_published_package(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = $this->createVerifiedAgency('Highland Routes', 80);
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Andes Explorer',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+
+        $response = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'lang' => 'en',
+            'search' => 'Peru',
+            'type' => 'agencies',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'agencies')
+            ->assertJsonPath('agencies.0.name', 'Highland Routes')
+            ->assertJsonCount(0, 'packages');
+    }
+
+    public function test_package_search_filter_finds_packages_by_their_agency_name(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = $this->createVerifiedAgency('Japan Journeys', 80);
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Kyoto Spring Escape',
+            'destination' => 'Japan',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+
+        $response = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'lang' => 'en',
+            'search' => 'Japan Journeys',
+            'type' => 'packages',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonCount(0, 'agencies')
+            ->assertJsonCount(1, 'packages')
+            ->assertJsonPath('packages.0.name', 'Kyoto Spring Escape')
+            ->assertJsonPath('packages.0.agency', 'Japan Journeys');
+    }
+
+    public function test_package_filter_renders_global_search_results_on_the_discovery_page(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = $this->createVerifiedAgency('Japan Journeys', 80);
+        $package = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Kyoto Spring Escape',
+            'destination' => 'Japan',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+
+        $response = $this->actingAs($traveler)->get(route('account.discover', [
+            'lang' => 'en',
+            'search' => 'Japan',
+            'type' => 'packages',
+        ]));
+
+        $response->assertOk()
+            ->assertSee('Kyoto Spring Escape')
+            ->assertSee(route('packages.show', ['package' => $package->id, 'lang' => 'en']), false)
+            ->assertSee('data-search-filter="packages" aria-pressed="true"', false)
+            ->assertSee('data-search-group="packages"', false)
+            ->assertDontSee('data-search-group="agencies"', false);
+    }
+
+    public function test_search_rejects_an_unknown_result_category(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+
+        $this->actingAs($traveler)
+            ->getJson(route('discover.search', [
+                'lang' => 'en',
+                'search' => 'Peru',
+                'type' => 'destinations',
+            ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('type');
     }
 
     public function test_agency_search_rejects_an_empty_query(): void

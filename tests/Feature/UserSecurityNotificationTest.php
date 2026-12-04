@@ -78,4 +78,38 @@ class UserSecurityNotificationTest extends TestCase
                 ]),
         );
     }
+
+    public function test_phone_change_email_uses_the_users_locale_and_request_context(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create([
+            'phone' => null,
+            'preferred_locale' => 'fr',
+        ]);
+
+        $this->from(route('settings'))
+            ->actingAs($user)
+            ->withServerVariables([
+                'REMOTE_ADDR' => '203.0.113.15',
+                'HTTP_USER_AGENT' => 'TravelConnect test browser',
+            ])
+            ->put(route('settings.profile'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone_country' => 'CM',
+                'phone_number' => '677123456',
+                'profile_category' => 'student',
+            ])
+            ->assertRedirect(route('settings'))
+            ->assertSessionHas('status', 'Profil mis à jour.');
+
+        Mail::assertSent(
+            UserSecurityAlertMail::class,
+            fn (UserSecurityAlertMail $mail): bool => $mail->hasTo($user->email)
+                && $mail->locale === 'fr'
+                && $mail->eventMessage === __('messages.security_events.phone_changed', [], 'fr')
+                && $mail->ipAddress === '203.0.113.15'
+                && $mail->device === 'TravelConnect test browser',
+        );
+    }
 }

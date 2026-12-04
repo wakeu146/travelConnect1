@@ -10,22 +10,29 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $user = $request->user();
         $requestedLocale = $request->query('lang');
+        $userLocale = $user?->preferred_locale;
+        $sessionLocale = $request->hasSession()
+            ? $request->session()->get('locale')
+            : null;
 
-        if ($request->hasSession()) {
-            $locale = $requestedLocale ?? $request->session()->get('locale', config('app.locale'));
-        } else {
-            $locale = $requestedLocale ?? config('app.locale');
-        }
-
-        if (! in_array($locale, ['en', 'fr'], true)) {
-            $locale = config('app.locale');
-        }
+        $locale = in_array($requestedLocale, ['en', 'fr'], true)
+            ? $requestedLocale
+            : (in_array($userLocale, ['en', 'fr'], true)
+                ? $userLocale
+                : (in_array($sessionLocale, ['en', 'fr'], true)
+                    ? $sessionLocale
+                    : config('app.locale')));
 
         app()->setLocale($locale);
 
         if ($request->hasSession()) {
             $request->session()->put('locale', $locale);
+        }
+
+        if ($user !== null && $user->preferred_locale !== $locale) {
+            $user->forceFill(['preferred_locale' => $locale])->save();
         }
 
         return $next($request);
