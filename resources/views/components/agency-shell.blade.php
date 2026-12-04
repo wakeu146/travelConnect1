@@ -152,8 +152,8 @@
                             </span>
                         @endif
                     </button>
-                    <section id="agency-notifications" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-[min(20rem,calc(100vw-1.5rem))] border p-3 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
-                        <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-2">
+                    <section id="agency-notifications" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-[min(26rem,calc(100vw-1.5rem))] border p-4 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
+                        <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-3">
                             <div class="grid gap-1">
                                 <h2 class="agency-text-primary text-sm font-bold">{{ __('messages.notifications') }}</h2>
                                 <p class="agency-text-subtle text-xs">{{ $agencyUnreadNotificationCount }} {{ __('messages.unread_notifications') }}</p>
@@ -166,29 +166,29 @@
                                 </form>
                             @endif
                         </div>
-                        <div class="max-h-[min(40vh,20rem)] overflow-y-auto">
+                        <div class="max-h-[min(60vh,28rem)] overflow-y-auto">
                             @forelse ($agencyNotifications as $notification)
                                 @php($notificationData = $notification->data ?? [])
-                                <a href="{{ route('agency.notifications.open', ['notification' => $notification->id, 'lang' => app()->getLocale()]) }}" data-agency-notification-type="{{ $notificationData['type'] ?? 'activity' }}" data-agency-notification-icon="{{ $notification->display_icon }}" class="flex items-start gap-3 border-b border-[#e4e9e7] py-2 last:border-b-0">
-                                    <span class="agency-panel-muted mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border">
-                                        <x-admin.icon :name="$notification->display_icon" class="agency-accent-text h-3.5 w-3.5" />
+                                <a href="{{ route('agency.notifications.open', ['notification' => $notification->id, 'lang' => app()->getLocale()]) }}" data-agency-notification-type="{{ $notificationData['type'] ?? 'activity' }}" data-agency-notification-icon="{{ $notification->display_icon }}" class="flex items-start gap-3 border-b border-[#e4e9e7] py-3 last:border-b-0">
+                                    <span class="agency-panel-muted mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border">
+                                        <x-admin.icon :name="$notification->display_icon" class="agency-accent-text h-4 w-4" />
                                     </span>
                                     <span class="grid min-w-0 flex-1 gap-1">
                                         <span class="flex items-center justify-between gap-2">
-                                            <span class="agency-text-primary text-xs font-bold">{{ $notificationData['title'] ?? __('messages.notifications') }}</span>
+                                            <span class="agency-text-primary text-sm font-bold">{{ $notificationData['title'] ?? __('messages.notifications') }}</span>
                                             <span class="h-2 w-2 shrink-0 rounded-full bg-[#e76f51]" aria-hidden="true"></span>
                                         </span>
                                         @if (! empty($notificationData['message']))
-                                            <span class="agency-text-subtle break-words text-xs leading-5">{{ $notificationData['message'] }}</span>
+                                            <span class="agency-text-subtle break-words text-sm leading-6">{{ $notificationData['message'] }}</span>
                                         @endif
-                                        <span class="agency-text-subtle text-[10px]">{{ $notification->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
+                                        <span class="agency-text-subtle text-xs">{{ $notification->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
                                     </span>
                                 </a>
                             @empty
                                 <p class="agency-text-subtle py-5 text-center text-sm">{{ __('messages.no_notifications') }}</p>
                             @endforelse
                         </div>
-                        <a href="{{ route('agency.notifications.index', ['lang' => app()->getLocale()]) }}" class="agency-accent-text mt-2 block border-t border-[#e4e9e7] pt-3 text-center text-sm font-semibold">{{ __('messages.view_all') }}</a>
+                        <a href="{{ route('agency.notifications.index', ['lang' => app()->getLocale()]) }}" class="agency-accent-text mt-3 block border-t border-[#e4e9e7] pt-3 text-center text-base font-semibold">{{ __('messages.view_all') }}</a>
                     </section>
                 </div>
                 </div>
