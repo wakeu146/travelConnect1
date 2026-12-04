@@ -39,14 +39,14 @@
                                     <span class="absolute -right-1.5 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#e76f51] px-1 text-[10px] font-bold text-white">{{ $travelerUnreadNotificationCount > 99 ? '99+' : $travelerUnreadNotificationCount }}</span>
                                 @endif
                             </button>
-                            <section id="account-notifications" class="absolute right-0 top-full z-50 mt-2 hidden w-[min(26rem,calc(100vw-1.5rem))] border border-[#dbe3e5] bg-white p-4 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-account-popover>
+                            <section id="account-notifications" class="absolute right-0 top-full z-50 mt-2 hidden w-[min(23rem,calc(100vw-1.5rem))] border border-[#dbe3e5] bg-white p-3.5 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-account-popover>
                                 <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-3">
                                     <div class="grid gap-1">
                                         <h2 class="text-sm font-bold">{{ __('messages.notifications') }}</h2>
                                         <p class="text-xs text-[#607985]">{{ $travelerUnreadNotificationCount }} {{ __('messages.unread_notifications') }}</p>
                                     </div>
                                 </div>
-                                <div class="max-h-[min(60vh,28rem)] overflow-y-auto">
+                                <div class="max-h-[min(50vh,24rem)] overflow-y-auto">
                                     @forelse ($travelerNotifications as $notification)
                                         @php($notificationData = $notification->data ?? [])
                                         <article class="flex items-start gap-3 border-b border-[#e4e9e7] py-3 last:border-b-0">
