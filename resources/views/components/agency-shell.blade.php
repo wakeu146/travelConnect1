@@ -152,7 +152,7 @@
                             </span>
                         @endif
                     </button>
-                    <section id="agency-notifications" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-[min(26rem,calc(100vw-1.5rem))] border p-4 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
+                    <section id="agency-notifications" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-[min(23rem,calc(100vw-1.5rem))] border p-3.5 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
                         <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-3">
                             <div class="grid gap-1">
                                 <h2 class="agency-text-primary text-sm font-bold">{{ __('messages.notifications') }}</h2>
@@ -166,7 +166,7 @@
                                 </form>
                             @endif
                         </div>
-                        <div class="max-h-[min(60vh,28rem)] overflow-y-auto">
+                        <div class="max-h-[min(50vh,24rem)] overflow-y-auto">
                             @forelse ($agencyNotifications as $notification)
                                 @php($notificationData = $notification->data ?? [])
                                 <a href="{{ route('agency.notifications.open', ['notification' => $notification->id, 'lang' => app()->getLocale()]) }}" data-agency-notification-type="{{ $notificationData['type'] ?? 'activity' }}" data-agency-notification-icon="{{ $notification->display_icon }}" class="flex items-start gap-3 border-b border-[#e4e9e7] py-3 last:border-b-0">

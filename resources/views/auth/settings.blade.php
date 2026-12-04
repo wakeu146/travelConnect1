@@ -17,13 +17,13 @@
 <x-account-shell title="{{ __('messages.settings') }} | TravelConnect">
     <main data-account-settings class="min-h-screen bg-[#f7f8f6] px-5 py-8 text-[#173042] sm:px-8 lg:px-10 lg:py-10">
         <div class="mx-auto max-w-5xl">
-            <header class="flex items-center justify-between gap-5 border-b border-[#e4e9e7] pb-6">
-                <div>
+            <header class="grid gap-4 border-b border-[#e4e9e7] pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-5">
+                <div class="min-w-0">
                     <p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.account') }}</p>
-                    <h1 class="mt-2 font-serif text-4xl tracking-tight">{{ __('messages.settings') }}</h1>
+                    <h1 class="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">{{ __('messages.settings') }}</h1>
                     <p class="mt-3 text-sm text-[#607985]">{{ __('messages.settings_intro') }}</p>
                 </div>
-                <a href="{{ route('dashboard', ['lang' => app()->getLocale()]) }}" class="shrink-0 text-sm font-bold text-[#e76f51]">{{ __('messages.back_to_dashboard') }}</a>
+                <a href="{{ route('dashboard', ['lang' => app()->getLocale()]) }}" class="w-fit max-w-full break-words text-sm font-bold text-[#e76f51] underline underline-offset-4 lg:justify-self-end">{{ __('messages.back_to_dashboard') }}</a>
             </header>
 
             @if (session('status') || session('password_status'))
