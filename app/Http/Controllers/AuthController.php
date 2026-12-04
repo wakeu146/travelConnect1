@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TravelerProfileCategory;
 use App\Enums\UserRole;
 use App\Mail\AdminPasswordResetNoticeMail;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Services\AdminLoginSecurityService;
 use App\Services\AdminOperationalNotificationService;
 use App\Services\UserLoginSecurityService;
 use App\Services\UserSecurityNotificationService;
+use App\Support\PhoneCountries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -76,20 +79,71 @@ class AuthController extends Controller
     ): RedirectResponse {
         $this->normalizeEmailInput($request);
         $user = $request->user();
-        $data = $request->validate([
+        $profileRules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email,'.$user->id],
-            'phone' => ['nullable', 'string', 'max:30'],
-        ]);
+        ];
+        $hasCountryPhoneFields = $request->hasAny(['phone_country', 'phone_number']);
+
+        if ($hasCountryPhoneFields) {
+            $profileRules['phone_country'] = [
+                'required',
+                'string',
+                Rule::in(array_keys(PhoneCountries::all())),
+            ];
+            $profileRules['phone_number'] = [
+                'nullable',
+                'string',
+                'max:30',
+                'regex:/^[0-9\s().-]+$/',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    if (! is_string($value) || trim($value) === '') {
+                        return;
+                    }
+
+                    $countryCode = $request->string('phone_country')->toString();
+                    $country = PhoneCountries::find($countryCode);
+                    if ($country === null || PhoneCountries::isValidNationalNumber($countryCode, $value)) {
+                        return;
+                    }
+
+                    $fail(__('messages.phone_country_invalid', [
+                        'country' => app()->getLocale() === 'fr' ? $country['name_fr'] : $country['name'],
+                    ]));
+                },
+            ];
+        } else {
+            $profileRules['phone'] = ['nullable', 'string', 'max:30'];
+        }
+
+        if ($user->isTraveler()) {
+            $profileRules['profile_category'] = [
+                'nullable',
+                Rule::in(array_map(
+                    fn (TravelerProfileCategory $category): string => $category->value,
+                    TravelerProfileCategory::cases(),
+                )),
+            ];
+        }
+
+        $data = $request->validate($profileRules);
         $data['email'] = Str::lower(trim($data['email']));
+        $phone = $hasCountryPhoneFields
+            ? PhoneCountries::format($data['phone_country'], $data['phone_number'] ?? '')
+            : ($data['phone'] ?? null);
 
         $previousEmail = $user->email;
         $emailChanged = $previousEmail !== $data['email'];
-        $phoneChanged = $user->phone !== ($data['phone'] ?? null);
+        $phoneChanged = $user->phone !== $phone;
+        $securityContext = [
+            'ip_address' => $request->ip(),
+            'device' => $securityNotifications->deviceName($request),
+        ];
         $user->forceFill([
             'name' => $data['name'],
             'email' => $data['email'],
-            'phone' => $data['phone'] ?? null,
+            'phone' => $phone,
+            ...($user->isTraveler() ? ['profile_category' => $data['profile_category'] ?? null] : []),
             ...($emailChanged ? [
                 'email_verified_at' => null,
                 'email_verification_required' => true,
@@ -102,17 +156,23 @@ class AuthController extends Controller
                 $previousEmail,
                 $user->name,
                 'email_changed_old',
-                ['new_email' => $user->email],
+                ['new_email' => $user->email, ...$securityContext],
                 $user->id,
+                $user->preferredLocale(),
             );
-            $securityNotifications->send($user, 'email_changed_new', ['old_email' => $previousEmail]);
+            $securityNotifications->send($user, 'email_changed_new', [
+                'old_email' => $previousEmail,
+                ...$securityContext,
+            ]);
 
             if ($phoneChanged) {
                 $securityNotifications->sendToAddress(
                     $previousEmail,
                     $user->name,
                     'phone_changed',
+                    $securityContext,
                     userId: $user->id,
+                    locale: $user->preferredLocale(),
                 );
             }
 
@@ -130,7 +190,7 @@ class AuthController extends Controller
         }
 
         if ($phoneChanged) {
-            $securityNotifications->send($user, 'phone_changed');
+            $securityNotifications->send($user, 'phone_changed', $securityContext);
         }
 
         return back()->with('status', __('messages.profile_updated'));
@@ -316,7 +376,7 @@ class AuthController extends Controller
 
         if ($user?->isAdmin()) {
             try {
-                Mail::to($user->email)->send(new AdminPasswordResetNoticeMail($user->name));
+                Mail::to($user)->send(new AdminPasswordResetNoticeMail($user->name));
             } catch (TransportExceptionInterface $exception) {
                 Log::warning('Admin password reset notice email could not be delivered.', [
                     'admin_id' => $user->id,

@@ -326,6 +326,10 @@ class AgencyController extends Controller
             $previousPhone = $owner->phone;
             $emailChanged = $previousEmail !== $data['email'];
             $phoneChanged = $previousPhone !== ($data['phone'] ?? null);
+            $securityContext = [
+                'ip_address' => $request->ip(),
+                'device' => $securityNotifications->deviceName($request),
+            ];
             DB::transaction(function () use (
                 $owner,
                 $agency,
@@ -365,17 +369,23 @@ class AgencyController extends Controller
                 $previousEmail,
                 $owner->name,
                 'email_changed_old',
-                ['new_email' => $owner->email],
+                ['new_email' => $owner->email, ...$securityContext],
                 $owner->id,
+                $owner->preferredLocale(),
             );
-            $securityNotifications->send($owner, 'email_changed_new', ['old_email' => $previousEmail]);
+            $securityNotifications->send($owner, 'email_changed_new', [
+                'old_email' => $previousEmail,
+                ...$securityContext,
+            ]);
 
             if ($phoneChanged) {
                 $securityNotifications->sendToAddress(
                     $previousEmail,
                     $owner->name,
                     'phone_changed',
+                    $securityContext,
                     userId: $owner->id,
+                    locale: $owner->preferredLocale(),
                 );
             }
 
@@ -391,7 +401,7 @@ class AgencyController extends Controller
         }
 
         if ($phoneChanged) {
-            $securityNotifications->send($owner, 'phone_changed');
+            $securityNotifications->send($owner, 'phone_changed', $securityContext);
         }
 
         return redirect()->route('agency.profile', ['lang' => app()->getLocale()])

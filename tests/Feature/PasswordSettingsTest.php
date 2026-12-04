@@ -5,13 +5,208 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\Agency;
 use App\Models\User;
+use App\Notifications\AgencyActivityNotification;
+use App\Support\PhoneCountries;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class PasswordSettingsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_traveler_settings_provide_selectable_sections_and_account_header_popovers(): void
+    {
+        $traveler = User::factory()->create([
+            'role' => UserRole::TRAVELER,
+            'phone' => null,
+        ]);
+
+        $response = $this->actingAs($traveler)->get(route('settings'));
+
+        $response->assertSee('data-settings-tablist role="tablist"', false)
+            ->assertSee('id="settings-tab-profile" role="tab" aria-controls="settings-panel-profile" aria-selected="true"', false)
+            ->assertSee('data-settings-tab="photo"', false)
+            ->assertSee('data-settings-tab="security"', false)
+            ->assertSee('data-account-popover-toggle="account-notifications"', false)
+            ->assertSee('data-account-popover-toggle="account-profile-menu"', false)
+            ->assertSee('data-phone-country', false)
+            ->assertSee('class="account-language-switch', false)
+            ->assertSee('aria-pressed="true" data-lang-button data-account-locale="en"', false)
+            ->assertSee('aria-pressed="false" data-lang-button data-account-locale="fr"', false)
+            ->assertSee('placeholder="e.g. ', false)
+            ->assertSee('value="CA"', false)
+            ->assertSee('data-dial-code="+1"', false)
+            ->assertSee('value="FR"', false)
+            ->assertSee('data-dial-code="+33"', false);
+    }
+
+    public function test_selected_language_is_saved_and_used_as_the_user_default(): void
+    {
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+
+        $this->actingAs($traveler)
+            ->get(route('settings', ['lang' => 'fr']))
+            ->assertSee('lang="fr"', false);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $traveler->id,
+            'preferred_locale' => 'fr',
+        ]);
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('settings'))
+            ->assertSee('lang="fr"', false);
+    }
+
+    public function test_every_phone_country_has_a_valid_example_number(): void
+    {
+        foreach (PhoneCountries::all() as $countryCode => $country) {
+            $exampleNumber = PhoneCountries::exampleNumber($countryCode);
+
+            $this->assertNotSame('', $exampleNumber, "Missing a {$country['name']} example phone number.");
+            $this->assertNotNull(
+                PhoneCountries::format($countryCode, $exampleNumber),
+                "The {$country['name']} example phone number is not valid for its region.",
+            );
+        }
+    }
+
+    public function test_traveler_can_save_their_profile_category_and_country_phone_number(): void
+    {
+        Mail::fake();
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+
+        $response = $this->from(route('settings'))->actingAs($traveler)->put(route('settings.profile'), [
+            'name' => $traveler->name,
+            'email' => $traveler->email,
+            'phone_country' => 'CM',
+            'phone_number' => '677123456',
+            'profile_category' => 'student',
+        ]);
+
+        $response->assertRedirect(route('settings'))
+            ->assertSessionHas('status', 'Profile updated.');
+        $this->assertSame('+237677123456', $traveler->fresh()->phone);
+        $this->assertSame('student', $traveler->fresh()->profile_category);
+    }
+
+    public function test_traveler_can_save_a_phone_number_with_another_selected_country_code(): void
+    {
+        Mail::fake();
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+
+        $response = $this->from(route('settings'))->actingAs($traveler)->put(route('settings.profile'), [
+            'name' => $traveler->name,
+            'email' => $traveler->email,
+            'phone_country' => 'US',
+            'phone_number' => '6502530000',
+            'profile_category' => 'tourist',
+        ]);
+
+        $response->assertRedirect(route('settings'));
+        $this->assertSame('+16502530000', $traveler->fresh()->phone);
+        $this->assertSame('tourist', $traveler->fresh()->profile_category);
+    }
+
+    public function test_traveler_can_save_a_french_national_number_with_its_trunk_prefix(): void
+    {
+        Mail::fake();
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+
+        $response = $this->from(route('settings'))->actingAs($traveler)->put(route('settings.profile'), [
+            'name' => $traveler->name,
+            'email' => $traveler->email,
+            'phone_country' => 'FR',
+            'phone_number' => '0612345678',
+            'profile_category' => 'tourist',
+        ]);
+
+        $response->assertRedirect(route('settings'));
+        $this->assertSame('+33612345678', $traveler->fresh()->phone);
+    }
+
+    public function test_cameroon_phone_number_rejects_an_invalid_number(): void
+    {
+        $traveler = User::factory()->create([
+            'role' => UserRole::TRAVELER,
+            'phone' => null,
+        ]);
+
+        $response = $this->actingAs($traveler)->from(route('settings'))->put(route('settings.profile'), [
+            'name' => $traveler->name,
+            'email' => $traveler->email,
+            'phone_country' => 'CM',
+            'phone_number' => '67712345',
+            'profile_category' => 'employee',
+        ]);
+
+        $response->assertRedirect(route('settings'))
+            ->assertSessionHasErrors([
+                'phone_number' => __('messages.phone_country_invalid', [
+                    'country' => 'Cameroon',
+                ]),
+            ]);
+        $this->assertNull($traveler->fresh()->phone);
+        $this->assertNull($traveler->fresh()->profile_category);
+    }
+
+    public function test_cameroon_phone_number_rejects_an_invalid_prefix_even_when_it_has_nine_digits(): void
+    {
+        $traveler = User::factory()->create([
+            'role' => UserRole::TRAVELER,
+            'phone' => null,
+        ]);
+
+        $response = $this->actingAs($traveler)->from(route('settings'))->put(route('settings.profile'), [
+            'name' => $traveler->name,
+            'email' => $traveler->email,
+            'phone_country' => 'CM',
+            'phone_number' => '123456789',
+            'profile_category' => 'employee',
+        ]);
+
+        $response->assertRedirect(route('settings'))
+            ->assertSessionHasErrors([
+                'phone_number' => __('messages.phone_country_invalid', [
+                    'country' => 'Cameroon',
+                ]),
+            ]);
+        $this->assertNull($traveler->fresh()->phone);
+    }
+
+    public function test_traveler_profile_category_must_be_a_supported_choice(): void
+    {
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+
+        $response = $this->actingAs($traveler)->from(route('settings'))->put(route('settings.profile'), [
+            'name' => $traveler->name,
+            'email' => $traveler->email,
+            'phone_country' => 'CM',
+            'phone_number' => '',
+            'profile_category' => 'something-else',
+        ]);
+
+        $response->assertRedirect(route('settings'))
+            ->assertSessionHasErrors('profile_category');
+        $this->assertNull($traveler->fresh()->profile_category);
+    }
+
+    public function test_traveler_header_shows_only_the_current_users_unread_notifications(): void
+    {
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+        $otherTraveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+        $traveler->notify(new AgencyActivityNotification('Your trip update', 'The agency replied to your request.', 'inquiry_reply'));
+        $otherTraveler->notify(new AgencyActivityNotification('Another traveler update', 'This notification is private.', 'inquiry_reply'));
+
+        $response = $this->actingAs($traveler)->get(route('settings'));
+
+        $response->assertSee('Your trip update')
+            ->assertSee('The agency replied to your request.')
+            ->assertSee('1 '.__('messages.unread_notifications'))
+            ->assertDontSee('Another traveler update');
+    }
 
     public function test_traveler_can_update_their_password_from_account_settings(): void
     {
@@ -63,13 +258,13 @@ class PasswordSettingsTest extends TestCase
         ]);
         $storedPassword = $traveler->password;
 
-        $response = $this->actingAs($traveler)->from(route('settings'))->put(route('settings.password'), [
+        $response = $this->actingAs($traveler)->from(route('settings'))->followingRedirects()->put(route('settings.password'), [
             'password' => 'new-password123',
             'password_confirmation' => 'different-password',
         ]);
 
-        $response->assertRedirect(route('settings'));
-        $response->assertSessionHasErrors('password');
+        $response->assertSee('id="settings-tab-security" role="tab" aria-controls="settings-panel-security" aria-selected="true"', false)
+            ->assertSee(__('validation.confirmed', ['attribute' => 'password']));
         $this->assertSame($storedPassword, $traveler->fresh()->password);
     }
 

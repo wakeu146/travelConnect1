@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -16,13 +17,13 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail
+#[Hidden(['password', 'remember_token', 'profile_category', 'preferred_locale'])]
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
 
-    protected $fillable = ['name', 'email', 'password', 'phone', 'profile_photo_path', 'google_id'];
+    protected $fillable = ['name', 'email', 'password', 'phone', 'profile_category', 'profile_photo_path', 'google_id'];
 
     /**
      * Get the attributes that should be cast.
@@ -146,6 +147,13 @@ class User extends Authenticatable implements MustVerifyEmail
         $disk = config('filesystems.default') === 's3' ? 's3' : 'public';
 
         return Storage::disk($disk)->url($this->profile_photo_path);
+    }
+
+    public function preferredLocale(): ?string
+    {
+        $locale = $this->getAttribute('preferred_locale');
+
+        return in_array($locale, ['en', 'fr'], true) ? $locale : (string) config('app.locale');
     }
 
     public function isAdmin(): bool

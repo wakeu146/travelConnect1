@@ -1046,23 +1046,78 @@ input:not([type='checkbox']):not([type='radio']) {
     color: #bfd0d3;
 }
 
-.dashboard-dark [data-account-language-switcher] [data-lang-button]:hover {
-    background-color: var(--account-hover) !important;
-    color: var(--account-text) !important;
+.account-language-switch {
+    border-color: #e4e9ed;
+    background: #f7f9fa;
 }
 
-.dashboard-dark [data-account-language-switcher] [data-lang-button][class~="bg-[#173042]"] {
-    background-color: var(--account-action-neutral) !important;
-    color: var(--account-bg) !important;
+.account-language-button {
+    color: #697987;
+    transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
 }
 
-.dashboard-dark [data-account-language-switcher] [data-lang-button][class~="bg-[#173042]"]:hover {
-    background-color: var(--account-action-neutral-hover) !important;
+.account-language-button:hover {
+    background: #ffffff;
+    color: #172c3b;
+}
+
+.account-language-button:active {
+    transform: scale(0.96);
+}
+
+.account-language-button:focus-visible,
+.account-header-control:focus-visible {
+    outline: 2px solid #d96345;
+    outline-offset: 2px;
+}
+
+.account-language-button[aria-pressed="true"] {
+    background: #fff1ec;
+    color: #a64730;
+    box-shadow: 0 1px 2px rgba(23, 48, 66, 0.1);
+}
+
+.account-header-control {
+    transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.account-header-control:hover {
+    background: #f7f9fa;
+    color: #172c3b;
+}
+
+.account-header-control:active {
+    transform: scale(0.97);
+}
+
+.dashboard-dark .account-language-switch {
+    border-color: #2a3e4b;
+    background: #1d303d;
+}
+
+.dashboard-dark .account-language-button {
+    color: #a9bbc4;
+}
+
+.dashboard-dark .account-language-button:hover {
+    background: #182733;
+    color: #edf3f5;
+}
+
+.dashboard-dark .account-language-button[aria-pressed="true"] {
+    background: #382b29;
+    color: #ffc1aa;
+}
+
+.dashboard-dark .account-header-control:hover {
+    background-color: #1d3a4a;
+    color: #edf3f5;
 }
 
 .dashboard-dark [data-account-shell] [class~="border-[#e4e9e7]"],
 .dashboard-dark [data-account-shell] [class~="border-[#e7eceb]"],
-.dashboard-dark [data-account-shell] [class~="border-[#d7e0e1]"] {
+.dashboard-dark [data-account-shell] [class~="border-[#d7e0e1]"],
+.dashboard-dark [data-account-shell] [class~="border-[#dbe3e5]"] {
     border-color: #31515d;
 }
 
@@ -1283,9 +1338,28 @@ input:not([type='checkbox']):not([type='radio']) {
     background-color: transparent;
 }
 
-.dashboard-dark [data-account-settings] > div > section {
+.dashboard-dark [data-account-settings] [data-settings-panel] {
     background-color: #173042;
     border-color: #31515d;
+}
+
+.dashboard-dark [data-account-settings] [data-settings-tablist] {
+    background-color: #173042;
+    border-color: #31515d;
+}
+
+.dashboard-dark [data-account-settings] [data-settings-tab] {
+    color: #bfd0d3;
+}
+
+.dashboard-dark [data-account-settings] [data-settings-tab]:hover {
+    background-color: #1d3a4a;
+    color: #f5f7f5;
+}
+
+.dashboard-dark [data-account-settings] [data-settings-tab][aria-selected="true"] {
+    border-color: #f29a83;
+    color: #f5f7f5;
 }
 
 .dashboard-dark main {
