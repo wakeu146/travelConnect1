@@ -152,7 +152,7 @@
                             </span>
                         @endif
                     </button>
-                    <section id="agency-notifications" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-[min(23rem,calc(100vw-1.5rem))] border p-3.5 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
+                    <section id="agency-notifications" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-[min(22rem,calc(100vw-1.5rem))] border p-3.5 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
                         <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-3">
                             <div class="grid gap-1">
                                 <h2 class="agency-text-primary text-sm font-bold">{{ __('messages.notifications') }}</h2>
