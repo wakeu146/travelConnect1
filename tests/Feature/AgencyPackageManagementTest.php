@@ -8,14 +8,25 @@ use App\Models\Country;
 use App\Models\Package;
 use App\Models\PackageAvailability;
 use App\Models\User;
+use App\Services\CountryCatalogueSynchronizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\TestCase;
 
 class AgencyPackageManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $countryCatalogue = Mockery::mock(CountryCatalogueSynchronizer::class);
+        $countryCatalogue->shouldReceive('synchronize')->zeroOrMoreTimes()->andReturn(false);
+        $this->app->instance(CountryCatalogueSynchronizer::class, $countryCatalogue);
+    }
 
     public function test_agency_owner_can_view_own_packages_only(): void
     {
@@ -29,7 +40,28 @@ class AgencyPackageManagementTest extends TestCase
         $response->assertOk();
         $response->assertSee('Owned package');
         $response->assertDontSee('Other package');
+        $response->assertSee('space-y-4', false);
+        $response->assertSee('data-agency-search', false);
+        $response->assertSee('order-last flex w-full min-w-0', false);
         $response->assertSee('data-package-delete-icon', false);
+    }
+
+    public function test_agency_owner_search_returns_only_matching_packages_from_their_agency(): void
+    {
+        $agency = Agency::factory()->create();
+        $otherAgency = Agency::factory()->create();
+        Package::factory()->create(['agency_id' => $agency->id, 'title' => 'Coastal Escape']);
+        Package::factory()->create(['agency_id' => $otherAgency->id, 'title' => 'Coastal Adventure']);
+        Package::factory()->create(['agency_id' => $agency->id, 'title' => 'Mountain Retreat']);
+
+        $response = $this->actingAs($agency->owner)
+            ->get(route('agency.packages.index', ['search' => 'Coastal']));
+
+        $response->assertOk()
+            ->assertSee('Coastal Escape')
+            ->assertDontSee('Coastal Adventure')
+            ->assertDontSee('Mountain Retreat')
+            ->assertSee('value="Coastal"', false);
     }
 
     public function test_traveler_cannot_access_agency_package_routes(): void
@@ -39,7 +71,7 @@ class AgencyPackageManagementTest extends TestCase
         $package = Package::factory()->create(['agency_id' => $agency->id]);
 
         $this->actingAs($traveler)->get(route('agency.packages.index'))->assertRedirect(route('dashboard', ['lang' => 'en']));
-        $this->actingAs($traveler)->get(route('agency.packages.search', ['lang' => 'en', 'search' => 'package']))->assertRedirect(route('dashboard', ['lang' => 'en']));
+        $this->actingAs($traveler)->get(route('agency.packages.index', ['search' => 'package']))->assertRedirect(route('dashboard', ['lang' => 'en']));
         $this->actingAs($traveler)->get(route('agency.packages.edit', ['package' => $package->id]))->assertRedirect(route('dashboard', ['lang' => 'en']));
     }
 
@@ -50,7 +82,7 @@ class AgencyPackageManagementTest extends TestCase
         Country::factory()->create(['name' => 'Japan']);
         $agency->countries()->attach($france);
 
-        $response = $this->actingAs($agency->owner)->get(route('agency.packages.create', ['lang' => 'en']));
+        $response = $this->followingRedirects()->actingAs($agency->owner)->get(route('agency.packages.create', ['lang' => 'en']));
 
         $response->assertOk()
             ->assertSee('<select name="destination"', false)
@@ -65,7 +97,7 @@ class AgencyPackageManagementTest extends TestCase
         $removedCountry = Country::factory()->create(['name' => 'Japan', 'is_active' => false]);
         $agency->countries()->attach($removedCountry);
 
-        $this->actingAs($agency->owner)
+        $this->followingRedirects()->actingAs($agency->owner)
             ->get(route('agency.packages.create', ['lang' => 'en']))
             ->assertOk()
             ->assertDontSee('<option value="Japan"', false);
@@ -93,7 +125,7 @@ class AgencyPackageManagementTest extends TestCase
         $agency->countries()->attach($destination);
         $message = __('messages.agency_must_be_verified_to_create_packages', [], 'en');
 
-        $this->actingAs($agency->owner)
+        $this->followingRedirects()->actingAs($agency->owner)
             ->get(route('agency.packages.create', ['lang' => 'en']))
             ->assertSee($message)
             ->assertSee('<button type="submit" disabled', false);
@@ -121,7 +153,7 @@ class AgencyPackageManagementTest extends TestCase
         $package = Package::factory()->create(['agency_id' => $agency->id]);
         $message = __('messages.agency_must_be_verified_to_create_packages', [], 'en');
 
-        $this->actingAs($agency->owner)
+        $this->followingRedirects()->actingAs($agency->owner)
             ->get(route('agency.packages.edit', ['package' => $package->id, 'lang' => 'en']))
             ->assertSee($message)
             ->assertSee('form="duplicate-package-form" disabled', false);
@@ -195,7 +227,7 @@ class AgencyPackageManagementTest extends TestCase
             'is_featured' => true,
         ]);
 
-        $create->assertRedirect();
+        $create->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('packages', ['title' => 'Alpine Escape', 'agency_id' => $agency->id, 'status' => PackageStatus::DRAFT->value]);
 
         $package = $agency->packages()->first();
@@ -343,14 +375,13 @@ class AgencyPackageManagementTest extends TestCase
 
         $response = $this->actingAs($agency->owner)
             ->post(route('agency.documents.store', ['lang' => 'en']), [
-                'type' => 'license',
                 'document' => UploadedFile::fake()->create('license.pdf', 100, 'application/pdf'),
             ]);
 
         $response->assertRedirect(route('agency.profile', ['lang' => 'en']));
-        $this->assertDatabaseHas('agency_documents', ['agency_id' => $agency->id, 'type' => 'license']);
+        $this->assertDatabaseHas('agency_documents', ['agency_id' => $agency->id, 'type' => 'other']);
 
-        $dashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard', ['lang' => 'en']));
+        $dashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
         $dashboard->assertOk();
         $dashboard->assertSee('100%');
     }

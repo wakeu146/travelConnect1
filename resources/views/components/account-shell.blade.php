@@ -39,17 +39,17 @@
                                     <span class="absolute -right-1.5 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#e76f51] px-1 text-[10px] font-bold text-white">{{ $travelerUnreadNotificationCount > 99 ? '99+' : $travelerUnreadNotificationCount }}</span>
                                 @endif
                             </button>
-                            <section id="account-notifications" class="absolute right-0 top-full z-50 mt-2 hidden w-[min(22rem,calc(100vw-1.5rem))] border border-[#dbe3e5] bg-white p-3 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-account-popover>
-                                <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-3">
+                            <section id="account-notifications" class="absolute right-0 top-full z-50 mt-2 hidden w-[min(20rem,calc(100vw-1.5rem))] border border-[#dbe3e5] bg-white p-3 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-account-popover>
+                                <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-2">
                                     <div class="grid gap-1">
                                         <h2 class="text-sm font-bold">{{ __('messages.notifications') }}</h2>
                                         <p class="text-xs text-[#607985]">{{ $travelerUnreadNotificationCount }} {{ __('messages.unread_notifications') }}</p>
                                     </div>
                                 </div>
-                                <div class="max-h-[min(55vh,24rem)] overflow-y-auto">
+                                <div class="max-h-[min(40vh,20rem)] overflow-y-auto">
                                     @forelse ($travelerNotifications as $notification)
                                         @php($notificationData = $notification->data ?? [])
-                                        <article class="flex items-start gap-3 border-b border-[#e4e9e7] py-3 last:border-b-0">
+                                        <article class="flex items-start gap-3 border-b border-[#e4e9e7] py-2 last:border-b-0">
                                             <span class="mt-1 h-2 w-2 shrink-0 {{ is_null($notification->read_at) ? 'bg-[#e76f51]' : 'bg-transparent' }}" @if (is_null($notification->read_at)) aria-label="{{ __('messages.unread_notifications') }}" @endif></span>
                                             <span class="grid min-w-0 flex-1 gap-1">
                                                 <span class="text-xs font-bold">{{ $notificationData['title'] ?? __('messages.notifications') }}</span>
@@ -60,7 +60,7 @@
                                             </span>
                                         </article>
                                     @empty
-                                        <p class="py-5 text-center text-sm text-[#607985]">{{ __('messages.no_notifications') }}</p>
+                                        <p class="py-4 text-center text-sm text-[#607985]">{{ __('messages.no_notifications') }}</p>
                                     @endforelse
                                 </div>
                                 <a href="{{ route('account.activity', ['lang' => app()->getLocale()]) }}" class="mt-2 block border-t border-[#e4e9e7] pt-3 text-center text-sm font-semibold text-[#e76f51]">{{ __('messages.view_all') }}</a>

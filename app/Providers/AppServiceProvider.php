@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Package;
 use App\Models\PackageAvailability;
+use App\Notifications\AgencyActivityNotification;
 use App\Policies\AgencyPolicy;
 use App\Policies\BookingPolicy;
 use App\Policies\PackageAvailabilityPolicy;
@@ -15,6 +16,7 @@ use App\Services\ConfiguredAdminSecondFactor;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -47,6 +49,32 @@ class AppServiceProvider extends ServiceProvider
             $view->with('travelerUnreadNotificationCount', $isTraveler
                 ? $user->unreadNotifications()->count()
                 : 0);
+        });
+
+        View::composer('components.agency-shell', function (ViewInstance $view): void {
+            $user = auth()->user();
+            $agencyNotifications = $user?->unreadNotifications()
+                ->where('type', AgencyActivityNotification::class)
+                ->latest()
+                ->limit(5)
+                ->get() ?? collect();
+
+            $agencyNotifications->each(static function (DatabaseNotification $notification): void {
+                $notification->setAttribute('display_icon', match ($notification->data['type'] ?? null) {
+                    'booking', 'custom_booking' => 'receipt',
+                    'conversation', 'inquiry_closed' => 'message',
+                    'custom_request' => 'clipboard',
+                    'review', 'review_response', 'review_moderation' => 'star',
+                    'verification_approved', 'agency_reinstated' => 'verified',
+                    'verification_rejected', 'agency_suspended', 'agency_permanently_deleted' => 'alert_triangle',
+                    default => 'activity',
+                });
+            });
+
+            $view->with('agencyNotifications', $agencyNotifications);
+            $view->with('agencyUnreadNotificationCount', $user?->unreadNotifications()
+                ->where('type', AgencyActivityNotification::class)
+                ->count() ?? 0);
         });
 
         if (app()->environment('production')) {
