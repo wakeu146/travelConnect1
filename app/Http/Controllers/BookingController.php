@@ -7,6 +7,7 @@ use App\Enums\PackageAvailabilityStatus;
 use App\Enums\PackageStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Enums\PaymentTransactionType;
+use App\Mail\BookingRequestReceivedMail;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Country;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -135,32 +137,33 @@ class BookingController extends Controller
 
         try {
             $booking = $bookingService->createBooking($request->user(), $package, $availability, $data['traveler_count']);
-            $booking->update(['notes' => $data['notes'] ?? null]);
-
-            $paymentSettlementService->record(
-                $booking,
-                'travelconnect-manual-checkout',
-                PaymentTransactionType::CHARGE,
-                PaymentTransactionStatus::SUCCEEDED,
-                (string) $booking->total_amount,
-                $booking->currency,
-                'manual-'.Str::slug($booking->booking_reference).'-'.time(),
-                'manual_checkout'
-            );
-
-            $booking->loadMissing(['agency.owner']);
-            $booking->agency?->owner?->notify(new AgencyActivityNotification(
-                __('messages.booking_notification_title'),
-                __('messages.new_booking_notification', ['name' => $request->user()->name, 'reference' => $booking->booking_reference]),
-                'booking',
-                route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()])
-            ));
-
-            return redirect()->route('account.bookings', ['lang' => app()->getLocale()])
-                ->with('status', __('messages.booking_request_received'));
         } catch (\RuntimeException|\InvalidArgumentException $exception) {
             return back()->withErrors(['traveler_count' => $exception->getMessage()])->withInput();
         }
+
+        $booking->update(['notes' => $data['notes'] ?? null]);
+        $paymentSettlementService->record(
+            $booking,
+            'travelconnect-manual-checkout',
+            PaymentTransactionType::CHARGE,
+            PaymentTransactionStatus::SUCCEEDED,
+            (string) $booking->total_amount,
+            $booking->currency,
+            'manual-'.Str::slug($booking->booking_reference).'-'.time(),
+            'manual_checkout'
+        );
+
+        $booking->loadMissing(['agency.owner', 'package', 'availability', 'traveler']);
+        $booking->agency?->owner?->notify(new AgencyActivityNotification(
+            __('messages.booking_notification_title'),
+            __('messages.new_booking_notification', ['name' => $request->user()->name, 'reference' => $booking->booking_reference]),
+            'booking',
+            route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()])
+        ));
+        $this->sendBookingRequestReceivedMail($booking);
+
+        return redirect()->route('account.bookings', ['lang' => app()->getLocale()])
+            ->with('status', __('messages.booking_request_received'));
     }
 
     public function packageShow(Package $package): View
@@ -207,32 +210,34 @@ class BookingController extends Controller
 
         try {
             $booking = $bookingService->createBooking($request->user(), $package, $availability, $data['traveler_count']);
-            $booking->update(['notes' => $data['notes'] ?? null]);
-            $booking->loadMissing(['agency.owner']);
-            $booking->agency?->owner?->notify(new AgencyActivityNotification(
-                __('messages.booking_notification_title'),
-                __('messages.new_booking_notification', ['name' => $request->user()->name, 'reference' => $booking->booking_reference]),
-                'booking',
-                route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()])
-            ));
-
-            if (isset($data['booking_modal_package'])) {
-                $package->loadMissing('agency');
-
-                return redirect()->route('agency.show', [
-                    'slug' => Str::slug($package->agency->company_name),
-                    'lang' => app()->getLocale(),
-                ])->with('booking_success', [
-                    'package_id' => $package->id,
-                    'package_title' => $package->title,
-                    'booking_reference' => $booking->booking_reference,
-                ]);
-            }
-
-            return redirect()->route('bookings.confirmation', ['booking' => $booking->id])->with('status', 'Booking created. Your reference is '.$booking->booking_reference);
         } catch (\RuntimeException|\InvalidArgumentException $e) {
             return back()->withErrors(['traveler_count' => $e->getMessage()])->withInput();
         }
+
+        $booking->update(['notes' => $data['notes'] ?? null]);
+        $booking->loadMissing(['agency.owner', 'package', 'availability', 'traveler']);
+        $booking->agency?->owner?->notify(new AgencyActivityNotification(
+            __('messages.booking_notification_title'),
+            __('messages.new_booking_notification', ['name' => $request->user()->name, 'reference' => $booking->booking_reference]),
+            'booking',
+            route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()])
+        ));
+        $this->sendBookingRequestReceivedMail($booking);
+
+        if (isset($data['booking_modal_package'])) {
+            $package->loadMissing('agency');
+
+            return redirect()->route('agency.show', [
+                'slug' => Str::slug($package->agency->company_name),
+                'lang' => app()->getLocale(),
+            ])->with('booking_success', [
+                'package_id' => $package->id,
+                'package_title' => $package->title,
+                'booking_reference' => $booking->booking_reference,
+            ]);
+        }
+
+        return redirect()->route('bookings.confirmation', ['booking' => $booking->id])->with('status', 'Booking created. Your reference is '.$booking->booking_reference);
     }
 
     public function confirmation(Booking $booking): View
@@ -280,5 +285,24 @@ class BookingController extends Controller
         return view('bookings.show', [
             'booking' => $booking->load(['package', 'availability', 'customRequest', 'customProposal', 'traveler', 'agency', 'review']),
         ]);
+    }
+
+    private function sendBookingRequestReceivedMail(Booking $booking): void
+    {
+        $traveler = $booking->traveler;
+
+        if ($traveler === null) {
+            throw new \LogicException('A booking request confirmation requires its traveler.');
+        }
+
+        Mail::to($traveler)->send(
+            (new BookingRequestReceivedMail(
+                $booking,
+                route('bookings.show', [
+                    'booking' => $booking->id,
+                    'lang' => $traveler->preferredLocale() ?? app()->getLocale(),
+                ]),
+            ))->locale($traveler->preferredLocale() ?? app()->getLocale()),
+        );
     }
 }

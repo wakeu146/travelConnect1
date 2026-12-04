@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\PackageStatus;
 use App\Enums\PaymentStatus;
+use App\Mail\BookingRequestReceivedMail;
 use App\Models\Agency;
 use App\Models\AgencyDocument;
 use App\Models\Booking;
@@ -15,14 +16,26 @@ use App\Models\Review;
 use App\Models\Service;
 use App\Models\User;
 use App\Notifications\AgencyActivityNotification;
+use App\Services\CountryCatalogueSynchronizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\TestCase;
 
 class TravelerDashboardTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $countryCatalogue = Mockery::mock(CountryCatalogueSynchronizer::class);
+        $countryCatalogue->shouldReceive('synchronize')->zeroOrMoreTimes()->andReturn(false);
+        $this->app->instance(CountryCatalogueSynchronizer::class, $countryCatalogue);
+    }
 
     public function test_a_traveler_sees_their_dashboard_data(): void
     {
@@ -176,8 +189,8 @@ class TravelerDashboardTest extends TestCase
             'trust_score' => 80,
         ]);
 
-        $dashboard = $this->actingAs($traveler)->get(route('dashboard', ['lang' => 'en']));
-        $discovery = $this->actingAs($traveler)->get(route('discover', ['lang' => 'en']));
+        $dashboard = $this->actingAs($traveler)->get(route('dashboard'));
+        $discovery = $this->actingAs($traveler)->get(route('discover'));
 
         $dashboard->assertSee($agency->company_name);
         $discovery->assertSee($agency->company_name);
@@ -370,7 +383,6 @@ class TravelerDashboardTest extends TestCase
         ]);
 
         $response = $this->actingAs($traveler)->get(route('account.discover', [
-            'lang' => 'en',
             'search' => 'Japan',
             'type' => 'packages',
         ]));
@@ -511,7 +523,7 @@ class TravelerDashboardTest extends TestCase
             ]);
         }
 
-        $response = $this->actingAs($traveler)->get(route('account.bookings', ['lang' => 'en']));
+        $response = $this->actingAs($traveler)->get(route('account.bookings'));
 
         $response->assertOk()
             ->assertSee('TC-2026-100001')
@@ -532,13 +544,14 @@ class TravelerDashboardTest extends TestCase
     {
         $agency = Agency::factory()->create();
 
-        $response = $this->actingAs($agency->owner)->get(route('account.bookings', ['lang' => 'en']));
+        $response = $this->actingAs($agency->owner)->get(route('account.bookings'));
 
         $response->assertForbidden();
     }
 
     public function test_a_traveler_can_create_a_booking_from_the_booking_page_and_pay_for_it(): void
     {
+        Mail::fake();
         $traveler = User::factory()->create(['role' => 'traveler', 'name' => 'Nadia Stone']);
         $agency = $this->createVerifiedAgency('Blue Horizon Travel', 70, [
             'address' => 'Yaounde, Cameroon',
@@ -554,16 +567,15 @@ class TravelerDashboardTest extends TestCase
         ]);
         $availability = PackageAvailability::create([
             'package_id' => $package->id,
-            'departure_date' => '2026-11-20',
+            'departure_date' => today()->addMonth()->toDateString(),
             'capacity' => 8,
             'status' => 'active',
         ]);
 
-        $dashboard = $this->actingAs($traveler)->get(route('dashboard', ['lang' => 'en']));
+        $dashboard = $this->actingAs($traveler)->get(route('dashboard'));
         $dashboard->assertOk()->assertSee(route('account.bookings', ['lang' => 'en']));
 
-        $page = $this->actingAs($traveler)->get(route('account.bookings', [
-            'lang' => 'en',
+        $page = $this->followingRedirects()->actingAs($traveler)->get(route('account.bookings', [
             'country_id' => $country->id,
             'agency_id' => $agency->id,
             'package_id' => $package->id,
@@ -599,6 +611,23 @@ class TravelerDashboardTest extends TestCase
             'currency' => 'XAF',
         ]);
         $this->assertSame(1, $agency->owner->notifications()->whereJsonContains('data->type', 'booking')->count());
+        $booking = Booking::query()->where('user_id', $traveler->id)->firstOrFail();
+        Mail::assertSent(
+            BookingRequestReceivedMail::class,
+            function (BookingRequestReceivedMail $mail) use ($traveler, $booking): bool {
+                $expectedUrl = route('bookings.show', [
+                    'booking' => $booking->id,
+                    'lang' => $traveler->preferredLocale(),
+                ]);
+
+                $mail->assertSeeInHtml($expectedUrl);
+                $mail->assertSeeInText($expectedUrl);
+
+                return $mail->hasTo($traveler->email)
+                    && $mail->booking->is($booking)
+                    && $mail->bookingUrl === $expectedUrl;
+            },
+        );
     }
 
     public function test_booking_filters_do_not_offer_removed_countries(): void
@@ -607,12 +636,12 @@ class TravelerDashboardTest extends TestCase
         $country = Country::factory()->create(['name' => 'Japan', 'is_active' => false]);
 
         $this->actingAs($traveler)
-            ->get(route('account.bookings', ['lang' => 'en']))
+            ->get(route('account.bookings'))
             ->assertOk()
             ->assertDontSee('<option value="'.$country->id.'"', false);
 
         $this->actingAs($traveler)
-            ->get(route('account.bookings', ['lang' => 'en', 'country_id' => $country->id]))
+            ->get(route('account.bookings', ['country_id' => $country->id]))
             ->assertSessionHasErrors('country_id');
     }
 
@@ -675,7 +704,6 @@ class TravelerDashboardTest extends TestCase
         ]);
 
         $response = $this->actingAs($traveler)->get(route('account.bookings', [
-            'lang' => 'en',
             'country_id' => $japan->id,
         ]));
 
@@ -705,7 +733,6 @@ class TravelerDashboardTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
 
         $selectedPackageResponse = $this->actingAs($traveler)->get(route('account.bookings', [
-            'lang' => 'en',
             'country_id' => $japan->id,
             'agency_id' => $japanAgency->id,
             'package_id' => $japanPackage->id,
@@ -792,7 +819,7 @@ class TravelerDashboardTest extends TestCase
         ]);
         PackageAvailability::create([
             'package_id' => $bookablePackage->id,
-            'departure_date' => '2026-10-10',
+            'departure_date' => now()->addMonth()->toDateString(),
             'capacity' => 12,
             'status' => 'active',
         ]);
@@ -818,7 +845,7 @@ class TravelerDashboardTest extends TestCase
             'status' => PackageStatus::DRAFT,
         ]);
 
-        $response = $this->actingAs($traveler)->get(route('agency.show', ['slug' => 'atlas-horizon-voyages', 'lang' => 'en']));
+        $response = $this->actingAs($traveler)->get(route('agency.show', ['slug' => 'atlas-horizon-voyages']));
 
         $response->assertOk()
             ->assertSee('Alpine Lakes Journey')
@@ -836,7 +863,7 @@ class TravelerDashboardTest extends TestCase
             ->assertDontSee('mailto:direct-contact@atlas.test')
             ->assertDontSee('tel:+237690000000');
 
-        $bookingPage = $this->actingAs($traveler)->get(route('bookings.create', ['package' => $bookablePackage->id, 'lang' => 'en']));
+        $bookingPage = $this->actingAs($traveler)->get(route('bookings.create', ['package' => $bookablePackage->id]));
 
         $bookingPage->assertOk()
             ->assertSee('Alpine Lakes Journey')
@@ -854,7 +881,7 @@ class TravelerDashboardTest extends TestCase
         ]);
         PackageAvailability::create([
             'package_id' => $package->id,
-            'departure_date' => '2026-11-10',
+            'departure_date' => now()->addMonth()->toDateString(),
             'capacity' => 8,
             'status' => 'active',
         ]);
@@ -870,7 +897,7 @@ class TravelerDashboardTest extends TestCase
         $response->assertRedirect($profileUrl)
             ->assertSessionHasErrors('package_availability_id');
 
-        $profile = $this->get($profileUrl);
+        $profile = $this->followingRedirects()->get($profileUrl);
         $profile->assertOk()
             ->assertSee('data-booking-modal-reopen', false)
             ->assertSee(route('bookings.store', ['package' => $package->id, 'lang' => 'fr']));
@@ -887,7 +914,7 @@ class TravelerDashboardTest extends TestCase
         ]);
         $availability = PackageAvailability::create([
             'package_id' => $package->id,
-            'departure_date' => '2026-11-10',
+            'departure_date' => now()->addMonth()->toDateString(),
             'capacity' => 8,
             'status' => 'active',
         ]);
@@ -913,7 +940,7 @@ class TravelerDashboardTest extends TestCase
             'notes' => 'Window seats if available.',
         ]);
 
-        $profile = $this->get($profileUrl);
+        $profile = $this->followingRedirects()->get($profileUrl);
         $profile->assertOk()
             ->assertSee('data-booking-success-dialog', false)
             ->assertSee('French Coast Retreat')
@@ -1082,13 +1109,13 @@ class TravelerDashboardTest extends TestCase
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
 
-        $response = $this->actingAs($traveler)->get(route('settings', ['lang' => 'fr']));
+        $response = $this->followingRedirects()->actingAs($traveler)->get(route('settings', ['lang' => 'fr']));
 
         $response->assertOk();
         $response->assertSee('Paramètres');
         $response->assertSee('Informations du profil');
-        $response->assertSee('href="'.route('settings', ['lang' => 'en']).'"', false);
-        $response->assertSee('href="'.route('settings', ['lang' => 'fr']).'"', false);
+        $response->assertSee('data-account-locale="en"', false);
+        $response->assertSee('data-account-locale="fr"', false);
     }
 
     public function test_agency_discovery_and_profiles_keep_the_account_shell(): void
@@ -1363,7 +1390,7 @@ class TravelerDashboardTest extends TestCase
             $bookingDetailsUrl,
         ));
 
-        $response = $this->actingAs($traveler)->get(route('account.activity', ['lang' => 'en']));
+        $response = $this->actingAs($traveler)->get(route('account.activity'));
 
         $response->assertOk()
             ->assertSee(

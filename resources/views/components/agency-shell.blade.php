@@ -130,12 +130,11 @@
                 <form data-agency-search action="{{ route('agency.packages.index', ['lang' => app()->getLocale()]) }}" method="GET" class="relative order-last flex w-full min-w-0 lg:order-none lg:max-w-xl lg:flex-1">
                     <label for="agency-global-search" class="sr-only">{{ __('messages.search_packages') }}</label>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="agency-text-subtle pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg>
-                    <input id="agency-global-search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('messages.search_packages') }}" class="agency-input w-full rounded-xl border py-2.5 pl-10 pr-12 text-sm outline-none transition focus:ring-2 focus:ring-[#e76f51]/15">
-                    <button data-agency-search-submit type="submit" class="agency-button-primary absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg" aria-label="{{ __('messages.search_packages') }}">
+                    <input id="agency-global-search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('messages.search_packages') }}" class="agency-input w-full border py-2.5 pl-10 pr-12 text-sm outline-none transition focus:ring-2 focus:ring-[#e76f51]/15">
+                    <button type="submit" data-agency-search-submit class="agency-button-primary absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center" aria-label="{{ __('messages.search_packages') }}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg>
                     </button>
                 </form>
-                @php($notificationCount = auth()->user()?->unreadNotifications()->count() ?? 0)
                 <div class="ml-auto flex shrink-0 items-center gap-2">
                 <button type="button" data-agency-theme-top class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#dbe3e5] text-[#607985] hover:border-[#e76f51] hover:text-[#e76f51]" aria-label="{{ __('messages.toggle_theme') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"></path></svg>
@@ -144,14 +143,54 @@
                     <a data-lang-button href="{{ request()->fullUrlWithQuery(['lang' => 'en']) }}" class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold {{ app()->getLocale() === 'en' ? 'bg-[#173042] text-white' : 'agency-text-subtle' }}"><x-language-flag locale="en" />EN</a>
                     <a data-lang-button href="{{ request()->fullUrlWithQuery(['lang' => 'fr']) }}" class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold {{ app()->getLocale() === 'fr' ? 'bg-[#173042] text-white' : 'agency-text-subtle' }}"><x-language-flag locale="fr" />FR</a>
                 </div>
-                <a href="{{ route('agency.notifications.index', ['lang' => app()->getLocale()]) }}" aria-label="{{ __('messages.notifications') }}" title="{{ __('messages.notifications') }}" class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#dbe3e5] bg-white text-[#607985] transition hover:border-[#e76f51] hover:text-[#e76f51]">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>
-                    @if ($notificationCount > 0)
-                        <span data-agency-notification-count="{{ $notificationCount }}" class="absolute -right-1.5 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#e76f51] px-1 text-[10px] font-bold text-white">
-                            {{ $notificationCount > 99 ? '99+' : $notificationCount }}
-                        </span>
-                    @endif
-                </a>
+                <div class="relative">
+                    <button type="button" aria-label="{{ __('messages.notifications') }}" aria-controls="agency-notifications" aria-expanded="false" data-agency-popover-toggle="agency-notifications" class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#dbe3e5] bg-white text-[#607985] transition hover:border-[#e76f51] hover:text-[#e76f51]">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>
+                        @if ($agencyUnreadNotificationCount > 0)
+                            <span data-agency-notification-count="{{ $agencyUnreadNotificationCount }}" class="absolute -right-1.5 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#e76f51] px-1 text-[10px] font-bold text-white">
+                                {{ $agencyUnreadNotificationCount > 99 ? '99+' : $agencyUnreadNotificationCount }}
+                            </span>
+                        @endif
+                    </button>
+                    <section id="agency-notifications" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-[min(26rem,calc(100vw-1.5rem))] border p-4 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
+                        <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-3">
+                            <div class="grid gap-1">
+                                <h2 class="agency-text-primary text-sm font-bold">{{ __('messages.notifications') }}</h2>
+                                <p class="agency-text-subtle text-xs">{{ $agencyUnreadNotificationCount }} {{ __('messages.unread_notifications') }}</p>
+                            </div>
+                            @if ($agencyUnreadNotificationCount > 0)
+                                <form action="{{ route('agency.notifications.read-all', ['lang' => app()->getLocale()]) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="agency-accent-text text-xs font-semibold">{{ __('messages.admin_nav.mark_all_read') }}</button>
+                                </form>
+                            @endif
+                        </div>
+                        <div class="max-h-[min(60vh,28rem)] overflow-y-auto">
+                            @forelse ($agencyNotifications as $notification)
+                                @php($notificationData = $notification->data ?? [])
+                                <a href="{{ route('agency.notifications.open', ['notification' => $notification->id, 'lang' => app()->getLocale()]) }}" data-agency-notification-type="{{ $notificationData['type'] ?? 'activity' }}" data-agency-notification-icon="{{ $notification->display_icon }}" class="flex items-start gap-3 border-b border-[#e4e9e7] py-3 last:border-b-0">
+                                    <span class="agency-panel-muted mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border">
+                                        <x-admin.icon :name="$notification->display_icon" class="agency-accent-text h-4 w-4" />
+                                    </span>
+                                    <span class="grid min-w-0 flex-1 gap-1">
+                                        <span class="flex items-center justify-between gap-2">
+                                            <span class="agency-text-primary text-sm font-bold">{{ $notificationData['title'] ?? __('messages.notifications') }}</span>
+                                            <span class="h-2 w-2 shrink-0 rounded-full bg-[#e76f51]" aria-hidden="true"></span>
+                                        </span>
+                                        @if (! empty($notificationData['message']))
+                                            <span class="agency-text-subtle break-words text-sm leading-6">{{ $notificationData['message'] }}</span>
+                                        @endif
+                                        <span class="agency-text-subtle text-xs">{{ $notification->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
+                                    </span>
+                                </a>
+                            @empty
+                                <p class="agency-text-subtle py-5 text-center text-sm">{{ __('messages.no_notifications') }}</p>
+                            @endforelse
+                        </div>
+                        <a href="{{ route('agency.notifications.index', ['lang' => app()->getLocale()]) }}" class="agency-accent-text mt-3 block border-t border-[#e4e9e7] pt-3 text-center text-base font-semibold">{{ __('messages.view_all') }}</a>
+                    </section>
+                </div>
                 </div>
             </div>
         </header>
@@ -258,6 +297,28 @@
             link.addEventListener('click', () => setSidebar(false));
         });
         document.querySelector('[data-agency-search]')?.addEventListener('submit', () => setPageLoading(true));
+        const agencyPopoverToggle = document.querySelector('[data-agency-popover-toggle]');
+        const agencyPopover = document.getElementById(agencyPopoverToggle?.dataset.agencyPopoverToggle ?? '');
+        const closeAgencyNotifications = () => {
+            agencyPopover?.classList.add('hidden');
+            agencyPopoverToggle?.setAttribute('aria-expanded', 'false');
+        };
+        agencyPopoverToggle?.addEventListener('click', () => {
+            const isOpen = agencyPopoverToggle.getAttribute('aria-expanded') === 'true';
+            agencyPopover?.classList.toggle('hidden', isOpen);
+            agencyPopoverToggle.setAttribute('aria-expanded', String(!isOpen));
+        });
+        document.addEventListener('click', (event) => {
+            if (event.target instanceof Element && !event.target.closest('[data-agency-popover-toggle], [data-agency-popover]')) {
+                closeAgencyNotifications();
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && agencyPopoverToggle?.getAttribute('aria-expanded') === 'true') {
+                closeAgencyNotifications();
+                agencyPopoverToggle.focus();
+            }
+        });
 
         const replaceAgencyMainContent = (htmlText, nextUrl) => {
             const main = document.getElementById('agency-main-content');

@@ -373,6 +373,7 @@ Route::middleware(['auth', 'agency-owner', PreventAuthenticatedWorkspaceCaching:
     Route::get('/conversations/{conversation}', [AgencyConversationController::class, 'show'])->name('conversations.show');
     Route::post('/conversations/{conversation}/messages', [AgencyConversationController::class, 'send'])->name('conversations.messages.store');
     Route::get('/notifications', [AgencyNotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{notification}/open', [AgencyNotificationController::class, 'open'])->name('notifications.open');
     Route::patch('/notifications/read-all', [AgencyNotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::patch('/notifications/{notification}/read', [AgencyNotificationController::class, 'markRead'])->name('notifications.read');
 });

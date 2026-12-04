@@ -7,6 +7,7 @@ use App\Enums\PackageStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Enums\PaymentTransactionType;
+use App\Mail\BookingRequestReceivedMail;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Package;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Services\BookingService;
 use App\Services\PaymentSettlementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -66,6 +68,7 @@ class AgencyBookingManagementTest extends TestCase
 
     public function test_traveler_can_book_a_published_package_with_valid_capacity(): void
     {
+        Mail::fake();
         $agency = Agency::factory()->create();
         $package = Package::factory()->create([
             'agency_id' => $agency->id,
@@ -95,10 +98,28 @@ class AgencyBookingManagementTest extends TestCase
             'payment_status' => PaymentStatus::UNPAID->value,
         ]);
         $this->assertSame(1, $agency->owner->notifications()->whereJsonContains('data->type', 'booking')->count());
+        $booking = Booking::query()->where('user_id', $traveler->id)->firstOrFail();
+        Mail::assertSent(
+            BookingRequestReceivedMail::class,
+            function (BookingRequestReceivedMail $mail) use ($traveler, $booking): bool {
+                $expectedUrl = route('bookings.show', [
+                    'booking' => $booking->id,
+                    'lang' => $traveler->preferredLocale(),
+                ]);
+
+                $mail->assertSeeInHtml($expectedUrl);
+                $mail->assertSeeInText($expectedUrl);
+
+                return $mail->hasTo($traveler->email)
+                    && $mail->booking->is($booking)
+                    && $mail->bookingUrl === $expectedUrl;
+            },
+        );
     }
 
     public function test_over_capacity_booking_is_rejected_and_price_is_snapshotted(): void
     {
+        Mail::fake();
         $agency = Agency::factory()->create();
         $package = Package::factory()->create(['agency_id' => $agency->id, 'status' => PackageStatus::PUBLISHED, 'price_from' => 2000]);
         $availability = PackageAvailability::create([
@@ -131,6 +152,7 @@ class AgencyBookingManagementTest extends TestCase
             ->assertSessionHasErrors();
 
         $this->assertDatabaseMissing('bookings', ['user_id' => $traveler->id, 'package_id' => $package->id]);
+        Mail::assertNothingSent();
     }
 
     public function test_agency_can_confirm_and_complete_booking_lifecycle(): void
@@ -1043,6 +1065,10 @@ class AgencyBookingManagementTest extends TestCase
             ->assertSee('XAF 1,250.00')
             ->assertSee('XAF 2,500.00')
             ->assertSee(__('messages.departure_capacity_context'))
+            ->assertSee(__('messages.booking_follow_up_title'))
+            ->assertSee('href="#booking-workflow"', false)
+            ->assertSee(__('messages.booking_workflow_step_two_body'))
+            ->assertSee(__('messages.booking_workflow_step_three_body'))
             ->assertSee('TC-DETAIL-RELATED')
             ->assertDontSee('TC-DETAIL-PRIVATE');
     }

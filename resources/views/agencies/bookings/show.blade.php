@@ -76,6 +76,34 @@
                     </section>
                 </div>
 
+                @if (in_array($bookingStatus, ['pending', 'confirmed'], true) && ! $isPendingExpired)
+                    <section class="agency-panel mt-6 border p-5 sm:p-6" aria-labelledby="booking-follow-up-title">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                            <div class="max-w-3xl">
+                                <h2 id="booking-follow-up-title" class="text-lg font-bold">{{ __('messages.booking_follow_up_title') }}</h2>
+                                <p class="agency-text-subtle mt-2 text-sm leading-6">{{ __('messages.booking_follow_up_body') }}</p>
+                            </div>
+                            <a href="#booking-workflow" class="inline-flex shrink-0 items-center justify-center border border-[#dbe3e5] px-4 py-2.5 text-sm font-bold text-[#173042] transition hover:border-[#e76f51] hover:text-[#e76f51]">
+                                {{ __('messages.booking_workflow_link') }}
+                            </a>
+                        </div>
+                        <ol id="booking-workflow" class="mt-5 grid gap-3 border-t border-[#e7eceb] pt-5 md:grid-cols-3">
+                            <li class="agency-panel-muted border p-4">
+                                <span class="agency-accent-text text-xs font-bold uppercase tracking-[.14em]">{{ __('messages.booking_workflow_step_one_label') }}</span>
+                                <p class="agency-text-primary mt-2 text-sm font-semibold">{{ __('messages.booking_workflow_step_one_body') }}</p>
+                            </li>
+                            <li class="agency-panel-muted border p-4">
+                                <span class="agency-accent-text text-xs font-bold uppercase tracking-[.14em]">{{ __('messages.booking_workflow_step_two_label') }}</span>
+                                <p class="agency-text-primary mt-2 text-sm font-semibold">{{ __('messages.booking_workflow_step_two_body') }}</p>
+                            </li>
+                            <li class="agency-panel-muted border p-4">
+                                <span class="agency-accent-text text-xs font-bold uppercase tracking-[.14em]">{{ __('messages.booking_workflow_step_three_label') }}</span>
+                                <p class="agency-text-primary mt-2 text-sm font-semibold">{{ __('messages.booking_workflow_step_three_body') }}</p>
+                            </li>
+                        </ol>
+                    </section>
+                @endif
+
                 <section class="mt-6" aria-labelledby="booking-financial-title">
                     <h3 id="booking-financial-title" class="text-xs font-bold uppercase tracking-[.16em] text-[#607985]">{{ __('messages.financial_snapshot') }}</h3>
                     <dl class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

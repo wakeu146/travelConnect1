@@ -35,6 +35,22 @@ class SetLocale
             $user->forceFill(['preferred_locale' => $locale])->save();
         }
 
+        $routeMiddleware = $request->route()?->gatherMiddleware() ?? [];
+
+        if (
+            $request->isMethod('GET')
+            && $request->query->has('lang')
+            && ! $request->expectsJson()
+            && ! $request->ajax()
+            && ! in_array('signed', $routeMiddleware, true)
+        ) {
+            if ($request->hasSession()) {
+                $request->session()->reflash();
+            }
+
+            return redirect()->to($request->fullUrlWithoutQuery('lang'));
+        }
+
         return $next($request);
     }
 }

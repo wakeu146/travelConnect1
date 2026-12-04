@@ -14,6 +14,8 @@ use App\Models\Inquiry;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\User;
+use App\Notifications\AgencyActivityNotification;
+use App\Services\CountryCatalogueSynchronizer;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -27,11 +29,163 @@ class AgencyDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $countryCatalogue = Mockery::mock(CountryCatalogueSynchronizer::class);
+        $countryCatalogue->shouldReceive('synchronize')->zeroOrMoreTimes()->andReturn(false);
+        $this->app->instance(CountryCatalogueSynchronizer::class, $countryCatalogue);
+    }
+
     public function test_login_page_is_not_cached(): void
     {
         $this->get(route('login'))
             ->assertOk()
             ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
+    }
+
+    public function test_agency_header_notification_popover_shows_recent_activity_and_view_all_link(): void
+    {
+        $agency = Agency::factory()->create();
+        $agency->owner->notify(new AgencyActivityNotification(
+            'New booking received',
+            'A traveler booked Coastal Escape.',
+            'booking',
+        ));
+
+        $this->actingAs($agency->owner)->get(route('agency.dashboard'))
+            ->assertSee('data-agency-popover-toggle="agency-notifications"', false)
+            ->assertSee('id="agency-notifications"', false)
+            ->assertSee('data-agency-notification-count="1"', false)
+            ->assertSee('data-agency-notification-type="booking"', false)
+            ->assertSee('data-agency-notification-icon="receipt"', false)
+            ->assertSee('New booking received')
+            ->assertSee('A traveler booked Coastal Escape.')
+            ->assertSee(route('agency.notifications.index', ['lang' => 'en']))
+            ->assertSee(route('agency.notifications.read-all', ['lang' => 'en']))
+            ->assertSee(__('messages.admin_nav.mark_all_read'))
+            ->assertSee(__('messages.view_all'));
+    }
+
+    public function test_agency_notification_bell_shows_only_the_five_latest_unread_notifications(): void
+    {
+        $agency = Agency::factory()->create();
+        $baseTime = now();
+
+        for ($index = 1; $index <= 6; $index++) {
+            $this->travelTo($baseTime->copy()->addSeconds($index));
+            $agency->owner->notify(new AgencyActivityNotification(
+                'Agency activity '.$index,
+                'Activity details '.$index,
+                'booking',
+            ));
+        }
+
+        $response = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
+
+        $response->assertSee('data-agency-notification-count="6"', false)
+            ->assertDontSee('Agency activity 1');
+
+        for ($index = 2; $index <= 6; $index++) {
+            $response->assertSee('Agency activity '.$index);
+        }
+    }
+
+    public function test_opening_an_agency_notification_marks_it_read_and_opens_its_destination(): void
+    {
+        $agency = Agency::factory()->create();
+        $agency->owner->notify(new AgencyActivityNotification(
+            'New booking received',
+            'A traveler booked Coastal Escape.',
+            'booking',
+            route('agency.dashboard', ['lang' => 'en']),
+        ));
+        $notification = $agency->owner->notifications()->firstOrFail();
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.notifications.open', [
+                'notification' => $notification->id,
+            ]))
+            ->assertRedirect('/agency/dashboard?lang=en');
+
+        $this->assertDatabaseMissing('notifications', [
+            'id' => $notification->id,
+            'read_at' => null,
+        ]);
+
+        $this->followingRedirects()->get(route('agency.dashboard', ['lang' => 'en']))
+            ->assertDontSee('data-agency-notification-count=', false)
+            ->assertDontSee('New booking received');
+    }
+
+    public function test_marking_all_agency_notifications_read_clears_the_header_badge(): void
+    {
+        $agency = Agency::factory()->create();
+        $agency->owner->notify(new AgencyActivityNotification(
+            'New booking received',
+            'A traveler booked Coastal Escape.',
+            'booking',
+        ));
+        $notification = $agency->owner->notifications()->firstOrFail();
+
+        $this->actingAs($agency->owner)
+            ->patch(route('agency.notifications.read-all', ['lang' => 'en']))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('notifications', [
+            'id' => $notification->id,
+            'read_at' => null,
+        ]);
+
+        $this->followingRedirects()->get(route('agency.dashboard', ['lang' => 'en']))
+            ->assertDontSee('data-agency-notification-count=', false)
+            ->assertDontSee('New booking received');
+    }
+
+    public function test_opening_an_agency_notification_without_a_destination_opens_its_inbox_entry(): void
+    {
+        $agency = Agency::factory()->create();
+        $agency->owner->notify(new AgencyActivityNotification(
+            'Review update',
+            'Your review was moderated.',
+            'review_moderation',
+        ));
+        $notification = $agency->owner->notifications()->firstOrFail();
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.notifications.open', [
+                'notification' => $notification->id,
+            ]))
+            ->assertRedirectContains('/agency/notifications?lang=en#agency-notification-'.$notification->id);
+
+        $this->assertDatabaseMissing('notifications', [
+            'id' => $notification->id,
+            'read_at' => null,
+        ]);
+    }
+
+    public function test_an_agency_owner_cannot_open_another_agencys_notification(): void
+    {
+        $owner = Agency::factory()->create()->owner;
+        $otherOwner = Agency::factory()->create()->owner;
+        $otherOwner->notify(new AgencyActivityNotification(
+            'Private notification',
+            'This notification belongs to another agency.',
+            'booking',
+        ));
+        $notification = $otherOwner->notifications()->firstOrFail();
+
+        $this->actingAs($owner)
+            ->get(route('agency.notifications.open', [
+                'notification' => $notification->id,
+            ]))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('notifications', [
+            'id' => $notification->id,
+            'read_at' => null,
+        ]);
     }
 
     public function test_a_traveler_login_redirects_to_the_traveler_dashboard(): void
@@ -203,7 +357,7 @@ class AgencyDashboardTest extends TestCase
             'consumed_at' => now(),
         ]);
 
-        $this->get(route('admin.dashboard', ['lang' => 'en']))
+        $this->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('data-admin-overview', false)
             ->assertSee(__('messages.admin_overview.title'))
@@ -592,7 +746,7 @@ class AgencyDashboardTest extends TestCase
             'message' => 'This one is resolved.',
         ]);
 
-        $response = $this->actingAs($agency->owner)->get(route('agency.inquiries.index', ['lang' => 'en']));
+        $response = $this->actingAs($agency->owner)->get(route('agency.inquiries.index'));
 
         $response->assertOk();
         $response->assertSee('agency-pill-accent', false);
@@ -622,7 +776,7 @@ class AgencyDashboardTest extends TestCase
             ->assertSessionHas('inquiry_delete_status', 'The closed inquiry was deleted.');
         $this->assertDatabaseMissing('inquiries', ['id' => $inquiry->id]);
 
-        $dashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard', ['lang' => 'en']));
+        $dashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
         $dashboard->assertOk();
         $dashboard->assertDontSee('Closed request to remove');
     }
@@ -632,7 +786,7 @@ class AgencyDashboardTest extends TestCase
         $agency = Agency::factory()->create(['company_name' => 'North Star Travel']);
         $profileUrl = route('agency.profile', ['lang' => 'fr']);
 
-        $dashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard', ['lang' => 'fr']));
+        $dashboard = $this->followingRedirects()->actingAs($agency->owner)->get(route('agency.dashboard', ['lang' => 'fr']));
 
         $dashboard->assertOk();
         $dashboard->assertSee('aria-label="'.__('messages.notifications', [], 'fr').'"', false);
@@ -806,6 +960,7 @@ class AgencyDashboardTest extends TestCase
             ->assertSee('data-max-file-size-bytes="4194304"', false);
 
         $this->actingAs($agency->owner)
+            ->followingRedirects()
             ->get(route('agency.profile', ['lang' => 'fr']))
             ->assertOk()
             ->assertSee(__('messages.image_upload_size_limit', ['size' => 2], 'fr'))
@@ -866,7 +1021,7 @@ class AgencyDashboardTest extends TestCase
         $agency->countries()->attach($country);
 
         $this->actingAs($agency->owner)
-            ->get(route('agency.profile', ['lang' => 'en']))
+            ->get(route('agency.profile'))
             ->assertOk()
             ->assertSee('<input type="checkbox" name="countries[]" value="'.$country->id.'" checked>', false);
 
@@ -976,7 +1131,7 @@ class AgencyDashboardTest extends TestCase
         $agency = Agency::factory()->create();
 
         $this->actingAs($agency->owner)
-            ->get(route('agency.profile', ['lang' => 'en']))
+            ->get(route('agency.profile'))
             ->assertOk()
             ->assertSee(__('messages.verification_help_text'))
             ->assertSee(__('messages.verification_bundle'))
@@ -999,11 +1154,11 @@ class AgencyDashboardTest extends TestCase
         $this->assertDatabaseHas('agency_documents', ['agency_id' => $agency->id, 'type' => 'other', 'status' => 'pending']);
         $this->assertDatabaseHas('agency_experiences', ['agency_id' => $agency->id, 'destination' => 'Tokyo']);
 
-        $agencyProfile = $this->actingAs($agency->owner)->get(route('agency.show', ['slug' => Str::slug($agency->company_name), 'lang' => 'en']));
+        $agencyProfile = $this->actingAs($agency->owner)->get(route('agency.show', ['slug' => Str::slug($agency->company_name)]));
         $agencyProfile->assertOk()->assertSee('data-experience-delete-icon', false);
 
         $travelerProfile = $this->actingAs(User::factory()->create(['role' => 'traveler']))
-            ->get(route('agency.show', ['slug' => Str::slug($agency->company_name), 'lang' => 'en']));
+            ->get(route('agency.show', ['slug' => Str::slug($agency->company_name)]));
         $travelerProfile->assertOk()->assertDontSee('data-experience-delete-icon', false);
     }
 
@@ -1034,7 +1189,7 @@ class AgencyDashboardTest extends TestCase
         ]);
 
         $this->actingAs($agency->owner)
-            ->get(route('agency.profile', ['lang' => 'en']))
+            ->get(route('agency.profile'))
             ->assertSee(__('messages.document_submission_locked'))
             ->assertDontSee(__('messages.submit_verification_bundle'));
 
@@ -1122,7 +1277,7 @@ class AgencyDashboardTest extends TestCase
             'verification_status' => 'verified',
         ]);
 
-        $response = $this->actingAs($traveler)->get(route('discover', ['lang' => 'en']));
+        $response = $this->actingAs($traveler)->get(route('discover'));
 
         $response->assertSee($agency->company_name);
         $this->assertDatabaseCount('agency_documents', 0);
@@ -1133,7 +1288,7 @@ class AgencyDashboardTest extends TestCase
         $this->freezeTime();
         $agency = Agency::factory()->create();
 
-        $this->actingAs($agency->owner)->get(route('agency.dashboard', ['lang' => 'en']))->assertOk();
+        $this->actingAs($agency->owner)->get(route('agency.dashboard'))->assertOk();
 
         $owner = $agency->owner->fresh();
         $this->assertTrue($owner->is_online);
@@ -1153,7 +1308,7 @@ class AgencyDashboardTest extends TestCase
         $this->freezeTime();
         $traveler = User::factory()->create(['role' => 'traveler']);
 
-        $this->actingAs($traveler)->get(route('dashboard', ['lang' => 'en']))->assertOk();
+        $this->actingAs($traveler)->get(route('dashboard'))->assertOk();
         $this->assertTrue($traveler->fresh()->isOnline());
 
         $this->post(route('logout', ['lang' => 'en']))->assertRedirect(route('home'));
@@ -1234,7 +1389,7 @@ class AgencyDashboardTest extends TestCase
         ]);
 
         $this->actingAs($agency->owner)
-            ->get(route('agency.profile', ['lang' => 'en']))
+            ->get(route('agency.profile'))
             ->assertOk()
             ->assertSee('data-document-delete-icon', false);
 
