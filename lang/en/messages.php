@@ -1015,6 +1015,7 @@ return [
     'package_image_duplicate_failed' => 'A package image could not be copied. No duplicate was created.',
     'duplicate_package_confirm' => 'Create a draft copy of this package, including its images and itinerary?',
     'document_review_status' => 'Document review status',
+    'previous_verification_submissions' => 'Previous submissions',
     'document_status_pending' => 'Under review',
     'document_status_approved' => 'Approved',
     'document_status_rejected' => 'Needs replacement',
