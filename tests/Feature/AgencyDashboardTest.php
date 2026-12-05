@@ -1135,6 +1135,8 @@ class AgencyDashboardTest extends TestCase
             ->assertOk()
             ->assertSee(__('messages.verification_help_text'))
             ->assertSee(__('messages.verification_bundle'))
+            ->assertSee('for="agency-verification-document"', false)
+            ->assertSee('id="agency-verification-document"', false)
             ->assertSee('accept="application/pdf"', false)
             ->assertDontSee('name="type"', false);
 
