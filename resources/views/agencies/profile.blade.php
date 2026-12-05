@@ -207,27 +207,35 @@
                             </div>
                         @endif
 
-                        <div class="mt-6 border-t agency-divider pt-4">
-                            <h3 class="text-sm font-bold">{{ __('messages.document_review_status') }}</h3>
-                            <div class="mt-3 space-y-2">
-                                @forelse ($agency->documents->sortByDesc('uploaded_at') as $document)
-                                    @php $documentStatus = $document->status->value ?? $document->status; @endphp
-                                    <div class="agency-panel-muted flex items-center justify-between gap-3 rounded-xl border p-3">
-                                        <span class="min-w-0"><span class="agency-text-primary block truncate text-sm font-semibold">{{ $document->type->value === 'other' ? __('messages.verification_bundle') : __('messages.'.$document->type->value) }}</span><span class="agency-text-subtle mt-1 block text-xs">{{ $document->uploaded_at?->translatedFormat('d M Y') }}</span></span>
-                                        <div class="flex shrink-0 items-center gap-2">
-                                            <x-agency.status-badge :label="__('messages.document_status_'.$documentStatus)" :tone="$documentStatus === 'approved' ? 'success' : ($documentStatus === 'rejected' ? 'danger' : 'warning')" />
-                                            @if ($document->canBeModified() && $document->id !== $latestVerificationDocument?->id)
-                                                <button type="submit" form="agency-document-delete-{{ $document->id }}" data-document-delete-icon class="delete-icon-button delete-icon-button-small" aria-label="{{ __('messages.delete_verification_document') }}" title="{{ __('messages.delete_verification_document') }}">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
-                                                </button>
-                                            @endif
+                        @php
+                            $showLatestDocumentStatus = $latestVerificationDocument !== null
+                                && $agency->verification_status->value === 'pending';
+                            $documentHistory = $agency->documents->sortByDesc('uploaded_at')
+                                ->reject(fn ($document) => $showLatestDocumentStatus && $document->id === $latestVerificationDocument?->id);
+                        @endphp
+                        @if ($documentHistory->isNotEmpty() || ! $showLatestDocumentStatus)
+                            <div class="mt-6 border-t agency-divider pt-4">
+                                <h3 class="text-sm font-bold">{{ $showLatestDocumentStatus ? __('messages.previous_verification_submissions') : __('messages.document_review_status') }}</h3>
+                                <div class="mt-3 space-y-2">
+                                    @forelse ($documentHistory as $document)
+                                        @php $documentStatus = $document->status->value ?? $document->status; @endphp
+                                        <div class="agency-panel-muted flex items-center justify-between gap-3 rounded-xl border p-3">
+                                            <span class="min-w-0"><span class="agency-text-primary block truncate text-sm font-semibold">{{ $document->type->value === 'other' ? __('messages.verification_bundle') : __('messages.'.$document->type->value) }}</span><span class="agency-text-subtle mt-1 block text-xs">{{ $document->uploaded_at?->translatedFormat('d M Y') }}</span></span>
+                                            <div class="flex shrink-0 items-center gap-2">
+                                                <x-agency.status-badge :label="__('messages.document_status_'.$documentStatus)" :tone="$documentStatus === 'approved' ? 'success' : ($documentStatus === 'rejected' ? 'danger' : 'warning')" />
+                                                @if ($document->canBeModified() && $document->id !== $latestVerificationDocument?->id)
+                                                    <button type="submit" form="agency-document-delete-{{ $document->id }}" data-document-delete-icon class="delete-icon-button delete-icon-button-small" aria-label="{{ __('messages.delete_verification_document') }}" title="{{ __('messages.delete_verification_document') }}">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
+                                                    </button>
+                                                @endif
+                                            </div>
                                         </div>
-                                    </div>
-                                @empty
-                                    <p class="agency-text-subtle text-sm">{{ __('messages.no_documents') }}</p>
-                                @endforelse
+                                    @empty
+                                        <p class="agency-text-subtle text-sm">{{ __('messages.no_documents') }}</p>
+                                    @endforelse
+                                </div>
                             </div>
-                        </div>
+                        @endif
                     </div>
                 </div>
 
@@ -237,7 +245,7 @@
                     </button>
                 </div>
             </form>
-            <section class="agency-panel mt-8 max-w-2xl rounded-2xl border p-6 shadow-sm">
+            <section class="agency-panel mt-8 w-full max-w-2xl rounded-2xl border p-6 shadow-sm">
                 <h2 class="text-lg font-bold">{{ __('messages.update_password') }}</h2>
                 @if (session('password_status'))
                     <p class="mt-3 text-sm font-semibold text-[#2f9e7a]">{{ session('password_status') }}</p>

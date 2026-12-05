@@ -127,7 +127,7 @@
                         </div>
                     </div>
                 </div>
-                <form data-agency-search action="{{ route('agency.packages.index', ['lang' => app()->getLocale()]) }}" method="GET" class="relative order-last flex w-full min-w-0 lg:order-none lg:max-w-xl lg:flex-1">
+                <form data-agency-search action="{{ route('agency.packages.index', ['lang' => app()->getLocale()]) }}" method="GET" class="relative order-last flex w-full min-w-0 basis-full lg:order-none lg:basis-auto lg:max-w-xl lg:flex-1">
                     <label for="agency-global-search" class="sr-only">{{ __('messages.search_packages') }}</label>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="agency-text-subtle pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg>
                     <input id="agency-global-search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('messages.search_packages') }}" class="agency-input w-full border py-2.5 pl-10 pr-12 text-sm outline-none transition focus:ring-2 focus:ring-[#e76f51]/15">

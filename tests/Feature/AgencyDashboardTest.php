@@ -1190,10 +1190,11 @@ class AgencyDashboardTest extends TestCase
             'uploaded_at' => now()->subMinutes(3),
         ]);
 
-        $this->actingAs($agency->owner)
+        $profile = $this->actingAs($agency->owner)
             ->get(route('agency.profile'))
             ->assertSee(__('messages.document_submission_locked'))
             ->assertDontSee(__('messages.submit_verification_bundle'));
+        $this->assertSame(1, substr_count($profile->getContent(), __('messages.document_review_status')));
 
         $this->actingAs($agency->owner)
             ->from(route('agency.profile', ['lang' => 'en']))

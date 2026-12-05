@@ -1016,6 +1016,7 @@ return [
     'package_image_duplicate_failed' => 'Une image du forfait n’a pas pu être copiée. Aucun doublon n’a été créé.',
     'duplicate_package_confirm' => 'Créer une copie brouillon de ce forfait avec ses images et son itinéraire ?',
     'document_review_status' => 'Statut de vérification des documents',
+    'previous_verification_submissions' => 'Soumissions précédentes',
     'document_status_pending' => 'En cours de vérification',
     'document_status_approved' => 'Approuvé',
     'document_status_rejected' => 'À remplacer',
