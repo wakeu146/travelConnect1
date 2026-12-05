@@ -178,8 +178,8 @@
                                             <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.verification_bundle') }}</label>
                                         </div>
                                         <div>
-                                            <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.choose_document') }}</label>
-                                            <input form="agency-document-update" type="file" name="document" accept="application/pdf" class="mt-2 block w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#173042]" required>
+                                            <label for="agency-verification-document-replacement" class="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[#173042]">{{ __('messages.choose_document') }}</label>
+                                            <input id="agency-verification-document-replacement" form="agency-document-update" type="file" name="document" accept="application/pdf" class="mt-2 block min-h-11 w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-3 file:text-sm file:font-semibold file:text-[#173042]" required>
                                         </div>
                                         <div class="flex flex-wrap gap-3">
                                             <button type="submit" form="agency-document-update" class="inline-flex items-center justify-center rounded-xl bg-[#173042] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0f2431]">{{ __('messages.replace_verification_bundle') }}</button>
@@ -198,8 +198,8 @@
                                     <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.verification_bundle') }}</label>
                                 </div>
                                 <div>
-                                    <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.choose_document') }}</label>
-                                    <input form="agency-document-upload" type="file" name="document" accept="application/pdf" class="mt-2 block w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#173042]" required>
+                                    <label for="agency-verification-document" class="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[#173042]">{{ __('messages.choose_document') }}</label>
+                                    <input id="agency-verification-document" form="agency-document-upload" type="file" name="document" accept="application/pdf" class="mt-2 block min-h-11 w-full text-sm text-[#607985] file:mr-4 file:rounded-xl file:border-0 file:bg-[#f1f6f4] file:px-4 file:py-3 file:text-sm file:font-semibold file:text-[#173042]" required>
                                 </div>
                                 <button type="submit" form="agency-document-upload" class="inline-flex items-center justify-center rounded-xl bg-[#173042] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0f2431]">
                                     {{ __('messages.submit_verification_bundle') }}
