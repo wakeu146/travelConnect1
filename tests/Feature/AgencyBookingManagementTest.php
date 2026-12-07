@@ -7,6 +7,7 @@ use App\Enums\PackageStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Enums\PaymentTransactionType;
+use App\Mail\AgencyBookingRequestReceivedMail;
 use App\Mail\BookingRequestReceivedMail;
 use App\Models\Agency;
 use App\Models\Booking;
@@ -111,6 +112,22 @@ class AgencyBookingManagementTest extends TestCase
                 $mail->assertSeeInText($expectedUrl);
 
                 return $mail->hasTo($traveler->email)
+                    && $mail->booking->is($booking)
+                    && $mail->bookingUrl === $expectedUrl;
+            },
+        );
+        Mail::assertSent(
+            AgencyBookingRequestReceivedMail::class,
+            function (AgencyBookingRequestReceivedMail $mail) use ($agency, $booking): bool {
+                $expectedUrl = route('agency.bookings.show', [
+                    'booking' => $booking->id,
+                    'lang' => $agency->owner->preferredLocale() ?? app()->getLocale(),
+                ]);
+
+                $mail->assertSeeInHtml($expectedUrl);
+                $mail->assertSeeInText($expectedUrl);
+
+                return $mail->hasTo($agency->owner->email)
                     && $mail->booking->is($booking)
                     && $mail->bookingUrl === $expectedUrl;
             },
@@ -815,7 +832,11 @@ class AgencyBookingManagementTest extends TestCase
             'capacity' => 6,
             'status' => 'active',
         ]);
-        $traveler = User::factory()->create(['role' => 'traveler', 'name' => 'Sam Traveler']);
+        $traveler = User::factory()->create([
+            'role' => 'traveler',
+            'name' => 'Sam Traveler',
+            'phone' => '+237 600 000 001',
+        ]);
         $booking = Booking::create([
             'agency_id' => $agency->id,
             'package_id' => $package->id,
@@ -831,11 +852,38 @@ class AgencyBookingManagementTest extends TestCase
             'expires_at' => now()->addHour(),
         ]);
 
+        $expectedWhatsAppUrl = 'https://wa.me/237600000001?text='.rawurlencode(__('messages.booking_whatsapp_message', [
+            'name' => 'Sam Traveler',
+            'reference' => 'TC-2026-001234',
+        ]));
+
         $this->actingAs($agency->owner)
             ->get(route('agency.bookings.show', ['booking' => $booking->id]))
             ->assertOk()
             ->assertSee('TC-2026-001234')
-            ->assertSee('Sam Traveler');
+            ->assertSee('Sam Traveler')
+            ->assertSee(__('messages.message_traveler_on_whatsapp'))
+            ->assertSee('href="'.$expectedWhatsAppUrl.'"', false);
+    }
+
+    public function test_agency_booking_detail_hides_whatsapp_link_when_traveler_has_no_phone(): void
+    {
+        $agency = Agency::factory()->create();
+        $package = Package::factory()->for($agency)->create();
+        $availability = PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => now()->addMonth()->toDateString(),
+            'capacity' => 6,
+            'status' => 'active',
+        ]);
+        $traveler = User::factory()->create(['role' => 'traveler', 'phone' => null]);
+        $booking = $this->createBooking($agency, $package, $availability, $traveler, 'TC-NO-PHONE-0001');
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.bookings.show', ['booking' => $booking->id]))
+            ->assertOk()
+            ->assertDontSee('https://wa.me/', false)
+            ->assertDontSee(__('messages.message_traveler_on_whatsapp'));
     }
 
     public function test_agency_booking_kpis_and_combined_filters_use_real_owner_scoped_data(): void

@@ -25,11 +25,39 @@ class PackageImage extends Model
 
     public function publicUrl(): ?string
     {
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
-        $disk = Storage::disk('public');
+        $diskName = config('filesystems.default') === 's3' ? 's3' : 'public';
+        $disk = Storage::disk($diskName);
 
-        return $disk->exists($this->path)
-            ? $disk->url($this->path)
-            : null;
+        if (! $disk->exists($this->path)) {
+            if ($diskName !== 's3') {
+                return null;
+            }
+
+            $disk = Storage::disk('public');
+
+            if (! $disk->exists($this->path)) {
+                return null;
+            }
+        }
+
+        $url = $disk->url($this->path);
+        $version = $this->updated_at?->format('U.u') ?? crc32($this->path);
+
+        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query(['v' => $version]);
+    }
+
+    public function storageDiskName(): string
+    {
+        $diskName = config('filesystems.default') === 's3' ? 's3' : 'public';
+
+        if (Storage::disk($diskName)->exists($this->path)) {
+            return $diskName;
+        }
+
+        if ($diskName === 's3' && Storage::disk('public')->exists($this->path)) {
+            return 'public';
+        }
+
+        return $diskName;
     }
 }

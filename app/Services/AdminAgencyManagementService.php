@@ -552,14 +552,20 @@ class AdminAgencyManagementService
      */
     private function deleteAgencyMedia(array $storagePaths): void
     {
-        $disk = Storage::disk('public');
-        $existingPaths = array_values(array_filter(
-            $storagePaths,
-            fn (string $path): bool => $disk->exists($path),
-        ));
+        $diskNames = config('filesystems.default') === 's3'
+            ? ['s3', 'public']
+            : ['public'];
 
-        if ($existingPaths !== [] && ! $disk->delete($existingPaths)) {
-            throw new \RuntimeException('Agency records were deleted, but some agency media could not be removed.');
+        foreach ($diskNames as $diskName) {
+            $disk = Storage::disk($diskName);
+            $existingPaths = array_values(array_filter(
+                $storagePaths,
+                fn (string $path): bool => $disk->exists($path),
+            ));
+
+            if ($existingPaths !== [] && ! $disk->delete($existingPaths)) {
+                throw new \RuntimeException('Agency records were deleted, but some agency media could not be removed.');
+            }
         }
     }
 

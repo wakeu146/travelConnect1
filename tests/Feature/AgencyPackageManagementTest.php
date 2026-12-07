@@ -337,6 +337,63 @@ class AgencyPackageManagementTest extends TestCase
         $this->assertDatabaseMissing('package_images', ['id' => $image->id]);
     }
 
+    public function test_package_image_uses_configured_s3_disk_for_upload_display_and_deletion(): void
+    {
+        config(['filesystems.default' => 's3']);
+        Storage::fake('public');
+        Storage::fake('s3', ['url' => 'https://cdn.travelconnect.test']);
+        $agency = Agency::factory()->create();
+        $package = Package::factory()->for($agency)->create();
+
+        $this->actingAs($agency->owner)
+            ->post(route('agency.packages.images.store', ['package' => $package->id]), [
+                'image' => UploadedFile::fake()->image('package-cover.jpg'),
+                'is_primary' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $image = $package->fresh()->images()->firstOrFail();
+        Storage::disk('s3')->assertExists($image->path);
+        Storage::disk('public')->assertMissing($image->path);
+        $imageUrl = $image->publicUrl();
+
+        $this->assertStringStartsWith('https://cdn.travelconnect.test/package-images/', $imageUrl);
+        $this->actingAs($agency->owner)
+            ->get(route('agency.packages.edit', ['package' => $package->id]))
+            ->assertSee('src="'.$imageUrl.'"', false);
+
+        $this->actingAs($agency->owner)
+            ->delete(route('agency.packages.images.destroy', ['package' => $package->id, 'image' => $image->id]))
+            ->assertRedirect();
+
+        Storage::disk('s3')->assertMissing($image->path);
+        $this->assertDatabaseMissing('package_images', ['id' => $image->id]);
+    }
+
+    public function test_package_duplication_copies_images_on_the_disk_that_stores_them(): void
+    {
+        config(['filesystems.default' => 's3']);
+        Storage::fake('public');
+        Storage::fake('s3', ['url' => 'https://cdn.travelconnect.test']);
+        $agency = Agency::factory()->create(['verification_status' => 'verified']);
+        $package = Package::factory()->for($agency)->create();
+        $imagePath = UploadedFile::fake()->image('coast.jpg')->store('package-images', 's3');
+        $package->images()->create(['path' => $imagePath, 'caption' => 'Coast', 'is_primary' => true, 'sort_order' => 1]);
+
+        $this->actingAs($agency->owner)
+            ->post(route('agency.packages.duplicate', ['package' => $package->id]))
+            ->assertRedirect();
+
+        $duplicate = $agency->packages()->whereKeyNot($package->id)->firstOrFail();
+        $duplicateImage = $duplicate->images()->firstOrFail();
+
+        Storage::disk('s3')->assertExists($imagePath);
+        Storage::disk('s3')->assertExists($duplicateImage->path);
+        $this->assertNotSame($imagePath, $duplicateImage->path);
+        $this->assertStringStartsWith('https://cdn.travelconnect.test/package-images/', $duplicateImage->publicUrl());
+    }
+
     public function test_package_image_upload_rejects_files_over_four_megabytes_with_a_clear_message(): void
     {
         Storage::fake('public');

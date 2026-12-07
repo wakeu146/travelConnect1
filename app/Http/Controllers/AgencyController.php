@@ -783,6 +783,7 @@ class AgencyController extends Controller
         }
 
         $package->load(['images']);
+        /** @var array<string, list<string>> $copiedImagePaths */
         $copiedImagePaths = [];
 
         try {
@@ -814,12 +815,13 @@ class AgencyController extends Controller
                 foreach ($package->images as $image) {
                     $extension = pathinfo($image->path, PATHINFO_EXTENSION);
                     $copyPath = 'package-images/'.$agency->id.'/'.Str::uuid().($extension !== '' ? '.'.$extension : '');
+                    $diskName = $image->storageDiskName();
 
-                    if (! Storage::disk('public')->copy($image->path, $copyPath)) {
+                    if (! Storage::disk($diskName)->copy($image->path, $copyPath)) {
                         throw new \RuntimeException(__('messages.package_image_duplicate_failed'));
                     }
 
-                    $copiedImagePaths[] = $copyPath;
+                    $copiedImagePaths[$diskName][] = $copyPath;
                     $duplicate->images()->create([
                         'path' => $copyPath,
                         'caption' => $image->caption,
@@ -831,11 +833,11 @@ class AgencyController extends Controller
                 return $duplicate;
             });
         } catch (\RuntimeException $exception) {
-            Storage::disk('public')->delete($copiedImagePaths);
+            $this->deleteCopiedPackageImages($copiedImagePaths);
 
             return back()->withErrors(['duplicate' => $exception->getMessage()]);
         } catch (\Throwable $exception) {
-            Storage::disk('public')->delete($copiedImagePaths);
+            $this->deleteCopiedPackageImages($copiedImagePaths);
             throw $exception;
         }
 
@@ -887,7 +889,13 @@ class AgencyController extends Controller
             'image.max' => __('messages.image_upload_too_large', ['size' => 4]),
         ]);
 
-        $path = $request->file('image')->store('package-images', 'public');
+        $diskName = config('filesystems.default') === 's3' ? 's3' : 'public';
+        $path = $request->file('image')->store('package-images', $diskName);
+
+        if (! $path) {
+            return back()->withErrors(['image' => __('messages.upload_failed')])->withInput();
+        }
+
         $isPrimary = $request->boolean('is_primary');
 
         if ($isPrimary) {
@@ -919,7 +927,7 @@ class AgencyController extends Controller
             }
         }
 
-        Storage::disk('public')->delete($image->path);
+        Storage::disk($image->storageDiskName())->delete($image->path);
         $image->delete();
 
         return back()->with('status', __('messages.package_image_deleted'));
@@ -935,5 +943,15 @@ class AgencyController extends Controller
         $image->update(['is_primary' => true]);
 
         return back()->with('status', __('messages.primary_image_updated'));
+    }
+
+    /**
+     * @param  array<string, list<string>>  $copiedImagePaths
+     */
+    private function deleteCopiedPackageImages(array $copiedImagePaths): void
+    {
+        foreach ($copiedImagePaths as $diskName => $paths) {
+            Storage::disk($diskName)->delete($paths);
+        }
     }
 }

@@ -181,6 +181,16 @@ class AgencyBookingController extends Controller
         $travelerPhotoUrl = $travelerPhotoPath && Storage::disk('public')->exists($travelerPhotoPath)
             ? asset('storage/'.$travelerPhotoPath)
             : null;
+        $travelerWhatsAppUrl = null;
+        $travelerWhatsAppNumber = preg_replace('/\D+/', '', $booking->traveler?->phone ?? '');
+
+        if ($travelerWhatsAppNumber !== '' && filled($booking->traveler?->email)) {
+            $travelerWhatsAppUrl = 'https://wa.me/'.$travelerWhatsAppNumber.'?text='.rawurlencode(__('messages.booking_whatsapp_message', [
+                'name' => $booking->traveler->name,
+                'reference' => $booking->booking_reference,
+            ]));
+        }
+
         $capacitySnapshot = $booking->availability
             ? $bookingService->capacitySnapshots([$booking->availability])->get($booking->availability->id)
             : null;
@@ -201,6 +211,7 @@ class AgencyBookingController extends Controller
             'agency' => $agency,
             'booking' => $booking,
             'travelerPhotoUrl' => $travelerPhotoUrl,
+            'travelerWhatsAppUrl' => $travelerWhatsAppUrl,
             'capacitySnapshot' => $capacitySnapshot,
             'otherTravelerBookings' => $otherTravelerBookings,
         ]);
