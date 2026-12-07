@@ -14,6 +14,16 @@ class TravelerRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_registration_form_explains_location_sharing_and_allows_a_city_entry(): void
+    {
+        $this->get(route('register.traveler'))
+            ->assertOk()
+            ->assertSee('name="location"', false)
+            ->assertSee('name="latitude"', false)
+            ->assertSee(__('messages.location_sharing_explanation'))
+            ->assertSee(__('messages.use_current_location'));
+    }
+
     public function test_traveler_registration_requires_email_verification(): void
     {
         Mail::fake();
@@ -32,6 +42,49 @@ class TravelerRegistrationTest extends TestCase
         $this->assertGuest();
         $this->assertTrue($user->requiresEmailVerification());
         Mail::assertSent(VerifyAccountMail::class, fn (VerifyAccountMail $mail): bool => $mail->hasTo('nadia@example.com'));
+    }
+
+    public function test_traveler_registration_stores_the_entered_location_and_opted_in_coordinates(): void
+    {
+        Mail::fake();
+
+        $this->post(route('register.traveler.store'), [
+            'name' => 'Nadia Stone',
+            'email' => 'nadia@example.com',
+            'password' => 'secret-password',
+            'password_confirmation' => 'secret-password',
+            'location' => 'Douala, Cameroon',
+            'latitude' => '4.0511',
+            'longitude' => '9.7679',
+            'terms' => '1',
+        ])->assertRedirect(route('verification.notice'));
+
+        $user = User::query()->where('email', 'nadia@example.com')->firstOrFail();
+        $this->assertSame('Douala, Cameroon', $user->location);
+        $this->assertSame(4.0511, $user->latitude);
+        $this->assertSame(9.7679, $user->longitude);
+        $this->assertArrayNotHasKey('latitude', $user->toArray());
+        $this->assertArrayNotHasKey('location', $user->toArray());
+    }
+
+    public function test_traveler_registration_rejects_coordinates_outside_geographic_bounds(): void
+    {
+        Mail::fake();
+
+        $this->from(route('register.traveler'))
+            ->post(route('register.traveler.store'), [
+                'name' => 'Nadia Stone',
+                'email' => 'nadia@example.com',
+                'password' => 'secret-password',
+                'password_confirmation' => 'secret-password',
+                'latitude' => '91',
+                'longitude' => '9.7679',
+                'terms' => '1',
+            ])
+            ->assertRedirect(route('register.traveler'))
+            ->assertSessionHasErrors('latitude');
+
+        $this->assertDatabaseMissing('users', ['email' => 'nadia@example.com']);
     }
 
     public function test_verification_link_marks_email_verified_without_authenticating(): void

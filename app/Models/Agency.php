@@ -19,7 +19,9 @@ class Agency extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['user_id', 'company_name', 'description', 'license_number', 'verification_status', 'trust_score', 'address', 'phone', 'email', 'website', 'logo_path', 'cover_image_path'];
+    protected $hidden = ['latitude', 'longitude'];
+
+    protected $fillable = ['user_id', 'company_name', 'description', 'license_number', 'verification_status', 'trust_score', 'address', 'latitude', 'longitude', 'phone', 'email', 'website', 'logo_path', 'cover_image_path'];
 
     protected function casts(): array
     {
@@ -28,7 +30,37 @@ class Agency extends Model
             'trust_score' => 'integer',
             'suspended_at' => 'datetime',
             'verified_at' => 'datetime',
+            'latitude' => 'float',
+            'longitude' => 'float',
         ];
+    }
+
+    public function scopeOrderByProximity(
+        Builder $query,
+        ?float $latitude,
+        ?float $longitude,
+        ?string $location,
+    ): Builder {
+        if ($latitude !== null && $longitude !== null) {
+            // A local coordinate approximation avoids database-specific GIS and trigonometry functions.
+            $longitudeScale = cos(deg2rad($latitude));
+
+            $query
+                ->orderByRaw('CASE WHEN agencies.latitude IS NULL OR agencies.longitude IS NULL THEN 1 ELSE 0 END')
+                ->orderByRaw(
+                    '((agencies.latitude - ?) * (agencies.latitude - ?)) + ((agencies.longitude - ?) * ? * (agencies.longitude - ?) * ?)',
+                    [$latitude, $latitude, $longitude, $longitudeScale, $longitude, $longitudeScale],
+                );
+        }
+
+        if (is_string($location) && trim($location) !== '') {
+            return $query->orderByRaw(
+                'CASE WHEN LOWER(agencies.address) LIKE ? THEN 0 ELSE 1 END',
+                ['%'.mb_strtolower(trim($location)).'%'],
+            );
+        }
+
+        return $query;
     }
 
     public function owner(): BelongsTo

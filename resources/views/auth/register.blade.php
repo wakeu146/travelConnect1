@@ -52,6 +52,8 @@
                             </span>
                         </label>
 
+                        <x-location-picker name="address" :label="__('messages.agency_location')" :value="old('address')" :explanation="__('messages.agency_location_sharing_explanation')" />
+
                         @if ($isGoogleAgencySignup)
                             <label class="grid gap-2 text-sm font-semibold" for="google_name">
                                 {{ __('messages.contact_person') }}

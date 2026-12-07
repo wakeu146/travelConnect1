@@ -17,13 +17,13 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Hidden(['password', 'remember_token', 'profile_category', 'preferred_locale'])]
+#[Hidden(['password', 'remember_token', 'profile_category', 'preferred_locale', 'location', 'latitude', 'longitude', 'location_prompt_pending'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
 
-    protected $fillable = ['name', 'email', 'password', 'phone', 'profile_category', 'profile_photo_path', 'google_id'];
+    protected $fillable = ['name', 'email', 'password', 'phone', 'profile_category', 'profile_photo_path', 'google_id', 'location'];
 
     /**
      * Get the attributes that should be cast.
@@ -41,6 +41,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'admin_session_version' => 'integer',
             'is_online' => 'boolean',
             'last_active_at' => 'datetime',
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'location_prompt_pending' => 'boolean',
         ];
     }
 

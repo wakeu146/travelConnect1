@@ -245,6 +245,8 @@ class AgencyController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
             'license_number' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'agency_phone' => ['nullable', 'string', 'max:30', 'regex:/^\+237\s?(?:\d[\s-]?){8}\d$/'],
             'agency_email' => ['nullable', 'email', 'max:191'],
             'website' => ['nullable', 'url', 'max:255'],
@@ -296,6 +298,11 @@ class AgencyController extends Controller
             'email' => $data['agency_email'] ?? $agency->email,
             'website' => $data['website'] ?? $agency->website,
         ];
+
+        if (array_key_exists('latitude', $data) || array_key_exists('longitude', $data)) {
+            $agencyUpdates['latitude'] = $data['latitude'] ?? null;
+            $agencyUpdates['longitude'] = $data['longitude'] ?? null;
+        }
 
         foreach ([
             'logo' => ['directory' => 'agency-logos', 'column' => 'logo_path', 'remove' => 'remove_logo'],

@@ -165,7 +165,7 @@
                     data-lang="en"
                     data-translate-lang="en"
                     class="flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition
-                    {{ request('lang', 'en') === 'en'
+                    {{ app()->getLocale() === 'en'
                         ? 'bg-[#173042] text-white shadow-sm'
                         : 'text-[#607985] hover:bg-[#f1f6f4]' }}">
 
@@ -181,7 +181,7 @@
                     data-lang="fr"
                     data-translate-lang="fr"
                     class="flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition
-                    {{ request('lang') === 'fr'
+                    {{ app()->getLocale() === 'fr'
                         ? 'bg-[#173042] text-white shadow-sm'
                         : 'text-[#607985] hover:bg-[#f1f6f4]' }}">
 
@@ -514,7 +514,7 @@
                             data-lang-button
                             data-lang="en"
                             class="flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 transition
-                            {{ request('lang', 'en') === 'en'
+                            {{ app()->getLocale() === 'en'
                                 ? 'border-[#173042] bg-[#173042] text-white shadow-sm'
                                 : 'border-[#dbe3e5] bg-white text-[#607985] hover:border-[#173042] hover:text-[#173042]' }}">
 
@@ -532,7 +532,7 @@
                             data-lang-button
                             data-lang="fr"
                             class="flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 transition
-                            {{ request('lang') === 'fr'
+                            {{ app()->getLocale() === 'fr'
                                 ? 'border-[#173042] bg-[#173042] text-white shadow-sm'
                                 : 'border-[#dbe3e5] bg-white text-[#607985] hover:border-[#173042] hover:text-[#173042]' }}">
 
