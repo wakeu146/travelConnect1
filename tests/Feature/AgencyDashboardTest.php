@@ -42,7 +42,10 @@ class AgencyDashboardTest extends TestCase
     {
         $this->get(route('login'))
             ->assertOk()
-            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private')
+            ->assertSee('data-loading-submit', false)
+            ->assertSee('data-submit-spinner', false)
+            ->assertSee('data-loading-link', false);
     }
 
     public function test_agency_header_notification_popover_shows_recent_activity_and_view_all_link(): void
@@ -934,8 +937,8 @@ class AgencyDashboardTest extends TestCase
         $this->assertTrue(Storage::disk('public')->exists($agency->cover_image_path));
         $logoUrl = $agency->logoUrl();
         $coverUrl = $agency->coverImageUrl();
-        $this->assertStringStartsWith('/storage/'.$agency->logo_path.'?v=', $logoUrl);
-        $this->assertStringStartsWith('/storage/'.$agency->cover_image_path.'?v=', $coverUrl);
+        $this->assertStringStartsWith(Storage::disk('public')->url($agency->logo_path).'?v=', $logoUrl);
+        $this->assertStringStartsWith(Storage::disk('public')->url($agency->cover_image_path).'?v=', $coverUrl);
 
         $profile = $this->actingAs($agency->owner)->get(route('agency.profile'));
         $profile->assertOk()->assertSee('src="'.$logoUrl.'"', false)->assertSee('src="'.$coverUrl.'"', false);
@@ -945,6 +948,52 @@ class AgencyDashboardTest extends TestCase
         $public->assertSee('src="'.$coverUrl.'"', false);
         $public->assertSee('Japan');
         $public->assertSee('Rail journeys');
+    }
+
+    public function test_agency_profile_images_use_the_configured_s3_disk_like_traveler_photos(): void
+    {
+        config(['filesystems.default' => 's3']);
+        Storage::fake('public');
+        Storage::fake('s3', ['url' => 'https://cdn.travelconnect.test']);
+        $agency = Agency::factory()->create();
+        $legacyLogoPath = 'agency-logos/'.$agency->id.'/legacy-logo.jpg';
+        $legacyCoverPath = 'agency-covers/'.$agency->id.'/legacy-cover.jpg';
+        Storage::disk('public')->put($legacyLogoPath, 'legacy logo');
+        Storage::disk('public')->put($legacyCoverPath, 'legacy cover');
+        $agency->update([
+            'logo_path' => $legacyLogoPath,
+            'cover_image_path' => $legacyCoverPath,
+        ]);
+        $this->assertStringStartsWith(
+            Storage::disk('public')->url($legacyLogoPath),
+            $agency->logoUrl(),
+        );
+        $this->assertStringStartsWith(
+            Storage::disk('public')->url($legacyCoverPath),
+            $agency->coverImageUrl(),
+        );
+
+        $response = $this->actingAs($agency->owner)->put(route('agency.settings.update'), [
+            'name' => $agency->owner->name,
+            'email' => $agency->owner->email,
+            'company_name' => $agency->company_name,
+            'logo' => UploadedFile::fake()->image('logo.jpg'),
+            'cover_image' => UploadedFile::fake()->image('cover.jpg'),
+        ]);
+
+        $response->assertRedirect();
+        $agency->refresh();
+        $this->assertTrue(Storage::disk('s3')->exists($agency->logo_path));
+        $this->assertTrue(Storage::disk('s3')->exists($agency->cover_image_path));
+        Storage::disk('public')->assertMissing($legacyLogoPath);
+        Storage::disk('public')->assertMissing($legacyCoverPath);
+        $this->assertStringStartsWith('https://cdn.travelconnect.test/agency-logos/'.$agency->id.'/', $agency->logoUrl());
+        $this->assertStringStartsWith('https://cdn.travelconnect.test/agency-covers/'.$agency->id.'/', $agency->coverImageUrl());
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.profile'))
+            ->assertSee('src="'.$agency->logoUrl().'"', false)
+            ->assertSee('src="'.$agency->coverImageUrl().'"', false);
     }
 
     public function test_agency_profile_displays_logo_and_cover_image_size_limits(): void

@@ -302,12 +302,35 @@ document.querySelectorAll('[data-menu-toggle]').forEach((toggle) => {
 	menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setOpen(false)));
 });
 
+const showSubmitLoadingState = (control) => {
+	control.setAttribute('aria-busy', 'true');
+	control.classList.add('cursor-wait', 'opacity-80');
+	const label = control.querySelector('[data-submit-label]');
+	if (label) label.textContent = control.dataset.submitLoadingLabel || 'Loading...';
+	control.querySelector('[data-submit-spinner]')?.classList.remove('hidden');
+};
+
 document.querySelectorAll('[data-loading-submit]').forEach((button) => {
-	button.closest('form').addEventListener('submit', () => {
+	const form = button.closest('form');
+	if (!form) return;
+	form.addEventListener('submit', () => {
+		if (button.disabled) return;
 		button.disabled = true;
-		button.classList.add('cursor-wait', 'opacity-80');
-		button.querySelector('[data-submit-label]').textContent = 'Loading...';
-		button.querySelector('[data-submit-spinner]').classList.remove('hidden');
+		showSubmitLoadingState(button);
+	});
+});
+
+document.querySelectorAll('[data-loading-link]').forEach((link) => {
+	let isLoading = false;
+	link.addEventListener('click', (event) => {
+		if (isLoading) {
+			event.preventDefault();
+			return;
+		}
+
+		isLoading = true;
+		link.setAttribute('aria-disabled', 'true');
+		showSubmitLoadingState(link);
 	});
 });
 

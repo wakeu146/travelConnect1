@@ -163,13 +163,25 @@ class Agency extends Model
 
     private function mediaUrl(?string $path): ?string
     {
-        $disk = Storage::disk('public');
-
-        if (! $path || ! $disk->exists($path)) {
+        if (! $path) {
             return null;
         }
 
-        $url = '/storage/'.ltrim($path, '/');
+        $diskName = config('filesystems.default') === 's3' ? 's3' : 'public';
+        $disk = Storage::disk($diskName);
+
+        if (! $disk->exists($path)) {
+            if ($diskName !== 's3') {
+                return null;
+            }
+
+            $disk = Storage::disk('public');
+            if (! $disk->exists($path)) {
+                return null;
+            }
+        }
+
+        $url = $disk->url($path);
         $version = $this->updated_at?->format('U.u') ?? crc32($path);
 
         return $url.(str_contains($url, '?') ? '&' : '?').http_build_query(['v' => $version]);

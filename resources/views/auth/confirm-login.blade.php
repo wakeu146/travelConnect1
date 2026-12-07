@@ -10,8 +10,9 @@
             @else
                 <form action="{{ route('user-login.confirm.store', ['token' => $token]) }}" method="POST" class="mt-6">
                     @csrf
-                    <button type="submit" class="border border-[#173042] bg-[#173042] px-5 py-3 text-sm font-semibold text-white">
-                        {{ __('messages.login_confirmation_action') }}
+                    <button type="submit" data-loading-submit data-submit-loading-label="{{ __('messages.loading') }}" class="inline-flex items-center gap-2 border border-[#173042] bg-[#173042] px-5 py-3 text-sm font-semibold text-white">
+                        <span data-submit-label>{{ __('messages.login_confirmation_action') }}</span>
+                        <span data-submit-spinner class="hidden h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
                     </button>
                 </form>
             @endif
