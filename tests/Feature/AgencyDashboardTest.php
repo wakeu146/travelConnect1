@@ -1086,7 +1086,8 @@ class AgencyDashboardTest extends TestCase
             ]);
 
         $response->assertRedirect(route('agency.profile', ['lang' => 'fr']))
-            ->assertSessionHas('status', __('messages.agency_profile_updated', [], 'fr'));
+            ->assertSessionHas('status', __('messages.agency_profile_updated', [], 'fr'))
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
         $this->assertDatabaseHas('agencies', [
             'id' => $agency->id,
             'company_name' => 'Voyages du Cameroun',
@@ -1096,6 +1097,21 @@ class AgencyDashboardTest extends TestCase
             'agency_id' => $agency->id,
             'country_id' => $country->id,
         ]);
+
+        $this->get(route('agency.profile'))
+            ->assertOk()
+            ->assertSee('data-agency-shell', false)
+            ->assertDontSee('data-account-shell', false)
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
+    }
+
+    public function test_an_agency_owner_cannot_open_the_traveler_bookings_workspace(): void
+    {
+        $agency = Agency::factory()->create();
+
+        $this->actingAs($agency->owner)
+            ->get(route('account.bookings'))
+            ->assertForbidden();
     }
 
     public function test_french_profile_validation_errors_are_visible_and_keep_selected_destinations(): void
@@ -1298,7 +1314,9 @@ class AgencyDashboardTest extends TestCase
         $this->assertTrue($owner->isOnline());
         $this->assertSame(now()->toDateTimeString(), $owner->last_active_at->toDateTimeString());
 
-        $this->post(route('logout', ['lang' => 'en']))->assertRedirect(route('home'));
+        $this->post(route('logout', ['lang' => 'en']))
+            ->assertRedirect(route('home'))
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
 
         $owner->refresh();
         $this->assertFalse($owner->is_online);

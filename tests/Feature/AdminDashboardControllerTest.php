@@ -53,6 +53,45 @@ class AdminDashboardControllerTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_verified_admin_dashboard_is_not_cached_and_renders_mobile_shell(): void
+    {
+        $admin = User::factory()->withRole(UserRole::ADMIN)->create();
+        Agency::factory()->create(['verification_status' => 'pending']);
+        $this->actingAs($admin)->withSession([
+            'admin_login.verified_user_id' => $admin->id,
+            'admin_login.session_version' => $admin->admin_session_version,
+            'admin_login.verified_at' => now()->timestamp,
+            'admin_login.last_activity' => now()->timestamp,
+        ]);
+
+        foreach (['alerts', 'all_agencies', 'pending_verification'] as $page) {
+            $response = $this->get(route('admin.dashboard.page', ['page' => $page]));
+
+            $response->assertOk()
+                ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private')
+                ->assertSee('class="admin-dashboard w-full min-w-0 min-h-screen"', false)
+                ->assertSee('overflow-x-clip', false)
+                ->assertSee('data-admin-sidebar-toggle', false)
+                ->assertSee('admin-bottom-nav', false);
+
+            if ($page !== 'alerts') {
+                $response->assertSee('overflow-x-auto', false);
+            }
+        }
+    }
+
+    public function test_traveler_dashboard_is_not_cached_and_uses_the_traveler_shell(): void
+    {
+        $traveler = User::factory()->create();
+
+        $this->actingAs($traveler)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private')
+            ->assertSee('data-account-shell', false)
+            ->assertDontSee('data-agency-shell', false);
+    }
+
     public function test_verified_admin_can_render_all_navigation_destinations(): void
     {
         $admin = User::factory()->withRole(UserRole::ADMIN)->create();
