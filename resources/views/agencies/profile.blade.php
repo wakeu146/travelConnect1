@@ -1,6 +1,6 @@
 <x-agency-shell>
     @php $agency = $agency ?? auth()->user()->agency; @endphp
-    <div class="mx-auto max-w-6xl">
+    <div class="mx-auto min-w-0 w-full max-w-6xl">
             <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.agency_profile') }}</p>
@@ -28,11 +28,11 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('agency.settings.update', ['lang' => app()->getLocale()]) }}" enctype="multipart/form-data" class="grid gap-8 lg:grid-cols-[1.2fr_.8fr]">
+            <form method="POST" action="{{ route('agency.settings.update', ['lang' => app()->getLocale()]) }}" enctype="multipart/form-data" class="grid min-w-0 w-full gap-8 lg:grid-cols-[1.2fr_.8fr]">
                 @csrf
                 @method('PUT')
 
-                <div class="space-y-6">
+                <div class="min-w-0 space-y-6">
                     <div class="agency-panel rounded-2xl border p-6 shadow-sm">
                         <h2 class="text-lg font-bold">{{ __('messages.agency_profile') }}</h2>
                         <p class="mt-2 text-xs leading-5 text-[#607985]">{{ __('messages.profile_help_text') }}</p>
@@ -121,7 +121,7 @@
                     </div>
                 </div>
 
-                <div class="space-y-6">
+                <div class="min-w-0 space-y-6">
                     <div class="agency-panel rounded-2xl border p-6 shadow-sm">
                         <h2 class="text-lg font-bold">{{ __('messages.media') }}</h2>
                         <div class="mt-4 space-y-4">

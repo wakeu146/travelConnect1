@@ -283,7 +283,8 @@ class AgencyController extends Controller
         $data['agency_phone'] = $normalizeCameroonPhone($data['agency_phone'] ?? null);
         $data['email'] = Str::lower(trim($data['email']));
 
-        $disk = Storage::disk('public');
+        $diskName = config('filesystems.default') === 's3' ? 's3' : 'public';
+        $disk = Storage::disk($diskName);
         $oldPaths = [];
         $newPaths = [];
         $agencyUpdates = [
@@ -301,7 +302,7 @@ class AgencyController extends Controller
             'cover_image' => ['directory' => 'agency-covers', 'column' => 'cover_image_path', 'remove' => 'remove_cover_image'],
         ] as $input => $options) {
             if ($request->hasFile($input)) {
-                $path = $request->file($input)->storePublicly($options['directory'].'/'.$agency->id, 'public');
+                $path = $request->file($input)->storePublicly($options['directory'].'/'.$agency->id, $diskName);
                 if (! $path) {
                     $disk->delete($newPaths);
 
@@ -361,7 +362,11 @@ class AgencyController extends Controller
         }
 
         $currentPaths = array_filter([$agency->logo_path, $agency->cover_image_path]);
-        $disk->delete(array_diff($oldPaths, $currentPaths));
+        $pathsToDelete = array_diff($oldPaths, $currentPaths);
+        $disk->delete($pathsToDelete);
+        if ($diskName === 's3') {
+            Storage::disk('public')->delete($pathsToDelete);
+        }
 
         if ($emailChanged) {
             $loginSecurity->invalidatePendingChallenges($owner);

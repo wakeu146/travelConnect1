@@ -47,7 +47,7 @@
 @endphp
 
 <x-auth-layout :title="$pageTitle . ' | TravelConnect'">
-    <div data-agency-shell class="dashboard-shell min-h-screen bg-[#f7f8f6] text-[#173042] transition-colors duration-300">
+    <div data-agency-shell class="dashboard-shell min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-[#f7f8f6] text-[#173042] transition-colors duration-300">
         <aside data-agency-sidebar class="fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col overflow-hidden border-r border-[#e4e9e7] bg-white px-5 py-6 shadow-xl transition-transform duration-300 lg:translate-x-0 lg:shadow-none">
         <div class="flex items-center justify-between gap-2 px-2">
             <div data-agency-brand class="flex min-w-0 items-center">
@@ -103,7 +103,7 @@
 
     <div data-agency-backdrop class="fixed inset-0 z-40 hidden bg-[#102936]/40 opacity-0 transition-opacity duration-300 lg:hidden"></div>
 
-    <div data-agency-main class="lg:pl-72">
+    <div data-agency-main class="min-w-0 w-full max-w-full lg:pl-72">
         <header data-agency-topbar class="sticky top-0 z-30 border-b border-[#e4e9e7] bg-white/95 px-5 py-4 backdrop-blur sm:px-8">
             <div class="flex flex-wrap items-center gap-3 lg:flex-nowrap lg:gap-4">
                 <button type="button" data-agency-open class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#dbe3e5] text-[#173042] lg:hidden" aria-label="{{ __('messages.open_navigation') }}">
@@ -195,7 +195,7 @@
             </div>
         </header>
 
-            <main id="agency-main-content" class="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+            <main id="agency-main-content" class="mx-auto min-w-0 w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
                 {{ $slot }}
             </main>
         </div>
