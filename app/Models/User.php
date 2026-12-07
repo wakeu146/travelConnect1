@@ -17,7 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Hidden(['password', 'remember_token', 'profile_category', 'preferred_locale', 'location', 'latitude', 'longitude', 'location_prompt_pending'])]
+#[Hidden(['password', 'remember_token', 'profile_category', 'preferred_locale', 'location', 'latitude', 'longitude', 'location_prompt_pending', 'location_prompt_dismissed'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -44,6 +44,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'latitude' => 'float',
             'longitude' => 'float',
             'location_prompt_pending' => 'boolean',
+            'location_prompt_dismissed' => 'boolean',
         ];
     }
 

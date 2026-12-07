@@ -4,7 +4,7 @@
         <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             @foreach ($packages as $package)
                 @php($packageImage = $package->images->firstWhere('is_primary', true)?->publicUrl() ?? $package->images->first()?->publicUrl())
-                <a href="{{ route('packages.show', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="group overflow-hidden border border-[#dbe3e5] bg-white shadow-[0_12px_40px_rgba(23,48,66,.06)] transition hover:shadow-[0_16px_45px_rgba(23,48,66,.12)]">
+                <a href="{{ route('agency.show', ['slug' => \Illuminate\Support\Str::slug($package->agency->company_name), 'lang' => app()->getLocale()]).'#package-'.$package->id }}" class="group overflow-hidden border border-[#dbe3e5] bg-white shadow-[0_12px_40px_rgba(23,48,66,.06)] transition hover:shadow-[0_16px_45px_rgba(23,48,66,.12)]">
                     @if ($packageImage)
                         <img src="{{ $packageImage }}" alt="{{ $package->title }}" class="h-48 w-full object-cover" loading="lazy">
                     @else

@@ -13,6 +13,7 @@ use App\Models\TravelRequestProposal;
 use App\Models\User;
 use App\Notifications\AdminCustomRequestReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -33,6 +34,44 @@ class CustomTravelRequestWorkflowTest extends TestCase
             ->assertSee(__('messages.custom_requests.required_services'))
             ->assertSee($service->name)
             ->assertSee('name="service_ids[]" value="'.$service->id.'"', false);
+    }
+
+    public function test_agencies_are_rendered_inside_the_specific_agencies_option_with_their_logos(): void
+    {
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+        $agency = $this->verifiedAgency();
+        $logoPath = 'agency-logos/custom-request/logo.png';
+
+        Storage::fake('public');
+        Storage::disk('public')->put($logoPath, 'agency logo');
+        $agency->update(['logo_path' => $logoPath]);
+
+        $this->actingAs($traveler)
+            ->get(route('account.custom-requests.create'))
+            ->assertSeeInOrder([
+                'data-specific-agencies-option',
+                'name="sharing_mode" value="selected"',
+                'data-agency-options',
+                'name="agency_ids[]" value="'.$agency->id.'"',
+                'src="'.Storage::disk('public')->url($logoPath),
+                'alt="'.__('messages.agency_logo_alt', ['name' => $agency->company_name]).'"',
+            ], false);
+    }
+
+    public function test_agency_custom_request_navigation_stays_active_on_request_details(): void
+    {
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+        $agency = $this->verifiedAgency();
+        $travelRequest = $this->publishedRequest($traveler, $agency);
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.custom-requests.show', ['travelRequest' => $travelRequest->id]))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'href="'.route('agency.custom-requests.index', ['lang' => 'en']).'"',
+                'agency-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition is-active',
+                'aria-current="page"',
+            ], false);
     }
 
     public function test_traveler_publishes_to_selected_eligible_agencies_only(): void

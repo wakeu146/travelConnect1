@@ -4,7 +4,7 @@
     $agency['reviews'] = $visibleReviewCount;
 @endphp
 <x-account-shell :title="$agency['name'].' | TravelConnect'">
-    <main data-agency-show>
+    <main data-agency-show data-favorite-url="{{ route('favorites.toggle', ['slug' => request()->route('slug'), 'lang' => app()->getLocale()]) }}">
         @if (session('experience_deleted'))
             <div class="mx-auto mt-5 max-w-7xl border border-[#dfeae8] bg-[#edfaf6] px-4 py-3 text-sm font-semibold text-[#1d5d4e] lg:px-8" role="status">{{ __('messages.experience_deleted') }}</div>
         @endif

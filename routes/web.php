@@ -20,6 +20,7 @@ use App\Http\Controllers\ReviewReportController;
 use App\Http\Controllers\TravelerConversationController;
 use App\Http\Controllers\TravelerCustomRequestController;
 use App\Http\Controllers\TravelerIssueController;
+use App\Http\Controllers\TravelerPackageController;
 use App\Http\Controllers\UserLoginConfirmationController;
 use App\Http\Middleware\PreventAuthenticatedWorkspaceCaching;
 use App\Models\Agency;
@@ -473,6 +474,13 @@ Route::get('/account/bookings', [BookingController::class, 'index'])
 Route::post('/account/bookings', [BookingController::class, 'storeFromAccount'])
     ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
     ->name('account.bookings.store');
+Route::middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->prefix('account/packages')
+    ->name('account.packages.')
+    ->group(function (): void {
+        Route::get('/', [TravelerPackageController::class, 'index'])->name('index');
+        Route::get('/{package}', [TravelerPackageController::class, 'show'])->whereNumber('package')->name('show');
+    });
 Route::middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])->prefix('account/custom-requests')->name('account.custom-requests.')->group(function (): void {
     Route::get('/', [TravelerCustomRequestController::class, 'index'])->name('index');
     Route::get('/create', [TravelerCustomRequestController::class, 'create'])->name('create');

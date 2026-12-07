@@ -7,13 +7,13 @@
                     <p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('public_pages.contact.eyebrow') }}</p>
                     <h1 class="mt-4 max-w-xl font-serif text-5xl leading-tight tracking-tight text-[#173042] sm:text-6xl">{{ __('public_pages.contact.heading') }}</h1>
                     <p class="mt-6 max-w-xl text-lg leading-8 text-[#607985]">{{ __('public_pages.contact.intro') }}</p>
-                    <a href="mailto:{{ __('messages.support_email') }}?subject={{ rawurlencode(__('public_pages.contact.email_subject')) }}" class="mt-8 inline-flex items-center gap-3 border border-[#e76f51] bg-[#e76f51] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#d95f42]">
+                    <a href="mailto:{{ __('messages.support_email') }}?subject={{ rawurlencode(__('public_pages.contact.email_subject')) }}" class="mt-8 inline-flex items-center gap-2 text-sm font-bold text-[#e76f51] underline-offset-4 transition hover:text-[#b94d35] hover:underline">
                         {{ __('public_pages.contact.email_action') }} <span aria-hidden="true">&rarr;</span>
                     </a>
                 </div>
                 <aside class="border border-[#dbe3e5] bg-white p-7 sm:p-9">
                     <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ __('public_pages.contact.email_heading') }}</p>
-                    <a href="mailto:{{ __('messages.support_email') }}?subject={{ rawurlencode(__('public_pages.contact.email_subject')) }}" class="mt-4 inline-block break-all text-xl font-bold text-[#173042] underline decoration-[#e76f51] underline-offset-4">
+                    <a href="mailto:{{ __('messages.support_email') }}?subject={{ rawurlencode(__('public_pages.contact.email_subject')) }}" class="mt-4 inline-block break-all text-xl font-bold text-[#173042] underline-offset-4 hover:text-[#e76f51] hover:underline">
                         {{ __('messages.support_email') }}
                     </a>
                     <p class="mt-4 text-sm leading-7 text-[#607985]">{{ __('public_pages.contact.email_body') }}</p>

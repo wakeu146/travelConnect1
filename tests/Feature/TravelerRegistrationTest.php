@@ -14,14 +14,12 @@ class TravelerRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_form_explains_location_sharing_and_allows_a_city_entry(): void
+    public function test_registration_form_does_not_request_location_before_consent(): void
     {
         $this->get(route('register.traveler'))
             ->assertOk()
-            ->assertSee('name="location"', false)
-            ->assertSee('name="latitude"', false)
-            ->assertSee(__('messages.location_sharing_explanation'))
-            ->assertSee(__('messages.use_current_location'));
+            ->assertDontSee('name="location"', false)
+            ->assertDontSee('name="latitude"', false);
     }
 
     public function test_traveler_registration_requires_email_verification(): void
@@ -44,7 +42,7 @@ class TravelerRegistrationTest extends TestCase
         Mail::assertSent(VerifyAccountMail::class, fn (VerifyAccountMail $mail): bool => $mail->hasTo('nadia@example.com'));
     }
 
-    public function test_traveler_registration_stores_the_entered_location_and_opted_in_coordinates(): void
+    public function test_traveler_registration_ignores_location_until_the_user_grants_consent(): void
     {
         Mail::fake();
 
@@ -60,14 +58,58 @@ class TravelerRegistrationTest extends TestCase
         ])->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'nadia@example.com')->firstOrFail();
-        $this->assertSame('Douala, Cameroon', $user->location);
-        $this->assertSame(4.0511, $user->latitude);
-        $this->assertSame(9.7679, $user->longitude);
+        $this->assertNull($user->location);
+        $this->assertNull($user->latitude);
+        $this->assertNull($user->longitude);
+        $this->assertTrue($user->location_prompt_pending);
         $this->assertArrayNotHasKey('latitude', $user->toArray());
         $this->assertArrayNotHasKey('location', $user->toArray());
     }
 
-    public function test_traveler_registration_rejects_coordinates_outside_geographic_bounds(): void
+    public function test_login_triggers_the_browser_location_request_for_a_traveler_without_saved_coordinates(): void
+    {
+        $user = User::factory()->create();
+        $trustedToken = Str::random(64);
+        $user->trustedUserDevices()->create([
+            'token_hash' => hash('sha256', $trustedToken),
+            'user_agent' => 'Feature test browser',
+        ]);
+
+        $this->withCookie('travelconnect_trusted_device', $trustedToken)
+            ->post(route('login.store'), [
+                'email' => $user->email,
+                'password' => 'password',
+            ])->assertRedirect(route('auth.success'));
+
+        $this->assertTrue($user->fresh()->location_prompt_pending);
+        $this->get(route('dashboard'))
+            ->assertSee('data-location-consent-request', false)
+            ->assertDontSee('data-location-consent-dialog', false)
+            ->assertSee(route('account.location.store'), false);
+    }
+
+    public function test_login_does_not_prompt_a_traveler_with_saved_coordinates(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['latitude' => 4.0511, 'longitude' => 9.7679])->save();
+        $trustedToken = Str::random(64);
+        $user->trustedUserDevices()->create([
+            'token_hash' => hash('sha256', $trustedToken),
+            'user_agent' => 'Feature test browser',
+        ]);
+
+        $this->withCookie('travelconnect_trusted_device', $trustedToken)
+            ->post(route('login.store'), [
+                'email' => $user->email,
+                'password' => 'password',
+            ])->assertRedirect(route('auth.success'));
+
+        $this->assertFalse($user->fresh()->location_prompt_pending);
+        $this->get(route('dashboard'))
+            ->assertDontSee('data-location-consent-request', false);
+    }
+
+    public function test_traveler_registration_does_not_save_unconsented_coordinates(): void
     {
         Mail::fake();
 
@@ -81,10 +123,12 @@ class TravelerRegistrationTest extends TestCase
                 'longitude' => '9.7679',
                 'terms' => '1',
             ])
-            ->assertRedirect(route('register.traveler'))
-            ->assertSessionHasErrors('latitude');
+            ->assertRedirect(route('verification.notice'));
 
-        $this->assertDatabaseMissing('users', ['email' => 'nadia@example.com']);
+        $user = User::query()->where('email', 'nadia@example.com')->firstOrFail();
+        $this->assertNull($user->latitude);
+        $this->assertNull($user->longitude);
+        $this->assertTrue($user->location_prompt_pending);
     }
 
     public function test_verification_link_marks_email_verified_without_authenticating(): void

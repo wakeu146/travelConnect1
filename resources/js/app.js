@@ -111,6 +111,71 @@ const applyLocaleToLinks = () => {
 applyLocaleToLinks();
 document.addEventListener('DOMContentLoaded', applyLocaleToLinks);
 
+const requestBrowserLocationForAccount = () => {
+	const form = document.querySelector('[data-location-consent-request]');
+	const status = document.querySelector('[data-location-consent-status]');
+	if (!(form instanceof HTMLFormElement) || !(status instanceof HTMLElement)) return;
+
+	const latitudeInput = form.querySelector('[data-consent-latitude]');
+	const longitudeInput = form.querySelector('[data-consent-longitude]');
+	if (!(latitudeInput instanceof HTMLInputElement) || !(longitudeInput instanceof HTMLInputElement)) return;
+
+	const showStatus = (message) => {
+		status.textContent = message;
+		status.hidden = false;
+	};
+
+	if (!window.isSecureContext) {
+		showStatus(form.dataset.locationSecureContextMessage || '');
+		return;
+	}
+
+	if (!navigator.geolocation) {
+		showStatus(form.dataset.locationUnavailableMessage || '');
+		return;
+	}
+
+	showStatus(form.dataset.locationRequestingMessage || '');
+	navigator.geolocation.getCurrentPosition(
+		async (position) => {
+			latitudeInput.value = String(position.coords.latitude);
+			longitudeInput.value = String(position.coords.longitude);
+
+			try {
+				const response = await fetch(form.action, {
+					method: 'POST',
+					headers: {
+						Accept: 'application/json',
+						'X-Requested-With': 'XMLHttpRequest',
+					},
+					body: new FormData(form),
+				});
+				if (!response.ok || response.redirected) throw new Error(`Location save failed with status ${response.status}`);
+				const result = await response.json();
+				if (result.saved !== true || typeof result.message !== 'string') {
+					throw new Error('The server did not confirm that the location was saved.');
+				}
+				showStatus(result.message);
+			} catch (error) {
+				console.error('Unable to save the browser-provided location.', error);
+				showStatus(form.dataset.locationSaveFailedMessage || '');
+			}
+		},
+		(error) => {
+			showStatus(error.code === error.PERMISSION_DENIED
+				? form.dataset.locationPermissionDeniedMessage || ''
+				: form.dataset.locationUnavailableMessage || '');
+		},
+		{ enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
+	);
+};
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', requestBrowserLocationForAccount, { once: true });
+} else {
+	requestBrowserLocationForAccount();
+}
+
 document.addEventListener('click', (event) => {
 	if (!(event.target instanceof Element)) return;
 	const button = event.target.closest('[data-location-button]');
@@ -403,7 +468,9 @@ document.addEventListener('click', async (event) => {
 	if (toggle.disabled) return;
 	toggle.disabled = true;
 	try {
-		const response = await fetch('/agencies/' + toggle.dataset.agencySlug + '/favorite', {
+		const favoriteUrl = toggle.dataset.favoriteUrl || toggle.closest('[data-favorite-url]')?.dataset.favoriteUrl;
+		if (!favoriteUrl) throw new Error('Favorite endpoint is missing');
+		const response = await fetch(favoriteUrl, {
 			method: 'POST',
 			headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', Accept: 'application/json' },
 		});

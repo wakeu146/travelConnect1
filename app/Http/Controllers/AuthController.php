@@ -13,6 +13,7 @@ use App\Services\AdminOperationalNotificationService;
 use App\Services\UserLoginSecurityService;
 use App\Services\UserSecurityNotificationService;
 use App\Support\PhoneCountries;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AuthController extends Controller
@@ -206,9 +208,6 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'location' => ['nullable', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'terms' => ['accepted'],
         ], [
             'email.unique' => 'An account with this email already exists. Please use another email or log in.',
@@ -225,9 +224,7 @@ class AuthController extends Controller
         $user->forceFill([
             'role' => UserRole::TRAVELER,
             'email_verification_required' => true,
-            'location' => $data['location'] ?? null,
-            'latitude' => $data['latitude'] ?? null,
-            'longitude' => $data['longitude'] ?? null,
+            'location_prompt_pending' => true,
         ])->save();
         $request->session()->put('pending_email_verification_user_id', $user->id);
         $sent = $securityNotifications->sendVerificationLink($user);
@@ -294,32 +291,33 @@ class AuthController extends Controller
             : __('messages.email_verification_send_failed'));
     }
 
-    public function storeLocation(Request $request): RedirectResponse
+    public function storeLocation(Request $request): RedirectResponse|JsonResponse
     {
-        $request->validate([
-            'skip_location' => ['nullable', 'boolean'],
-        ]);
-
         $user = $request->user();
-
-        if ($request->boolean('skip_location')) {
-            $user->forceFill(['location_prompt_pending' => false])->save();
-
-            return redirect()->route('dashboard');
-        }
+        abort_unless($user->isTraveler(), 403);
 
         $data = $request->validate([
-            'location' => ['nullable', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
 
-        $user->forceFill([
-            'location' => $data['location'] ?? null,
-            'latitude' => $data['latitude'] ?? null,
-            'longitude' => $data['longitude'] ?? null,
+        $saved = $user->forceFill([
+            'location' => null,
+            'latitude' => $data['latitude'],
+            'longitude' => $data['longitude'],
             'location_prompt_pending' => false,
         ])->save();
+
+        if (! $saved) {
+            throw new RuntimeException('Unable to save the traveler location.');
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'saved' => true,
+                'message' => __('messages.location_saved'),
+            ]);
+        }
 
         return redirect()->route('dashboard')->with('status', __('messages.location_saved'));
     }

@@ -65,7 +65,13 @@
             <nav class="mt-3 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto overscroll-contain pb-2" aria-label="{{ __('messages.dashboard_navigation') }}">
                 @foreach ($navItems as $item)
                     @php
-                        $isActive = request()->routeIs($item['active'] ?? $item['route']);
+                        $isActive = request()->routeIs($item['active'] ?? $item['route'])
+                            || ($item['route'] === 'agency.custom-requests.index' && request()->routeIs(
+                                'agency.custom-requests.show',
+                                'agency.custom-requests.read',
+                                'agency.custom-requests.proposal.*',
+                                'agency.custom-request-proposals.*',
+                            ));
                     @endphp
                     <a href="{{ route($item['route'], ['lang' => app()->getLocale()]) }}"
                        title="{{ $item['label'] }}"

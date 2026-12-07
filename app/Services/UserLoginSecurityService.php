@@ -281,6 +281,13 @@ class UserLoginSecurityService
         string $message = 'Login successful',
         bool $sendNewDeviceAlert = true,
     ): RedirectResponse {
+        if ($user->isTraveler()) {
+            $hasSavedCoordinates = $user->latitude !== null && $user->longitude !== null;
+            $user->forceFill([
+                'location_prompt_pending' => ! $hasSavedCoordinates,
+            ])->save();
+        }
+
         $failedAttemptKey = $this->failedAttemptKey($user, $request);
         $failedAttempts = (int) Cache::get($failedAttemptKey, 0);
         Cache::forget($failedAttemptKey);

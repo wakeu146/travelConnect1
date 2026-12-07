@@ -306,9 +306,9 @@ class GoogleAuthControllerTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(__('messages.location_setup_heading'))
-            ->assertSee('name="location"', false)
-            ->assertSee(__('messages.location_sharing_explanation'));
+            ->assertSee('data-location-consent-request', false)
+            ->assertDontSee('data-location-consent-dialog', false)
+            ->assertDontSee('name="location"', false);
     }
 
     public function test_google_callback_failure_creates_a_safe_integration_alert(): void

@@ -13,7 +13,7 @@
         <div class="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             @foreach ($packages as $package)
                 @php($coverImage = $package->images->firstWhere('is_primary', true)?->publicUrl() ?? $package->images->first()?->publicUrl())
-                <article class="dashboard-panel group flex min-w-0 flex-col overflow-hidden border-[#e7eceb] bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
+                <article id="package-{{ $package->id }}" class="dashboard-panel group flex min-w-0 flex-col overflow-hidden border-[#e7eceb] bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
                     <div class="relative aspect-[16/10] overflow-hidden bg-[#173042]">
                         @if ($coverImage)
                             <img src="{{ $coverImage }}" alt="{{ $package->title }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105">

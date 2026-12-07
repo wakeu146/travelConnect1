@@ -48,9 +48,9 @@ class AgencyGoogleSignupTest extends TestCase
         $response->assertSee('Sign up with Google');
         $response->assertSee('name="agency_name"', false);
         $response->assertSee('name="password"', false);
-        $response->assertSee('name="address"', false)
-            ->assertSee(__('messages.agency_location_sharing_explanation'))
-            ->assertSee(__('messages.use_current_location'));
+        $response->assertDontSee('name="address"', false)
+            ->assertDontSee('name="latitude"', false)
+            ->assertDontSee('name="longitude"', false);
     }
 
     public function test_agency_callback_stages_verified_identity_without_creating_a_user(): void
@@ -83,6 +83,9 @@ class AgencyGoogleSignupTest extends TestCase
         $form->assertDontSee('name="google_id"', false);
         $form->assertDontSee('name="email"', false);
         $form->assertDontSee('name="name"', false);
+        $form->assertDontSee('name="address"', false)
+            ->assertDontSee('name="latitude"', false)
+            ->assertDontSee('name="longitude"', false);
     }
 
     public function test_completed_google_agency_signup_creates_owner_and_supports_password_and_google_login(): void

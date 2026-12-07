@@ -4,25 +4,12 @@
             <p class="mb-6 border border-[#b8d7cc] bg-[#f1f8f5] px-4 py-3 text-sm text-[#315b4a]" role="status">{{ session('status') }}</p>
         @endif
         @if ($user->location_prompt_pending)
-            <section class="mb-8 border border-[#dbe3e5] bg-white p-5 sm:p-6">
-                <h2 class="text-lg font-bold">{{ __('messages.location_setup_heading') }}</h2>
-                <p class="mt-2 text-sm leading-6 text-[#607985]">{{ __('messages.location_setup_intro') }}</p>
-                @if ($errors->any())
-                    <ul class="mt-3 list-disc pl-5 text-sm text-red-700" role="alert">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                @endif
-                <form action="{{ route('account.location.store') }}" method="POST" class="mt-4 grid gap-4 sm:grid-cols-2">
-                    @csrf
-                    <x-location-picker name="location" :label="__('messages.location')" :value="$user->location" :latitude="$user->latitude" :longitude="$user->longitude" />
-                    <div class="flex flex-col gap-2 sm:col-span-2 sm:flex-row">
-                        <button type="submit" class="border border-[#e76f51] bg-[#e76f51] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#d95f42]">{{ __('messages.save_location_continue') }}</button>
-                        <button type="submit" name="skip_location" value="1" formnovalidate class="border border-[#d7e0e1] px-4 py-2.5 text-sm font-semibold text-[#173042] hover:border-[#e76f51]">{{ __('messages.skip_location') }}</button>
-                    </div>
-                </form>
-            </section>
+            <form action="{{ route('account.location.store') }}" method="POST" data-location-consent-request data-location-requesting-message="{{ __('messages.location_requesting') }}" data-location-permission-denied-message="{{ __('messages.account_location_permission_denied') }}" data-location-unavailable-message="{{ __('messages.account_location_unavailable') }}" data-location-secure-context-message="{{ __('messages.location_secure_context_required') }}" data-location-save-failed-message="{{ __('messages.location_save_failed') }}" class="hidden">
+                @csrf
+                <input type="hidden" name="latitude" data-consent-latitude>
+                <input type="hidden" name="longitude" data-consent-longitude>
+            </form>
+            <p data-location-consent-status class="mb-6 border border-[#dbe3e5] bg-white px-4 py-3 text-sm text-[#607985]" role="status" aria-live="polite" hidden></p>
         @endif
         <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"><div><p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.traveler_workspace') }}</p><h1 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">{{ __('messages.good_to_see_you', ['name' => $user->name]) }}</h1><p class="mt-3 max-w-xl text-sm leading-6 text-[#607985]">{{ __('messages.dashboard_intro') }}</p></div><a href="{{ route('account.discover', ['lang' => app()->getLocale()]) }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e76f51] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#d95f42]">{{ __('messages.explore_agencies') }} <span aria-hidden="true">&rarr;</span></a></div>
         <div class="mt-9 flex flex-wrap gap-3"><a href="{{ route('account.custom-requests.index', ['lang' => app()->getLocale()]) }}" class="rounded-xl border border-[#e7eceb] bg-white px-4 py-3 text-sm font-bold text-[#173042]">{{ __('messages.custom_requests.my_requests') }}</a><a href="{{ route('account.custom-requests.create', ['lang' => app()->getLocale()]) }}" class="rounded-xl bg-[#e76f51] px-4 py-3 text-sm font-bold text-white">{{ __('messages.custom_requests.create') }}</a></div>
@@ -47,7 +34,7 @@
             </div>
             <div class="mt-5 grid gap-4 sm:grid-cols-3">
                 @forelse ($savedAgencies as $agency)
-                    <article data-saved-card class="dashboard-panel group relative border-[#e7eceb] bg-white p-5 transition hover:border-[#e76f51]">
+                    <article data-saved-card data-favorite-url="{{ route('favorites.toggle', ['slug' => \Illuminate\Support\Str::slug($agency->company_name), 'lang' => app()->getLocale()]) }}" class="dashboard-panel group relative border-[#e7eceb] bg-white p-5 transition hover:border-[#e76f51]">
                         <a href="{{ route('agency.show', ['slug' => \Illuminate\Support\Str::slug($agency->company_name), 'lang' => app()->getLocale()]) }}" class="block pr-9">
                             <h3 class="font-bold">{{ $agency->company_name }}</h3>
                             <p class="mt-2 text-sm text-[#607985]">{{ $agency->countries->first()?->name ?? __('messages.travel_agency') }}</p>
