@@ -48,6 +48,9 @@ class AgencyGoogleSignupTest extends TestCase
         $response->assertSee('Sign up with Google');
         $response->assertSee('name="agency_name"', false);
         $response->assertSee('name="password"', false);
+        $response->assertSee('name="address"', false)
+            ->assertSee(__('messages.agency_location_sharing_explanation'))
+            ->assertSee(__('messages.use_current_location'));
     }
 
     public function test_agency_callback_stages_verified_identity_without_creating_a_user(): void
@@ -92,6 +95,9 @@ class AgencyGoogleSignupTest extends TestCase
             'agency_name' => 'Summit Travel Co',
             'password' => 'chosen-password',
             'password_confirmation' => 'chosen-password',
+            'address' => 'Yaounde, Cameroon',
+            'latitude' => '3.848',
+            'longitude' => '11.5021',
             'terms' => '1',
             'name' => 'Untrusted Submitted Name',
             'email' => 'attacker@example.net',
@@ -112,7 +118,10 @@ class AgencyGoogleSignupTest extends TestCase
             'user_id' => $user->id,
             'company_name' => 'Summit Travel Co',
             'email' => 'agency@example.com',
+            'address' => 'Yaounde, Cameroon',
         ]);
+        $this->assertSame(3.848, $user->agency->latitude);
+        $this->assertSame(11.5021, $user->agency->longitude);
         $this->assertInstanceOf(Agency::class, $user->fresh()->agency);
         $notification = $admin->notifications()
             ->where('type', AdminAgencyRegistered::class)
@@ -286,13 +295,16 @@ class AgencyGoogleSignupTest extends TestCase
         ];
     }
 
-    /** @return array{agency_name: string, password: string, password_confirmation: string, terms: string} */
+    /** @return array{agency_name: string, password: string, password_confirmation: string, address: string, latitude: string, longitude: string, terms: string} */
     private function validAgencySubmission(): array
     {
         return [
             'agency_name' => 'Summit Travel Co',
             'password' => 'chosen-password',
             'password_confirmation' => 'chosen-password',
+            'address' => 'Yaounde, Cameroon',
+            'latitude' => '3.848',
+            'longitude' => '11.5021',
             'terms' => '1',
         ];
     }

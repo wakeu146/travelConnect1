@@ -48,7 +48,7 @@ class PasswordSettingsTest extends TestCase
 
         $this->actingAs($traveler)
             ->get(route('settings', ['lang' => 'fr']))
-            ->assertSee('lang="fr"', false);
+            ->assertRedirect(route('settings'));
 
         $this->assertDatabaseHas('users', [
             'id' => $traveler->id,
@@ -57,7 +57,17 @@ class PasswordSettingsTest extends TestCase
 
         $this->withSession(['locale' => 'en'])
             ->get(route('settings'))
-            ->assertSee('lang="fr"', false);
+            ->assertSee('<html lang="fr">', false);
+    }
+
+    public function test_guest_language_selection_is_saved_in_session_and_removed_from_url(): void
+    {
+        $this->get(route('home', ['lang' => 'fr']))
+            ->assertRedirect(route('home'));
+
+        $this->get(route('home'))
+            ->assertSee('<html lang="fr">', false)
+            ->assertSessionHas('locale', 'fr');
     }
 
     public function test_every_phone_country_has_a_valid_example_number(): void

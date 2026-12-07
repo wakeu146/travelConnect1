@@ -74,8 +74,14 @@
                                 <input type="url" name="website" value="{{ old('website', $agency->website) }}" class="mt-2 w-full rounded-xl border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm outline-none focus:border-[#e76f51]">
                             </div>
                             <div class="sm:col-span-2">
-                                <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.agency_location') }}</label>
-                                <input name="address" value="{{ old('address', $agency->address) }}" class="mt-2 w-full rounded-xl border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm outline-none focus:border-[#e76f51]">
+                                <x-location-picker
+                                    name="address"
+                                    :label="__('messages.agency_location')"
+                                    :value="$agency->address"
+                                    :latitude="$agency->latitude"
+                                    :longitude="$agency->longitude"
+                                    :explanation="__('messages.agency_location_sharing_explanation')"
+                                />
                             </div>
                         </div>
                     </div>
@@ -109,15 +115,20 @@
                     </div>
 
                     <div class="agency-panel rounded-2xl border p-6 shadow-sm">
-                        <h2 class="text-lg font-bold">{{ __('messages.services') }}</h2>
-                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                            @foreach ($services as $service)
-                                <label class="agency-panel-muted flex items-center gap-3 rounded-xl border border-[#dbe3e5] px-3 py-2 text-sm">
-                                    <input type="checkbox" name="services[]" value="{{ $service->id }}" {{ $agency->services->contains($service->id) ? 'checked' : '' }}>
-                                    <span>{{ $service->name }}</span>
-                                </label>
-                            @endforeach
-                        </div>
+                        <details data-agency-services-picker class="group">
+                            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                                <span class="text-lg font-bold">{{ __('messages.services') }}</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </summary>
+                            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                                @foreach ($services as $service)
+                                    <label class="agency-panel-muted flex items-center gap-3 rounded-xl border border-[#dbe3e5] px-3 py-2 text-sm">
+                                        <input type="checkbox" name="services[]" value="{{ $service->id }}" {{ $agency->services->contains($service->id) ? 'checked' : '' }}>
+                                        <span>{{ $service->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </details>
                     </div>
                 </div>
 

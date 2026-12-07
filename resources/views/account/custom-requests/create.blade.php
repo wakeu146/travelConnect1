@@ -18,7 +18,17 @@
             </fieldset>
             <fieldset class="grid gap-4 rounded-2xl border border-[#e7eceb] bg-white p-5 sm:grid-cols-2">
                 <legend class="px-2 text-lg font-bold">{{ __('messages.custom_requests.services_budget') }}</legend>
-                <div class="grid gap-2 sm:col-span-2"><p class="text-sm font-semibold">{{ __('messages.custom_requests.required_services') }}</p><div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">@foreach ($services as $service)<label class="flex items-center gap-2 rounded-lg border border-[#e7eceb] p-3 text-sm"><input type="checkbox" name="service_ids[]" value="{{ $service->id }}" @checked(in_array($service->id, old('service_ids', [])))>{{ $service->name }}</label>@endforeach</div></div>
+                <details data-traveler-services-picker class="group sm:col-span-2">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                        <span>{{ __('messages.custom_requests.required_services') }}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($services as $service)
+                            <label class="flex items-center gap-2 rounded-lg border border-[#e7eceb] p-3 text-sm"><input type="checkbox" name="service_ids[]" value="{{ $service->id }}" @checked(in_array($service->id, old('service_ids', [])))>{{ $service->name }}</label>
+                        @endforeach
+                    </div>
+                </details>
                 <label class="grid gap-1 text-sm font-semibold">{{ __('messages.custom_requests.minimum_budget') }}<input type="number" min="0" step="0.01" name="budget_min" value="{{ old('budget_min') }}" class="rounded-lg border border-[#dce5e2] p-3"></label>
                 <label class="grid gap-1 text-sm font-semibold">{{ __('messages.custom_requests.maximum_budget') }}<input type="number" min="0" step="0.01" name="budget_max" value="{{ old('budget_max') }}" class="rounded-lg border border-[#dce5e2] p-3"></label>
                 <label class="grid gap-1 text-sm font-semibold">{{ __('messages.custom_requests.currency') }}<input required name="budget_currency" value="{{ old('budget_currency', config('travelconnect.currency')) }}" minlength="3" maxlength="3" pattern="[A-Z]{3}" class="rounded-lg border border-[#dce5e2] p-3"></label>
