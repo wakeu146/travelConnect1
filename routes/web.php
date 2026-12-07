@@ -301,16 +301,16 @@ Route::post('/email/verification-notification', [EmailVerificationController::cl
     ->middleware('throttle:6,1')
     ->name('verification.send');
 Route::get('/sign-in/confirm/{token}', [UserLoginConfirmationController::class, 'show'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:user-login.confirm.view')
     ->name('user-login.confirm');
 Route::post('/sign-in/confirm/{token}', [UserLoginConfirmationController::class, 'confirm'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:user-login.confirm.approve')
     ->name('user-login.confirm.store');
 Route::get('/sign-in/approval/status', [UserLoginConfirmationController::class, 'approvalStatus'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:user-login.approval-status')
     ->name('user-login.approval-status');
 Route::post('/sign-in/approval/complete', [UserLoginConfirmationController::class, 'completeApprovedLogin'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:user-login.approval-complete')
     ->name('user-login.approval-complete');
 Route::view('/register', 'auth.account-type')->name('register');
 Route::get('/register/agency', [GoogleAuthController::class, 'showAgencyRegistration'])->name('register.agency');

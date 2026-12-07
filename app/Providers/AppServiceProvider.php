@@ -93,6 +93,21 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($request->string('email')->lower().'|'.$request->ip()));
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+        RateLimiter::for('user-login.confirm.view', fn (Request $request) => Limit::perMinute(10)->by(
+            'user-login-confirm-view:'.$request->ip().'|'.hash('sha256', (string) $request->route('token')),
+        ));
+        RateLimiter::for('user-login.confirm.approve', fn (Request $request) => [
+            Limit::perMinute(5)->by(
+                'user-login-confirm-approve:'.$request->ip().'|'.hash('sha256', (string) $request->route('token')),
+            ),
+            Limit::perMinute(30)->by('user-login-confirm-approve-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('user-login.approval-status', fn (Request $request) => Limit::perMinute(30)->by(
+            'user-login-approval-status:'.hash('sha256', $request->session()->getId()),
+        ));
+        RateLimiter::for('user-login.approval-complete', fn (Request $request) => Limit::perMinute(5)->by(
+            'user-login-approval-complete:'.hash('sha256', $request->session()->getId()),
+        ));
         RateLimiter::for('password.email', fn (Request $request) => [
             Limit::perMinute(5)->by('password-email:'.mb_strtolower($request->string('email')->toString())),
             Limit::perMinute(20)->by('password-ip:'.$request->ip()),
