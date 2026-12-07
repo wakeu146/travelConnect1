@@ -1011,6 +1011,37 @@ class AdminAgencyManagementTest extends TestCase
         }
     }
 
+    public function test_admin_deletion_removes_package_images_from_the_configured_s3_disk(): void
+    {
+        $defaultDisk = config('filesystems.default');
+        config(['filesystems.default' => 's3']);
+        Storage::fake('public');
+        Storage::fake('s3');
+        $this->actAsVerifiedAdmin();
+        $agency = Agency::factory()->create();
+        $package = Package::factory()->for($agency)->create();
+        $imagePath = 'package-images/'.$agency->id.'/trip.jpg';
+        $package->images()->create([
+            'path' => $imagePath,
+            'caption' => 'Trip',
+            'is_primary' => true,
+            'sort_order' => 1,
+        ]);
+        Storage::disk('s3')->put($imagePath, 'package image');
+
+        try {
+            $response = $this->delete(route('admin.agencies.destroy', ['agency' => $agency->id, 'lang' => 'en']));
+        } finally {
+            config(['filesystems.default' => $defaultDisk]);
+        }
+
+        $response
+            ->assertRedirect(route('admin.dashboard.page', ['page' => 'all_agencies', 'lang' => 'en']));
+
+        Storage::disk('s3')->assertMissing($imagePath);
+        $this->assertDatabaseMissing('agencies', ['id' => $agency->id]);
+    }
+
     public function test_admin_can_permanently_delete_a_suspended_agency(): void
     {
         $this->actAsVerifiedAdmin();

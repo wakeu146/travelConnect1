@@ -7,6 +7,7 @@ use App\Enums\PackageAvailabilityStatus;
 use App\Enums\PackageStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Enums\PaymentTransactionType;
+use App\Mail\AgencyBookingRequestReceivedMail;
 use App\Mail\BookingRequestReceivedMail;
 use App\Models\Agency;
 use App\Models\Booking;
@@ -160,7 +161,7 @@ class BookingController extends Controller
             'booking',
             route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()])
         ));
-        $this->sendBookingRequestReceivedMail($booking);
+        $this->sendBookingRequestEmails($booking);
 
         return redirect()->route('account.bookings', ['lang' => app()->getLocale()])
             ->with('status', __('messages.booking_request_received'));
@@ -222,7 +223,7 @@ class BookingController extends Controller
             'booking',
             route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()])
         ));
-        $this->sendBookingRequestReceivedMail($booking);
+        $this->sendBookingRequestEmails($booking);
 
         if (isset($data['booking_modal_package'])) {
             $package->loadMissing('agency');
@@ -287,13 +288,30 @@ class BookingController extends Controller
         ]);
     }
 
-    private function sendBookingRequestReceivedMail(Booking $booking): void
+    private function sendBookingRequestEmails(Booking $booking): void
     {
         $traveler = $booking->traveler;
 
         if ($traveler === null) {
             throw new \LogicException('A booking request confirmation requires its traveler.');
         }
+
+        $agencyOwner = $booking->agency?->owner;
+
+        if ($agencyOwner === null) {
+            throw new \LogicException('A booking request notification requires its agency owner.');
+        }
+
+        $agencyLocale = $agencyOwner->preferredLocale() ?? app()->getLocale();
+        Mail::to($agencyOwner)->send(
+            (new AgencyBookingRequestReceivedMail(
+                $booking,
+                route('agency.bookings.show', [
+                    'booking' => $booking->id,
+                    'lang' => $agencyLocale,
+                ]),
+            ))->locale($agencyLocale),
+        );
 
         Mail::to($traveler)->send(
             (new BookingRequestReceivedMail(

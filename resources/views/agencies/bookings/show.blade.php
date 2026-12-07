@@ -59,6 +59,11 @@
                                 <p class="break-words text-lg font-bold">{{ $booking->traveler?->name ?? __('messages.guest') }}</p>
                                 @if ($booking->traveler?->email)<a href="mailto:{{ $booking->traveler->email }}" class="mt-1 block break-all text-sm text-[#607985] hover:text-[#e76f51]">{{ $booking->traveler->email }}</a>@endif
                                 @if ($booking->traveler?->phone)<a href="tel:{{ $booking->traveler->phone }}" class="mt-1 block text-sm text-[#607985] hover:text-[#e76f51]">{{ $booking->traveler->phone }}</a>@endif
+                                @if ($travelerWhatsAppUrl)
+                                    <a href="{{ $travelerWhatsAppUrl }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center border border-[#25d366] px-3 py-2 text-sm font-semibold text-[#173042] hover:bg-[#25d366]/10">
+                                        {{ __('messages.message_traveler_on_whatsapp') }}
+                                    </a>
+                                @endif
                             </div>
                         </div>
                         <p class="mt-4 border-t border-[#dfe7e5] pt-3 text-sm font-semibold">{{ __('messages.travelers_count', ['count' => $booking->traveler_count]) }}</p>
