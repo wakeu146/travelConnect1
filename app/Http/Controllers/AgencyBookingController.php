@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
+use App\Mail\BookingStatusUpdatedMail;
 use App\Models\Booking;
 use App\Notifications\AgencyActivityNotification;
 use App\Services\BookingService;
@@ -11,6 +12,7 @@ use App\Services\PaymentSettlementService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -235,6 +237,7 @@ class AgencyBookingController extends Controller
             return back()->withErrors(['status' => $exception->getMessage()]);
         }
         $this->notifyTraveler($booking, 'booking_confirmed_notification');
+        $this->emailTravelerOfBookingStatus($booking, BookingStatus::CONFIRMED);
 
         return redirect()->route('agency.bookings.show', ['booking' => $booking->id])->with('status', __('messages.booking_confirmed'));
     }
@@ -253,6 +256,7 @@ class AgencyBookingController extends Controller
 
         $bookingService->transitionStatus($booking, BookingStatus::REJECTED, actor: $request->user());
         $this->notifyTraveler($booking, 'booking_rejected_notification');
+        $this->emailTravelerOfBookingStatus($booking, BookingStatus::REJECTED);
 
         return redirect()->route('agency.bookings.show', ['booking' => $booking->id])->with('status', __('messages.booking_rejected'));
     }
@@ -307,6 +311,33 @@ class AgencyBookingController extends Controller
             'booking',
             route('bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()])
         ));
+    }
+
+    private function emailTravelerOfBookingStatus(Booking $booking, BookingStatus $status): void
+    {
+        $booking->loadMissing(['traveler', 'package', 'availability', 'customRequest']);
+        $traveler = $booking->traveler;
+
+        if ($traveler === null) {
+            throw new \LogicException('A booking status email requires its traveler.');
+        }
+
+        if (blank($traveler->email)) {
+            throw new \LogicException("A booking status email requires the traveler's email address.");
+        }
+
+        $locale = $traveler->preferredLocale() ?? app()->getLocale();
+
+        Mail::to($traveler)->send(
+            (new BookingStatusUpdatedMail(
+                $booking,
+                $status,
+                route('bookings.show', [
+                    'booking' => $booking->id,
+                    'lang' => $locale,
+                ]),
+            ))->locale($locale),
+        );
     }
 
     private function expirePendingBookingIfOverdue(
