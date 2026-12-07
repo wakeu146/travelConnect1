@@ -26,7 +26,7 @@
                         <h3 class="mt-2 text-lg font-bold">{{ $package->title }}</h3>
                         <p class="mt-2 line-clamp-3 text-sm leading-6 text-[#607985]">{{ $package->summary }}</p>
                         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e7eceb] pt-4 text-sm">
-                            <span class="font-semibold text-[#607985]">{{ trans_choice('messages.duration_days_label', $package->duration_days, ['count' => $package->duration_days]) }}</span>
+                            <span class="font-semibold text-[#607985]">{{ $package->duration_days ? trans_choice('messages.duration_days_label', $package->duration_days, ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</span>
                             <span class="font-bold text-[#173042]">{{ __('messages.from_price_per_traveler', ['price' => number_format((float) $package->price_from, 2)]) }}</span>
                         </div>
 
@@ -45,7 +45,7 @@
                                 <div>
                                     <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ __('messages.book_this_package') }}</p>
                                     <h2 id="package-booking-title-{{ $package->id }}" class="mt-2 font-serif text-2xl">{{ $package->title }}</h2>
-                                    <p class="mt-1 text-sm text-[#607985]">{{ $package->destination }} · {{ trans_choice('messages.duration_days_label', $package->duration_days, ['count' => $package->duration_days]) }}</p>
+                                    <p class="mt-1 text-sm text-[#607985]">{{ $package->destination }} · {{ $package->duration_days ? trans_choice('messages.duration_days_label', $package->duration_days, ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</p>
                                 </div>
                                 <button type="button" data-booking-modal-close class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#607985] transition hover:bg-[#f1f6f4] hover:text-[#173042]" aria-label="{{ __('messages.close_booking_dialog') }}" title="{{ __('messages.close_booking_dialog') }}">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>

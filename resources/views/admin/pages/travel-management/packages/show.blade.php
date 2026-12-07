@@ -25,7 +25,7 @@
         <dl class="grid gap-4 border-y py-5 admin-border sm:grid-cols-2 xl:grid-cols-4">
             <div><dt class="text-xs font-semibold admin-muted">{{ __('messages.admin_travel.destination') }}</dt><dd class="mt-1 text-sm font-semibold admin-heading">{{ $package->destination }}</dd></div>
             <div><dt class="text-xs font-semibold admin-muted">{{ __('messages.admin_travel.price') }}</dt><dd class="mt-1 text-sm font-semibold admin-heading">{{ __('messages.admin_travel.price_from', ['price' => number_format((float) $package->price_from, 2), 'currency' => config('travelconnect.currency')]) }}</dd></div>
-            <div><dt class="text-xs font-semibold admin-muted">{{ __('messages.admin_travel.duration') }}</dt><dd class="mt-1 text-sm font-semibold admin-heading">{{ __('messages.admin_travel.days_count', ['count' => $package->duration_days]) }}</dd></div>
+            <div><dt class="text-xs font-semibold admin-muted">{{ __('messages.admin_travel.duration') }}</dt><dd class="mt-1 text-sm font-semibold admin-heading">{{ $package->duration_days ? __('messages.admin_travel.days_count', ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</dd></div>
             <div><dt class="text-xs font-semibold admin-muted">{{ __('messages.admin_travel.published_at') }}</dt><dd class="mt-1 text-sm font-semibold admin-heading">{{ $package->published_at?->locale(app()->getLocale())->isoFormat('LLL') ?? __('messages.admin_travel.not_published') }}</dd></div>
         </dl>
 

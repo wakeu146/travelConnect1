@@ -1155,6 +1155,26 @@ class TravelerDashboardTest extends TestCase
         ]);
     }
 
+    public function test_a_traveler_can_submit_a_review_for_an_agency_with_accented_punctuation_in_its_name(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = Agency::factory()->create(['company_name' => "Étoile d'Afrique Voyages"]);
+        $booking = $this->createCompletedReviewBooking($agency, $traveler);
+
+        $response = $this->actingAs($traveler)->post(route('reviews.store', ['slug' => 'etoile-dafrique-voyages']), [
+            'booking_id' => $booking->id,
+            'rating' => 5,
+            'comment' => 'The planning was thoughtful and the trip felt wonderfully easy.',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('reviews', [
+            'agency_id' => $agency->id,
+            'user_id' => $traveler->id,
+            'booking_id' => $booking->id,
+        ]);
+    }
+
     public function test_completed_booking_details_show_a_review_form_to_its_traveler(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);

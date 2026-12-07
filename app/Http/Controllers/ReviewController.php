@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Notifications\AgencyActivityNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ReviewController extends Controller
@@ -17,9 +18,13 @@ class ReviewController extends Controller
     {
         abort_unless($request->user()->isTraveler(), 403);
 
-        $agency = Agency::whereRaw('LOWER(REPLACE(company_name, " ", "-")) = ?', [mb_strtolower($slug)])
+        $agencySlug = Str::slug($slug);
+        $agency = Agency::query()
             ->where('operating_status', 'active')
-            ->firstOrFail();
+            ->get(['id', 'user_id', 'company_name'])
+            ->first(fn (Agency $candidate): bool => Str::slug($candidate->company_name) === $agencySlug);
+
+        abort_if($agency === null, 404);
 
         $data = $request->validate([
             'booking_id' => ['required', 'integer', Rule::exists('bookings', 'id')->where(fn ($query) => $query
