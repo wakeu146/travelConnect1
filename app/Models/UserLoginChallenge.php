@@ -14,6 +14,8 @@ class UserLoginChallenge extends Model
         'user_agent',
         'remember',
         'expires_at',
+        'session_hash',
+        'approved_at',
         'consumed_at',
     ];
 
@@ -22,6 +24,7 @@ class UserLoginChallenge extends Model
         return [
             'remember' => 'boolean',
             'expires_at' => 'datetime',
+            'approved_at' => 'datetime',
             'consumed_at' => 'datetime',
         ];
     }

@@ -18,12 +18,14 @@ class UserSecurityAlertMail extends Mailable
         public readonly string $time,
         public readonly ?string $ipAddress = null,
         public readonly ?string $device = null,
+        public readonly ?string $actionUrl = null,
+        public readonly ?string $mailSubject = null,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('messages.security_alert_subject'),
+            subject: $this->mailSubject ?? __('messages.security_alert_subject'),
         );
     }
 
@@ -38,6 +40,7 @@ class UserSecurityAlertMail extends Mailable
                 'time' => $this->time,
                 'ipAddress' => $this->ipAddress,
                 'device' => $this->device,
+                'actionUrl' => $this->actionUrl,
             ],
         );
     }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Mail\UserSecurityAlertMail;
 use App\Models\Agency;
 use App\Models\User;
 use App\Notifications\AdminAgencyRegistered;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
@@ -82,6 +84,7 @@ class AgencyGoogleSignupTest extends TestCase
 
     public function test_completed_google_agency_signup_creates_owner_and_supports_password_and_google_login(): void
     {
+        Mail::fake();
         $admin = User::factory()->withRole(UserRole::ADMIN)->create();
         $this->withSession(['pending_google_agency_registration' => $this->pendingGoogleIdentity()]);
 
@@ -118,6 +121,7 @@ class AgencyGoogleSignupTest extends TestCase
             'agency_id' => $user->agency->id,
             'agency_name' => 'Summit Travel Co',
         ], $notification->data);
+        Mail::assertNotSent(UserSecurityAlertMail::class);
         $response->assertSessionMissing('pending_google_agency_registration');
         $this->assertSame(route('agency.dashboard'), session('success_redirect'));
 

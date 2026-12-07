@@ -80,7 +80,6 @@ class GoogleAuthController extends Controller
         Request $request,
         AdminOperationalNotificationService $adminNotifications,
         UserLoginSecurityService $loginSecurity,
-        UserSecurityNotificationService $securityNotifications,
     ): RedirectResponse {
         $pendingRegistration = $this->pendingAgencyRegistration($request);
 
@@ -132,10 +131,6 @@ class GoogleAuthController extends Controller
         }
 
         $request->session()->forget(self::PENDING_AGENCY_REGISTRATION);
-        $securityNotifications->send($user, 'first_google_sign_in', [
-            'ip_address' => $request->ip(),
-            'device' => $securityNotifications->deviceName($request),
-        ]);
 
         return $loginSecurity->authenticateVerifiedSignup($user, $request, 'Registration successful');
     }
@@ -295,11 +290,6 @@ class GoogleAuthController extends Controller
 
             return $this->redirectToLoginWithError('Google sign-in could not be completed. Please try again.');
         }
-
-        $securityNotifications->send($user, 'first_google_sign_in', [
-            'ip_address' => $request->ip(),
-            'device' => $securityNotifications->deviceName($request),
-        ]);
 
         if (! $emailVerified) {
             $request->session()->put('pending_email_verification_user_id', $user->id);

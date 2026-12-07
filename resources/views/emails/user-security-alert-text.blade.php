@@ -7,3 +7,6 @@
 {{ __('messages.security_alert_device') }}: {{ $device ?: __('messages.not_available') }}
 
 {{ __('messages.security_alert_help') }}
+@if ($actionUrl)
+{{ __('messages.security_alert_unrecognized_action') }}: {{ $actionUrl }}
+@endif

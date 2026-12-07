@@ -10,5 +10,8 @@
         <li>{{ __('messages.security_alert_device') }}: {{ $device ?: __('messages.not_available') }}</li>
     </ul>
     <p>{{ __('messages.security_alert_help') }}</p>
+    @if ($actionUrl)
+        <p><a href="{{ $actionUrl }}">{{ __('messages.security_alert_unrecognized_action') }}</a></p>
+    @endif
 </body>
 </html>

@@ -4,6 +4,12 @@
             <h1 class="font-serif text-3xl text-[#173042]">{{ __('messages.email_verification_heading') }}</h1>
             <p class="mt-4 text-sm leading-6 text-[#607985]">{{ __('messages.email_verification_notice') }}</p>
 
+            @if ($verificationError)
+                <p class="mt-5 border border-[#fda29b] bg-[#fef3f2] p-3 text-sm text-[#b42318]" role="alert">
+                    {{ $verificationError }}
+                </p>
+            @endif
+
             @if ($verificationEmail)
                 <p class="mt-4 text-sm font-semibold text-[#173042]">{{ $verificationEmail }}</p>
             @endif

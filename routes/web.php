@@ -292,10 +292,10 @@ Route::get('/login', function (Request $request) {
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
 Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
 Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
-    ->middleware(['signed', 'throttle:6,1'])
+    ->middleware('throttle:6,1')
     ->name('verification.verify');
-Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'confirm'])
-    ->middleware(['signed', 'throttle:6,1'])
+Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware('throttle:6,1')
     ->name('verification.confirm');
 Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
     ->middleware('throttle:6,1')
@@ -306,6 +306,12 @@ Route::get('/sign-in/confirm/{token}', [UserLoginConfirmationController::class, 
 Route::post('/sign-in/confirm/{token}', [UserLoginConfirmationController::class, 'confirm'])
     ->middleware('throttle:5,1')
     ->name('user-login.confirm.store');
+Route::get('/sign-in/approval/status', [UserLoginConfirmationController::class, 'approvalStatus'])
+    ->middleware('throttle:30,1')
+    ->name('user-login.approval-status');
+Route::post('/sign-in/approval/complete', [UserLoginConfirmationController::class, 'completeApprovedLogin'])
+    ->middleware('throttle:5,1')
+    ->name('user-login.approval-complete');
 Route::view('/register', 'auth.account-type')->name('register');
 Route::get('/register/agency', [GoogleAuthController::class, 'showAgencyRegistration'])->name('register.agency');
 Route::post('/register/agency', [AuthController::class, 'registerAgency'])->middleware('throttle:register')->name('register.agency.store');
