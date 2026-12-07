@@ -9,6 +9,7 @@ use App\Enums\PaymentTransactionStatus;
 use App\Enums\PaymentTransactionType;
 use App\Mail\AgencyBookingRequestReceivedMail;
 use App\Mail\BookingRequestReceivedMail;
+use App\Mail\BookingStatusUpdatedMail;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Package;
@@ -174,6 +175,7 @@ class AgencyBookingManagementTest extends TestCase
 
     public function test_agency_can_confirm_and_complete_booking_lifecycle(): void
     {
+        Mail::fake();
         $agency = Agency::factory()->create();
         $package = Package::factory()->create(['agency_id' => $agency->id, 'status' => PackageStatus::PUBLISHED, 'price_from' => 1200]);
         $availability = PackageAvailability::create([
@@ -214,6 +216,22 @@ class AgencyBookingManagementTest extends TestCase
         $this->assertSame('confirmed', $booking->status->value);
         $this->assertSame(PaymentStatus::UNPAID, $booking->payment_status);
         $this->assertSame(1, $traveler->notifications()->whereJsonContains('data->type', 'booking')->count());
+        Mail::assertSent(
+            BookingStatusUpdatedMail::class,
+            function (BookingStatusUpdatedMail $mail) use ($traveler, $booking): bool {
+                $expectedUrl = route('bookings.show', [
+                    'booking' => $booking->id,
+                    'lang' => $traveler->preferredLocale() ?? app()->getLocale(),
+                ]);
+
+                $mail->assertSeeInHtml($expectedUrl);
+                $mail->assertSeeInHtml(__('messages.booking_confirmed_email_heading'));
+
+                return $mail->hasTo($traveler->email)
+                    && $mail->booking->is($booking)
+                    && $mail->status === BookingStatus::CONFIRMED;
+            },
+        );
 
         $this->actingAs($agency->owner)
             ->get(route('agency.bookings.show', ['booking' => $booking->id]))
@@ -576,6 +594,7 @@ class AgencyBookingManagementTest extends TestCase
 
     public function test_rejected_and_agency_cancelled_bookings_notify_the_traveler(): void
     {
+        Mail::fake();
         $agency = Agency::factory()->create();
         $package = Package::factory()->create(['agency_id' => $agency->id]);
         $availability = PackageAvailability::create([
@@ -598,6 +617,12 @@ class AgencyBookingManagementTest extends TestCase
 
         $this->assertSame(1, $rejectedTraveler->notifications()->whereJsonContains('data->type', 'booking')->count());
         $this->assertSame(1, $cancelledTraveler->notifications()->whereJsonContains('data->type', 'booking')->count());
+        Mail::assertSent(
+            BookingStatusUpdatedMail::class,
+            fn (BookingStatusUpdatedMail $mail): bool => $mail->hasTo($rejectedTraveler->email)
+                && $mail->booking->is($rejectedBooking)
+                && $mail->status === BookingStatus::REJECTED,
+        );
     }
 
     public function test_traveler_cancellation_notifies_the_agency_owner(): void
