@@ -63,7 +63,7 @@ class AuthController extends Controller
 
         $user = $request->user();
         $user->update(['password' => $data['password']]);
-        $loginSecurity->invalidatePendingChallenges($user);
+        $loginSecurity->revokeDevices($user);
         $securityNotifications->send($user, 'password_changed', [
             'ip_address' => $request->ip(),
             'device' => $request->userAgent() ?? '',
@@ -506,7 +506,7 @@ class AuthController extends Controller
             'password' => $data['password'],
             'remember_token' => Str::random(60),
         ])->save();
-        $loginSecurity->invalidatePendingChallenges($user);
+        $loginSecurity->revokeDevices($user);
         $request->session()->forget(['password_reset_email', 'password_reset_verified_email']);
         $securityNotifications->send($user, 'password_changed_after_reset', [
             'ip_address' => $request->ip(),

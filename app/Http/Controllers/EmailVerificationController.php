@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Services\UserLoginSecurityService;
 use App\Services\UserSecurityNotificationService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +18,7 @@ class EmailVerificationController extends Controller
 
         return view('auth.verify-email', [
             'verificationEmail' => $user?->requiresEmailVerification() ? $user->email : null,
+            'verificationError' => null,
         ]);
     }
 
@@ -42,47 +42,33 @@ class EmailVerificationController extends Controller
 
     public function verify(Request $request, int $id, string $hash): View|RedirectResponse
     {
-        $user = $this->verificationUser($id, $hash);
+        $user = User::query()->find($id);
+        if (! $request->hasValidSignature()
+            || ! $user
+            || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
+            if ($user?->requiresEmailVerification()) {
+                $request->session()->put('pending_email_verification_user_id', $user->id);
+            }
+
+            return view('auth.verify-email', [
+                'verificationEmail' => $user?->requiresEmailVerification() ? $user->email : null,
+                'verificationError' => __('messages.email_verification_invalid'),
+            ]);
+        }
 
         if (! $user->requiresEmailVerification()) {
-            return redirect()->route('login')->with('status', __('messages.account_email_verified'));
+            return redirect()->route('login')
+                ->with('status', __('messages.account_email_already_verified'));
         }
 
-        return view('auth.confirm-email', [
-            'verificationUrl' => $request->fullUrl(),
-        ]);
-    }
-
-    public function confirm(
-        Request $request,
-        int $id,
-        string $hash,
-        UserLoginSecurityService $loginSecurity,
-    ): RedirectResponse {
-        $user = $this->verificationUser($id, $hash);
-
-        if (! $user->hasVerifiedEmail()) {
-            abort_unless($user->requiresEmailVerification(), 403);
-
-            $user->forceFill([
-                'email_verified_at' => now(),
-                'email_verification_required' => false,
-            ])->save();
-            event(new Verified($user));
-        }
-
+        $user->forceFill([
+            'email_verified_at' => now(),
+            'email_verification_required' => false,
+        ])->save();
+        event(new Verified($user));
         $request->session()->forget('pending_email_verification_user_id');
 
         return redirect()->route('login')
-            ->with('status', __('messages.account_email_verified'))
-            ->withCookie($loginSecurity->trustCurrentDevice($user, $request));
-    }
-
-    private function verificationUser(int $id, string $hash): User
-    {
-        $user = User::query()->findOrFail($id);
-        abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
-
-        return $user;
+            ->with('status', __('messages.email_verified_login_prompt'));
     }
 }

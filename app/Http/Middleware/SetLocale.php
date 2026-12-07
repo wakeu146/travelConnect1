@@ -42,6 +42,7 @@ class SetLocale
             && $request->query->has('lang')
             && ! $request->expectsJson()
             && ! $request->ajax()
+            && ! $request->routeIs('verification.verify')
             && ! in_array('signed', $routeMiddleware, true)
         ) {
             if ($request->hasSession()) {

@@ -34,7 +34,7 @@ class TravelerRegistrationTest extends TestCase
         Mail::assertSent(VerifyAccountMail::class, fn (VerifyAccountMail $mail): bool => $mail->hasTo('nadia@example.com'));
     }
 
-    public function test_verification_link_requires_a_post_confirmation(): void
+    public function test_verification_link_marks_email_verified_without_authenticating(): void
     {
         Mail::fake();
         $this->post(route('register.traveler.store'), [
@@ -60,10 +60,9 @@ class TravelerRegistrationTest extends TestCase
         ])->assertRedirect(route('verification.notice'));
         $this->assertGuest();
 
-        $this->get($verificationUrl)->assertOk()->assertViewIs('auth.confirm-email');
-        $this->assertFalse($user->fresh()->hasVerifiedEmail());
-
-        $this->post($verificationUrl)->assertRedirect(route('login'));
+        $this->withSession([])->get($verificationUrl)
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('status', __('messages.email_verified_login_prompt'));
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
         $this->assertFalse($user->fresh()->requiresEmailVerification());
         $this->assertGuest();

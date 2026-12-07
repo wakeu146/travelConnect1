@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\TrustedUserDevice;
 use App\Models\User;
+use App\Models\UserDevice;
 use App\Models\UserLoginChallenge;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,10 @@ use Symfony\Component\HttpFoundation\Cookie;
 class UserLoginSecurityService
 {
     private const TRUSTED_DEVICE_COOKIE = 'travelconnect_trusted_device';
+
+    private const DEVICE_TOKEN_COOKIE = 'device_token';
+
+    private const PENDING_LOGIN_CHALLENGE_SESSION_KEY = 'pending_user_login_challenge_id';
 
     private const FAILED_LOGIN_LIMIT = 5;
 
@@ -34,20 +39,12 @@ class UserLoginSecurityService
             return $this->issueChallenge($user, $request, $remember);
         }
 
-        $previousIp = $device->last_ip;
         $currentIp = $request->ip();
         $device->update([
             'user_agent' => $this->notifications->deviceName($request),
             'last_ip' => $currentIp,
             'last_used_at' => now(),
         ]);
-
-        if ($previousIp !== null && $currentIp !== null && $previousIp !== $currentIp) {
-            $this->notifications->send($user, 'new_location_sign_in', [
-                'ip_address' => $currentIp,
-                'device' => $this->notifications->deviceName($request),
-            ]);
-        }
 
         return $this->completeLogin($user, $request, $remember);
     }
@@ -59,7 +56,7 @@ class UserLoginSecurityService
     ): RedirectResponse {
         $deviceCookie = $this->trustCurrentDevice($user, $request);
 
-        return $this->completeLogin($user, $request, false, $message)
+        return $this->completeLogin($user, $request, false, $message, false)
             ->withCookie($deviceCookie);
     }
 
@@ -85,13 +82,75 @@ class UserLoginSecurityService
         ]);
     }
 
-    public function hasPendingChallenge(string $token): bool
+    public function challengeApprovalState(string $token): ?bool
     {
-        return UserLoginChallenge::query()
+        $challenge = UserLoginChallenge::query()
             ->where('token_hash', hash('sha256', $token))
             ->whereNull('consumed_at')
             ->where('expires_at', '>', now())
-            ->exists();
+            ->first();
+
+        if (! $challenge) {
+            return null;
+        }
+
+        return $challenge->approved_at !== null;
+    }
+
+    public function approveChallenge(string $token): bool
+    {
+        return DB::transaction(function () use ($token): bool {
+            $challenge = UserLoginChallenge::query()
+                ->where('token_hash', hash('sha256', $token))
+                ->whereNull('consumed_at')
+                ->where('expires_at', '>', now())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $challenge) {
+                return false;
+            }
+
+            $user = User::withTrashed()->find($challenge->user_id);
+            if (! $user || $user->trashed()) {
+                $challenge->forceFill(['consumed_at' => now()])->save();
+
+                return false;
+            }
+
+            if ($challenge->approved_at === null) {
+                $challenge->forceFill(['approved_at' => now()])->save();
+            }
+
+            return true;
+        });
+    }
+
+    public function pendingLoginApprovalState(Request $request): string
+    {
+        $challengeId = filter_var(
+            $request->session()->get(self::PENDING_LOGIN_CHALLENGE_SESSION_KEY),
+            FILTER_VALIDATE_INT,
+        );
+
+        if ($challengeId === false || $challengeId === null) {
+            return 'none';
+        }
+
+        $challenge = UserLoginChallenge::query()
+            ->whereKey($challengeId)
+            ->where('session_hash', hash('sha256', $request->session()->getId()))
+            ->whereNull('consumed_at')
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if (! $challenge) {
+            $request->session()->forget(self::PENDING_LOGIN_CHALLENGE_SESSION_KEY);
+
+            return 'expired';
+        }
+
+        return $challenge->approved_at === null ? 'pending' : 'approved';
     }
 
     public function invalidatePendingChallenges(User $user): void
@@ -101,11 +160,28 @@ class UserLoginSecurityService
             ->update(['consumed_at' => now()]);
     }
 
-    public function confirmChallenge(Request $request, string $token): ?RedirectResponse
+    public function revokeDevices(User $user): void
     {
-        return DB::transaction(function () use ($request, $token): ?RedirectResponse {
+        $user->trustedUserDevices()->delete();
+        $user->userDevices()->delete();
+        $this->invalidatePendingChallenges($user);
+    }
+
+    public function completeApprovedChallenge(Request $request): ?RedirectResponse
+    {
+        return DB::transaction(function () use ($request): ?RedirectResponse {
+            $challengeId = filter_var(
+                $request->session()->get(self::PENDING_LOGIN_CHALLENGE_SESSION_KEY),
+                FILTER_VALIDATE_INT,
+            );
+            if ($challengeId === false || $challengeId === null) {
+                return null;
+            }
+
             $challenge = UserLoginChallenge::query()
-                ->where('token_hash', hash('sha256', $token))
+                ->whereKey($challengeId)
+                ->where('session_hash', hash('sha256', $request->session()->getId()))
+                ->whereNotNull('approved_at')
                 ->whereNull('consumed_at')
                 ->where('expires_at', '>', now())
                 ->lockForUpdate()
@@ -118,6 +194,7 @@ class UserLoginSecurityService
             $user = User::withTrashed()->find($challenge->user_id);
             if (! $user || $user->trashed()) {
                 $challenge->forceFill(['consumed_at' => now()])->save();
+                $request->session()->forget(self::PENDING_LOGIN_CHALLENGE_SESSION_KEY);
 
                 return null;
             }
@@ -135,17 +212,8 @@ class UserLoginSecurityService
                 'last_used_at' => now(),
             ]);
 
-            $response = $this->completeLogin($user, $request, $remember)
+            return $this->completeLogin($user, $request, $remember)
                 ->withCookie($this->trustedDeviceCookie($deviceToken));
-
-            DB::afterCommit(function () use ($user, $request, $deviceName): void {
-                $this->notifications->send($user, 'new_device_sign_in', [
-                    'ip_address' => $request->ip(),
-                    'device' => $deviceName,
-                ]);
-            });
-
-            return $response;
         });
     }
 
@@ -178,26 +246,30 @@ class UserLoginSecurityService
 
     private function issueChallenge(User $user, Request $request, bool $remember): RedirectResponse
     {
+        $request->session()->forget(self::PENDING_LOGIN_CHALLENGE_SESSION_KEY);
         $user->loginChallenges()
             ->whereNull('consumed_at')
             ->update(['consumed_at' => now()]);
 
         $token = Str::random(64);
-        $user->loginChallenges()->create([
+        $challenge = $user->loginChallenges()->create([
             'token_hash' => hash('sha256', $token),
             'ip_address' => $request->ip(),
             'user_agent' => $this->notifications->deviceName($request),
             'remember' => $remember,
+            'session_hash' => hash('sha256', $request->session()->getId()),
             'expires_at' => now()->addMinute(),
         ]);
 
         if (! $this->notifications->sendLoginConfirmation($user, $token, $request)) {
-            $user->loginChallenges()->where('token_hash', hash('sha256', $token))->delete();
+            $challenge->delete();
 
             return redirect()->route('login')->withErrors([
                 'email' => __('messages.security_confirmation_email_failed'),
             ]);
         }
+
+        $request->session()->put(self::PENDING_LOGIN_CHALLENGE_SESSION_KEY, $challenge->id);
 
         return redirect()->route('login')->with('status', __('messages.security_device_confirmation_sent'));
     }
@@ -207,6 +279,7 @@ class UserLoginSecurityService
         Request $request,
         bool $remember,
         string $message = 'Login successful',
+        bool $sendNewDeviceAlert = true,
     ): RedirectResponse {
         $failedAttemptKey = $this->failedAttemptKey($user, $request);
         $failedAttempts = (int) Cache::get($failedAttemptKey, 0);
@@ -219,15 +292,69 @@ class UserLoginSecurityService
             ]);
         }
 
+        $deviceCookie = $this->trackSuccessfulLogin($user, $request, $sendNewDeviceAlert);
+        $request->session()->forget(self::PENDING_LOGIN_CHALLENGE_SESSION_KEY);
         Auth::login($user, $remember);
         $request->session()->regenerate();
 
-        return redirect()->route('auth.success')->with([
-            'message' => $message,
-            'success_redirect' => $user->isAgencyOwner()
-                ? route('agency.dashboard')
-                : route('dashboard'),
+        return redirect()->route('auth.success')
+            ->with([
+                'message' => $message,
+                'success_redirect' => $user->isAgencyOwner()
+                    ? route('agency.dashboard')
+                    : route('dashboard'),
+            ])
+            ->withCookie($deviceCookie);
+    }
+
+    private function trackSuccessfulLogin(
+        User $user,
+        Request $request,
+        bool $sendNewDeviceAlert,
+    ): Cookie {
+        $shouldSendNewDeviceAlert = $sendNewDeviceAlert && $user->device_alerts_enabled_at !== null;
+        if ($user->device_alerts_enabled_at === null) {
+            $user->forceFill(['device_alerts_enabled_at' => now()])->save();
+        }
+
+        $token = $request->cookie(self::DEVICE_TOKEN_COOKIE);
+        $device = is_string($token) && $token !== ''
+            ? $user->userDevices()->where('token_hash', hash('sha256', $token))->first()
+            : null;
+
+        if ($device instanceof UserDevice) {
+            $device->update([
+                'user_agent' => $request->userAgent(),
+                'last_ip' => $request->ip(),
+                'last_used_at' => now(),
+            ]);
+
+            return $this->deviceTokenCookie($token);
+        }
+
+        $token = Str::random(64);
+        $ipAddress = $request->ip();
+        $deviceDescription = $this->notifications->deviceDescription($request);
+
+        $user->userDevices()->create([
+            'token_hash' => hash('sha256', $token),
+            'user_agent' => $request->userAgent(),
+            'first_ip' => $ipAddress,
+            'last_ip' => $ipAddress,
+            'last_used_at' => now(),
         ]);
+
+        if ($shouldSendNewDeviceAlert) {
+            DB::afterCommit(function () use ($user, $ipAddress, $deviceDescription): void {
+                $this->notifications->send($user, 'new_device_login', [
+                    'ip_address' => $ipAddress,
+                    'device' => $deviceDescription,
+                    'action_url' => route('password.request'),
+                ]);
+            });
+        }
+
+        return $this->deviceTokenCookie($token);
     }
 
     private function failedAttemptKey(User $user, Request $request): string
@@ -241,6 +368,21 @@ class UserLoginSecurityService
             self::TRUSTED_DEVICE_COOKIE,
             $token,
             90 * 24 * 60,
+            '/',
+            null,
+            app()->isProduction(),
+            true,
+            false,
+            'lax',
+        );
+    }
+
+    private function deviceTokenCookie(string $token): Cookie
+    {
+        return cookie(
+            self::DEVICE_TOKEN_COOKIE,
+            $token,
+            365 * 24 * 60,
             '/',
             null,
             app()->isProduction(),

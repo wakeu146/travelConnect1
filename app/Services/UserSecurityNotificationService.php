@@ -44,7 +44,8 @@ class UserSecurityNotificationService
     ): bool {
         $ipAddress = $context['ip_address'] ?? null;
         $device = $context['device'] ?? null;
-        unset($context['ip_address'], $context['device']);
+        $actionUrl = $context['action_url'] ?? null;
+        unset($context['ip_address'], $context['device'], $context['action_url']);
         $locale ??= app()->getLocale();
 
         try {
@@ -54,6 +55,10 @@ class UserSecurityNotificationService
                 time: now()->timezone(config('app.timezone'))->format('Y-m-d H:i T'),
                 ipAddress: $ipAddress,
                 device: $device,
+                actionUrl: $actionUrl,
+                mailSubject: $event === 'new_device_login'
+                    ? Lang::get('messages.new_device_login_subject', [], $locale)
+                    : Lang::get('messages.security_alert_subject', [], $locale),
             ));
         } catch (TransportExceptionInterface $exception) {
             Log::warning('User security notification could not be delivered.', [
@@ -134,5 +139,33 @@ class UserSecurityNotificationService
     public function deviceName(Request $request): string
     {
         return mb_substr((string) $request->userAgent(), 0, 160);
+    }
+
+    public function deviceDescription(Request $request): string
+    {
+        $userAgent = (string) $request->userAgent();
+        $browser = match (true) {
+            str_contains($userAgent, 'Edg/') => 'Microsoft Edge',
+            str_contains($userAgent, 'OPR/') || str_contains($userAgent, 'Opera/') => 'Opera',
+            str_contains($userAgent, 'SamsungBrowser/') => 'Samsung Internet',
+            str_contains($userAgent, 'Firefox/') => 'Firefox',
+            str_contains($userAgent, 'Chrome/') => 'Chrome',
+            str_contains($userAgent, 'Safari/') => 'Safari',
+            default => 'Unknown browser',
+        };
+        $operatingSystem = match (true) {
+            str_contains($userAgent, 'Windows NT 10.0') => 'Windows 10',
+            str_contains($userAgent, 'Windows NT 6.3') => 'Windows 8.1',
+            str_contains($userAgent, 'Windows NT 6.2') => 'Windows 8',
+            str_contains($userAgent, 'Windows NT 6.1') => 'Windows 7',
+            str_contains($userAgent, 'Windows') => 'Windows',
+            str_contains($userAgent, 'Android') => 'Android',
+            preg_match('/iPhone|iPad|iPod/i', $userAgent) === 1 => 'iOS',
+            preg_match('/Mac OS X|Macintosh/i', $userAgent) === 1 => 'macOS',
+            str_contains($userAgent, 'Linux') => 'Linux',
+            default => 'Unknown OS',
+        };
+
+        return $browser.' on '.$operatingSystem;
     }
 }

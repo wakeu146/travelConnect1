@@ -301,12 +301,7 @@ class GoogleAuthControllerTest extends TestCase
         $this->assertSame(UserRole::TRAVELER, $user->role);
         $this->assertNotNull($user->email_verified_at);
         $this->assertSame(1, User::query()->where('email', 'new.person@example.net')->count());
-        Mail::assertSent(
-            UserSecurityAlertMail::class,
-            fn (UserSecurityAlertMail $mail): bool => $mail->hasTo($user->email)
-                && $mail->eventMessage === __('messages.security_events.first_google_sign_in')
-                && ! str_contains($mail->eventMessage, 'messages.'),
-        );
+        Mail::assertNotSent(UserSecurityAlertMail::class);
     }
 
     public function test_google_callback_failure_creates_a_safe_integration_alert(): void

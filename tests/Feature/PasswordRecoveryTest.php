@@ -163,6 +163,14 @@ class PasswordRecoveryTest extends TestCase
     {
         $email = 'traveler@example.com';
         $user = User::factory()->create(['email' => $email, 'password' => 'old-password']);
+        $user->trustedUserDevices()->create([
+            'token_hash' => hash('sha256', 'trusted-device-token'),
+            'user_agent' => 'Known browser',
+        ]);
+        $user->userDevices()->create([
+            'token_hash' => hash('sha256', 'tracked-device-token'),
+            'user_agent' => 'Known browser',
+        ]);
         DB::table('password_reset_codes')->insert([
             'email' => $email,
             'code_hash' => Hash::make('123456'),
@@ -184,5 +192,7 @@ class PasswordRecoveryTest extends TestCase
         $response->assertRedirect(route('login'));
         $this->assertTrue(Hash::check('new-secure-password', $user->refresh()->password));
         $this->assertDatabaseMissing('password_reset_codes', ['email' => $email]);
+        $this->assertDatabaseCount('trusted_user_devices', 0);
+        $this->assertDatabaseCount('user_devices', 0);
     }
 }

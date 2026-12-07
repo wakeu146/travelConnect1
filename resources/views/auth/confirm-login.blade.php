@@ -3,12 +3,18 @@
         <section class="w-full max-w-lg border border-[#d7e0e1] bg-white p-8">
             <h1 class="font-serif text-3xl text-[#173042]">{{ __('messages.login_confirmation_heading') }}</h1>
             <p class="mt-4 text-sm leading-6 text-[#607985]">{{ __('messages.login_confirmation_notice') }}</p>
-            <form action="{{ route('user-login.confirm.store', ['token' => $token]) }}" method="POST" class="mt-6">
-                @csrf
-                <button type="submit" class="border border-[#173042] bg-[#173042] px-5 py-3 text-sm font-semibold text-white">
-                    {{ __('messages.login_confirmation_action') }}
-                </button>
-            </form>
+            @if ($approved)
+                <p class="mt-6 border border-[#b8d7cc] bg-[#f1f8f5] p-4 text-sm font-semibold text-[#315b4a]" role="status">
+                    {{ __('messages.login_confirmation_approved') }}
+                </p>
+            @else
+                <form action="{{ route('user-login.confirm.store', ['token' => $token]) }}" method="POST" class="mt-6">
+                    @csrf
+                    <button type="submit" class="border border-[#173042] bg-[#173042] px-5 py-3 text-sm font-semibold text-white">
+                        {{ __('messages.login_confirmation_action') }}
+                    </button>
+                </form>
+            @endif
             <a href="{{ route('login') }}" class="mt-6 inline-block text-sm font-semibold text-[#e76f51]">
                 {{ __('messages.back_to_log_in') }}
             </a>

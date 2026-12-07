@@ -35,6 +35,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return [
             'email_verified_at' => 'datetime',
             'email_verification_required' => 'boolean',
+            'device_alerts_enabled_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
             'admin_session_version' => 'integer',
@@ -71,6 +72,11 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function trustedUserDevices(): HasMany
     {
         return $this->hasMany(TrustedUserDevice::class);
+    }
+
+    public function userDevices(): HasMany
+    {
+        return $this->hasMany(UserDevice::class);
     }
 
     public function loginChallenges(): HasMany

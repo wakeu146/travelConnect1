@@ -19,6 +19,67 @@
                     @if (session('status'))
                         <div class="mt-5 border border-[#b8d7cc] bg-[#f1f8f5] px-4 py-3 text-sm font-semibold text-[#315b4a]" role="status">{{ session('status') }}</div>
                     @endif
+                    @if (session()->has('pending_user_login_challenge_id'))
+                        <div
+                            id="login-approval-status"
+                            class="mt-5 border border-[#d7e0e1] bg-white p-4 text-sm text-[#607985]"
+                            role="status"
+                            aria-live="polite"
+                            data-status-url="{{ route('user-login.approval-status') }}"
+                            data-waiting-message="{{ __('messages.login_confirmation_waiting') }}"
+                            data-retry-message="{{ __('messages.login_confirmation_check_retry') }}"
+                            data-expired-message="{{ __('messages.login_confirmation_expired') }}"
+                        >{{ __('messages.login_confirmation_waiting') }}</div>
+                        <form id="complete-approved-login" action="{{ route('user-login.approval-complete') }}" method="POST" class="hidden">
+                            @csrf
+                        </form>
+                        <script>
+                            (() => {
+                                const status = document.getElementById('login-approval-status');
+                                const form = document.getElementById('complete-approved-login');
+
+                                if (!status || !form) {
+                                    return;
+                                }
+
+                                const checkApproval = async () => {
+                                    try {
+                                        const response = await fetch(status.dataset.statusUrl, {
+                                            headers: { Accept: 'application/json' },
+                                            cache: 'no-store',
+                                            credentials: 'same-origin',
+                                        });
+
+                                        if (!response.ok) {
+                                            status.textContent = status.dataset.retryMessage;
+                                            window.setTimeout(checkApproval, 5000);
+                                            return;
+                                        }
+
+                                        const result = await response.json();
+
+                                        if (result.state === 'approved') {
+                                            form.submit();
+                                            return;
+                                        }
+
+                                        if (result.state === 'expired' || result.state === 'none') {
+                                            status.textContent = status.dataset.expiredMessage;
+                                            return;
+                                        }
+
+                                        status.textContent = status.dataset.waitingMessage;
+                                        window.setTimeout(checkApproval, 3000);
+                                    } catch {
+                                        status.textContent = status.dataset.retryMessage;
+                                        window.setTimeout(checkApproval, 5000);
+                                    }
+                                };
+
+                                window.setTimeout(checkApproval, 2000);
+                            })();
+                        </script>
+                    @endif
                     @if ($errors->any())
                         <div class="mt-5 flex items-center gap-3 rounded-xl border border-[#fda29b] bg-[#fef3f2] px-4 py-3 text-sm font-semibold text-[#b42318]" role="alert"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f04438] text-xs text-white" aria-hidden="true">!</span><span>{{ $errors->first() }}</span></div>
                     @endif
