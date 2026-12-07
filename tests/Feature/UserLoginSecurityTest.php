@@ -202,6 +202,38 @@ class UserLoginSecurityTest extends TestCase
         Mail::assertNotSent(UserSecurityAlertMail::class);
     }
 
+    public function test_approval_is_not_blocked_by_an_unrelated_authenticated_post_rate_limit(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create();
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('login'));
+
+        $confirmationToken = null;
+        Mail::assertSent(
+            UserLoginConfirmationMail::class,
+            function (UserLoginConfirmationMail $mail) use (&$confirmationToken): bool {
+                $confirmationToken = basename((string) parse_url($mail->confirmationUrl, PHP_URL_PATH));
+
+                return true;
+            },
+        );
+        $this->assertIsString($confirmationToken);
+
+        $this->actingAs($user);
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post(route('account.issues.store'))
+                ->assertSessionHasErrors('type');
+        }
+
+        $this->post(route('user-login.confirm.store', ['token' => $confirmationToken]))
+            ->assertOk()
+            ->assertSee(__('messages.login_confirmation_approved'));
+    }
+
     public function test_sign_in_confirmation_expires_after_one_minute(): void
     {
         Mail::fake();
