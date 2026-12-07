@@ -152,9 +152,13 @@ if (scrollToTopButtons.length > 0) {
 }
 
 window.addEventListener('pageshow', (event) => {
+	if (document.querySelector('[data-admin-shell]') && window.scrollX !== 0) {
+		window.scrollTo(0, window.scrollY);
+	}
+
 	if (!event.persisted) return;
 
-	if (document.querySelector('[data-account-shell], [data-agency-shell]')) {
+	if (document.querySelector('[data-account-shell], [data-agency-shell], [data-admin-shell]')) {
 		window.location.reload();
 	}
 });

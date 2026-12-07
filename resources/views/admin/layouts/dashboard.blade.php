@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="overflow-x-clip">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,9 +7,9 @@
     <title>@yield('title', __('messages.admin_dashboard')) | TravelConnect</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen antialiased">
+<body class="min-h-screen w-full antialiased">
     <div
-        class="admin-dashboard min-h-screen"
+        class="admin-dashboard w-full min-w-0 min-h-screen"
         data-admin-shell
         data-admin-theme="light"
         data-search-empty="{{ __('messages.admin_nav.search_empty') }}"
@@ -214,7 +214,7 @@
 
         <div class="admin-backdrop fixed inset-0 z-30 hidden lg:hidden" data-admin-backdrop></div>
 
-        <div class="lg:grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <div class="w-full min-w-0 lg:grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-[17rem_minmax(0,1fr)]">
             <aside id="admin-sidebar" class="admin-sidebar fixed inset-y-0 left-0 z-[60] hidden w-[min(18rem,calc(100vw-2rem))] overflow-y-auto border-r p-4 lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:block lg:h-dvh lg:w-[17rem] lg:overflow-y-auto lg:px-4 lg:pb-24 lg:pt-20">
                 <div class="mb-4 flex items-center justify-between px-2 lg:hidden">
                     <p class="text-xs font-bold uppercase tracking-[.14em] admin-muted">{{ __('messages.admin_nav.navigation') }}</p>
@@ -276,7 +276,7 @@
                 </div>
             </aside>
 
-            <main id="admin-main" class="min-w-0 px-4 py-7 pb-36 sm:px-6 lg:col-start-2 lg:px-9 lg:py-9 lg:pb-32" tabindex="-1">
+            <main id="admin-main" class="w-full min-w-0 px-4 py-7 pb-36 sm:px-6 lg:col-start-2 lg:px-9 lg:py-9 lg:pb-32" tabindex="-1">
                 @yield('dashboard-content')
             </main>
         </div>

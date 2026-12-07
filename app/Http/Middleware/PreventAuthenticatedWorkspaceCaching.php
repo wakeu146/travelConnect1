@@ -15,9 +15,10 @@ class PreventAuthenticatedWorkspaceCaching
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $isAuthenticated = $request->user() !== null;
         $response = $next($request);
 
-        if (! $request->user()) {
+        if (! $isAuthenticated) {
             return $response;
         }
 

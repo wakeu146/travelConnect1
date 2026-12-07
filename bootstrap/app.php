@@ -3,6 +3,8 @@
 use App\Http\Middleware\EnsureAdminSession;
 use App\Http\Middleware\EnsureAgencyOwner;
 use App\Http\Middleware\EnsurePendingAdminLogin;
+use App\Http\Middleware\EnsureTraveler;
+use App\Http\Middleware\PreventAuthenticatedWorkspaceCaching;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UpdateUserPresence;
 use Illuminate\Foundation\Application;
@@ -17,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
-            Route::middleware('web')
+            Route::middleware(['web', PreventAuthenticatedWorkspaceCaching::class])
                 ->prefix('admin')
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));
@@ -29,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', UpdateUserPresence::class);
         $middleware->alias([
             'agency-owner' => EnsureAgencyOwner::class,
+            'traveler' => EnsureTraveler::class,
             'admin.pending' => EnsurePendingAdminLogin::class,
             'admin.session' => EnsureAdminSession::class,
         ]);

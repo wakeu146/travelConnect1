@@ -119,10 +119,14 @@ Route::get('/', function () {
 })->middleware(PreventAuthenticatedWorkspaceCaching::class)->name('home');
 
 Route::get('/discover/search', [AgencyDiscoveryController::class, 'search'])
-    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
     ->name('discover.search');
-Route::get('/discover', [AgencyDiscoveryController::class, 'index'])->middleware('auth')->name('discover');
-Route::get('/account/discover', [AgencyDiscoveryController::class, 'index'])->middleware('auth')->name('account.discover');
+Route::get('/discover', [AgencyDiscoveryController::class, 'index'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('discover');
+Route::get('/account/discover', [AgencyDiscoveryController::class, 'index'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('account.discover');
 Route::get('/agencies/{slug}', function (string $slug) {
     /** @var User|null $user */
     $user = Auth::user();
@@ -240,13 +244,28 @@ Route::get('/agencies/{slug}', function (string $slug) {
 
     return view('agency-show', ['agency' => $agencyData, 'agencyModel' => $agencyModel, 'packages' => $agencyModel?->packages ?? collect(), 'isSaved' => $agencyModel && $user->favoriteAgencies()->whereKey($agencyModel->id)->exists(), 'publishedReviews' => $publishedReviews, 'publishedReviewCount' => $publishedReviewCount, 'visibleReviewCount' => $visibleReviewCount, 'visibleRating' => $visibleRating, 'ratingCounts' => $ratingCounts, 'pendingReview' => $pendingReview, 'eligibleReviewBookings' => $eligibleReviewBookings]);
 })->middleware(PreventAuthenticatedWorkspaceCaching::class)->name('agency.show');
-Route::post('/agencies/{slug}/inquiries', [InquiryController::class, 'store'])->middleware('auth')->name('inquiries.store');
-Route::post('/agencies/{slug}/reviews', [ReviewController::class, 'store'])->middleware('auth')->name('reviews.store');
-Route::post('/reviews/{review}/report', [ReviewReportController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->whereNumber('review')->name('reviews.report');
-Route::post('/agencies/{slug}/favorite', [FavoriteController::class, 'toggle'])->middleware('auth')->name('favorites.toggle');
-Route::post('/agency/inquiries/{inquiry}/reply', [AgencyController::class, 'replyToInquiry'])->middleware(['auth', 'agency-owner'])->name('agency.inquiries.reply');
-Route::post('/agency/inquiries/{inquiry}/close', [AgencyController::class, 'closeInquiry'])->middleware(['auth', 'agency-owner'])->name('agency.inquiries.close');
-Route::delete('/agency/inquiries/{inquiry}', [AgencyController::class, 'destroyInquiry'])->middleware(['auth', 'agency-owner'])->name('agency.inquiries.destroy');
+Route::post('/agencies/{slug}/inquiries', [InquiryController::class, 'store'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('inquiries.store');
+Route::post('/agencies/{slug}/reviews', [ReviewController::class, 'store'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('reviews.store');
+Route::post('/reviews/{review}/report', [ReviewReportController::class, 'store'])
+    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class, 'throttle:10,1', 'traveler'])
+    ->whereNumber('review')
+    ->name('reviews.report');
+Route::post('/agencies/{slug}/favorite', [FavoriteController::class, 'toggle'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('favorites.toggle');
+Route::post('/agency/inquiries/{inquiry}/reply', [AgencyController::class, 'replyToInquiry'])
+    ->middleware(['auth', 'agency-owner', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('agency.inquiries.reply');
+Route::post('/agency/inquiries/{inquiry}/close', [AgencyController::class, 'closeInquiry'])
+    ->middleware(['auth', 'agency-owner', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('agency.inquiries.close');
+Route::delete('/agency/inquiries/{inquiry}', [AgencyController::class, 'destroyInquiry'])
+    ->middleware(['auth', 'agency-owner', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('agency.inquiries.destroy');
 Route::view('/how-it-works', 'how-it-works')->name('how-it-works');
 Route::view('/contact', 'contact')->name('contact');
 Route::view('/faq', 'faq')->name('faq');
@@ -384,20 +403,30 @@ Route::middleware(['auth', 'agency-owner', PreventAuthenticatedWorkspaceCaching:
     Route::patch('/notifications/{notification}/read', [AgencyNotificationController::class, 'markRead'])->name('notifications.read');
 });
 
-Route::middleware('auth')->prefix('account/conversations')->name('account.conversations.')->group(function (): void {
-    Route::get('/', [TravelerConversationController::class, 'index'])->name('index');
-    Route::get('/{conversation}', [TravelerConversationController::class, 'show'])->name('show');
-    Route::post('/{conversation}/messages', [TravelerConversationController::class, 'send'])->name('messages.store');
-});
+Route::middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->prefix('account/conversations')
+    ->name('account.conversations.')
+    ->group(function (): void {
+        Route::get('/', [TravelerConversationController::class, 'index'])->name('index');
+        Route::get('/{conversation}', [TravelerConversationController::class, 'show'])->name('show');
+        Route::post('/{conversation}/messages', [TravelerConversationController::class, 'send'])->name('messages.store');
+    });
 
 Route::get('/packages/{package}', [BookingController::class, 'packageShow'])->name('packages.show');
-Route::middleware(['auth'])->get('/packages/{package}/book', [BookingController::class, 'create'])->name('bookings.create');
-Route::middleware(['auth'])->prefix('bookings')->name('bookings.')->group(function () {
-    Route::get('/{booking}', [BookingController::class, 'show'])->name('show');
-    Route::get('/{booking}/confirmation', [BookingController::class, 'confirmation'])->name('confirmation');
-    Route::post('/{booking}/cancel', [BookingController::class, 'cancel'])->name('cancel');
-});
-Route::middleware(['auth'])->post('/packages/{package}/book', [BookingController::class, 'store'])->name('bookings.store');
+Route::middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->get('/packages/{package}/book', [BookingController::class, 'create'])
+    ->name('bookings.create');
+Route::middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->prefix('bookings')
+    ->name('bookings.')
+    ->group(function (): void {
+        Route::get('/{booking}', [BookingController::class, 'show'])->name('show');
+        Route::get('/{booking}/confirmation', [BookingController::class, 'confirmation'])->name('confirmation');
+        Route::post('/{booking}/cancel', [BookingController::class, 'cancel'])->name('cancel');
+    });
+Route::middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->post('/packages/{package}/book', [BookingController::class, 'store'])
+    ->name('bookings.store');
 
 Route::get('/dashboard', function () {
     /** @var User $user */
@@ -434,9 +463,13 @@ Route::get('/dashboard', function () {
             ->get(),
     ]);
 })->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])->name('dashboard');
-Route::get('/account/bookings', [BookingController::class, 'index'])->middleware('auth')->name('account.bookings');
-Route::post('/account/bookings', [BookingController::class, 'storeFromAccount'])->middleware('auth')->name('account.bookings.store');
-Route::middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])->prefix('account/custom-requests')->name('account.custom-requests.')->group(function (): void {
+Route::get('/account/bookings', [BookingController::class, 'index'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('account.bookings');
+Route::post('/account/bookings', [BookingController::class, 'storeFromAccount'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('account.bookings.store');
+Route::middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])->prefix('account/custom-requests')->name('account.custom-requests.')->group(function (): void {
     Route::get('/', [TravelerCustomRequestController::class, 'index'])->name('index');
     Route::get('/create', [TravelerCustomRequestController::class, 'create'])->name('create');
     Route::post('/', [TravelerCustomRequestController::class, 'store'])->name('store');
@@ -444,16 +477,24 @@ Route::middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])->prefix
     Route::post('/{travelRequest}/proposals/{proposal}/select', [TravelerCustomRequestController::class, 'select'])
         ->whereNumber(['travelRequest', 'proposal'])->name('proposals.select');
 });
-Route::middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])->prefix('account/issues')->name('account.issues.')->group(function (): void {
+Route::middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])->prefix('account/issues')->name('account.issues.')->group(function (): void {
     Route::get('/', [TravelerIssueController::class, 'index'])->name('index');
     Route::get('/create', [TravelerIssueController::class, 'create'])->name('create');
     Route::post('/', [TravelerIssueController::class, 'store'])->middleware('throttle:5,1')->name('store');
     Route::get('/{issue}', [TravelerIssueController::class, 'show'])->whereNumber('issue')->name('show');
 });
-Route::view('/settings', 'auth.settings')->middleware('auth')->name('settings');
-Route::put('/settings/profile', [AuthController::class, 'updateProfile'])->middleware('auth')->name('settings.profile');
-Route::put('/settings/password', [AuthController::class, 'updatePassword'])->middleware('auth')->name('settings.password');
-Route::post('/settings/profile-photo', [AuthController::class, 'updateProfilePhoto'])->middleware('auth')->name('settings.profile-photo');
+Route::view('/settings', 'auth.settings')
+    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('settings');
+Route::put('/settings/profile', [AuthController::class, 'updateProfile'])
+    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('settings.profile');
+Route::put('/settings/password', [AuthController::class, 'updatePassword'])
+    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('settings.password');
+Route::post('/settings/profile-photo', [AuthController::class, 'updateProfilePhoto'])
+    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('settings.profile-photo');
 Route::get('/account/saved', function () {
     /** @var User $user */
     $user = Auth::user();
@@ -462,7 +503,7 @@ Route::get('/account/saved', function () {
         'user' => $user,
         'savedAgencies' => $user->favoriteAgencies()->with(['countries', 'services', 'owner'])->withAvg(['reviews as published_rating' => fn ($query) => $query->where('status', 'published')], 'rating')->latest('favorites.created_at')->get(),
     ]);
-})->middleware('auth')->name('account.saved');
+})->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])->name('account.saved');
 Route::get('/account/activity', function () {
     /** @var User $user */
     $user = Auth::user();
@@ -476,15 +517,17 @@ Route::get('/account/activity', function () {
         'inquiries' => $user->inquiries()->with('agency')->latest()->get(),
         'reviews' => $user->reviews()->with('agency')->latest()->get(),
     ]);
-})->middleware('auth')->name('account.activity');
+})->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])->name('account.activity');
 Route::delete('/account/notifications/{notification}', function (string $notification) {
     /** @var User $user */
     $user = Auth::user();
     $user->notifications()->whereKey($notification)->firstOrFail()->delete();
 
     return redirect()->route('account.activity', ['lang' => app()->getLocale()]);
-})->middleware('auth')->name('account.notifications.destroy');
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+})->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])->name('account.notifications.destroy');
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('logout');
 
 Route::get('/reset-blade', function () {
     return view('emails/password-reset-code');
