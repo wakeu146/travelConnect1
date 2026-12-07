@@ -302,7 +302,7 @@ class AgencyController extends Controller
             'cover_image' => ['directory' => 'agency-covers', 'column' => 'cover_image_path', 'remove' => 'remove_cover_image'],
         ] as $input => $options) {
             if ($request->hasFile($input)) {
-                $path = $request->file($input)->storePublicly($options['directory'].'/'.$agency->id, $diskName);
+                $path = $request->file($input)->store($options['directory'].'/'.$agency->id, $diskName);
                 if (! $path) {
                     $disk->delete($newPaths);
 
