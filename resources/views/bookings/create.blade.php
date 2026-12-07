@@ -13,7 +13,7 @@
                 <div class="border border-[#e7eceb] bg-white p-6 shadow-sm">
                     <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">Package</p>
                     <h2 class="mt-2 text-2xl font-bold">{{ $package->title }}</h2>
-                    <p class="mt-2 text-sm text-[#607985]">{{ $package->destination }} · {{ $package->duration_days }} days</p>
+                    <p class="mt-2 text-sm text-[#607985]">{{ $package->destination }} · {{ $package->duration_days ? __('messages.duration_days_label', ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</p>
 
                     <div class="mt-6 rounded-xl bg-[#f7f8f6] p-4">
                         <p class="text-xs font-bold uppercase tracking-[.18em] text-[#607985]">Available departures</p>

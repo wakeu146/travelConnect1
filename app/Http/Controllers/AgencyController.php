@@ -653,7 +653,7 @@ class AgencyController extends Controller
                 ->pluck('countries.name')
                 ->all())],
             'price_from' => ['required', 'numeric', 'min:0'],
-            'duration_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'duration_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'status' => ['required', 'in:'.implode(',', array_map(fn ($status) => $status->value, PackageStatus::cases()))],
             'is_featured' => ['nullable', 'boolean'],
         ]);
@@ -674,7 +674,7 @@ class AgencyController extends Controller
             'description' => $data['description'] ?? null,
             'destination' => $data['destination'],
             'price_from' => $data['price_from'],
-            'duration_days' => $data['duration_days'],
+            'duration_days' => $data['duration_days'] ?? null,
             'status' => $data['status'],
             'is_featured' => $request->boolean('is_featured'),
             'published_at' => $data['status'] === PackageStatus::PUBLISHED->value ? now() : null,
@@ -727,7 +727,7 @@ class AgencyController extends Controller
             'description' => ['nullable', 'string'],
             'destination' => ['required', 'string', Rule::in($destinations)],
             'price_from' => ['required', 'numeric', 'min:0'],
-            'duration_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'duration_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'status' => ['required', 'in:'.implode(',', array_map(fn ($status) => $status->value, PackageStatus::cases()))],
             'is_featured' => ['nullable', 'boolean'],
         ]);
@@ -748,7 +748,7 @@ class AgencyController extends Controller
             'description' => $data['description'] ?? null,
             'destination' => $data['destination'],
             'price_from' => $data['price_from'],
-            'duration_days' => $data['duration_days'],
+            'duration_days' => $data['duration_days'] ?? null,
             'status' => $data['status'],
             'is_featured' => $request->boolean('is_featured'),
             'published_at' => $data['status'] === PackageStatus::PUBLISHED->value ? ($package->published_at ?? now()) : null,

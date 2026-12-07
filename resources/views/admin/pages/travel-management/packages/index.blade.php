@@ -94,7 +94,7 @@
                             <tr class="align-top">
                                 <td class="px-4 py-4">
                                     <a href="{{ route('admin.packages.show', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="font-semibold admin-heading underline decoration-slate-300 underline-offset-4">{{ $package->title }}</a>
-                                    <p class="mt-1 text-xs admin-muted">{{ __('messages.admin_travel.days_count', ['count' => $package->duration_days]) }}</p>
+                                    <p class="mt-1 text-xs admin-muted">{{ $package->duration_days ? __('messages.admin_travel.days_count', ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</p>
                                 </td>
                                 <td class="px-4 py-4">
                                     <p class="font-semibold admin-heading">{{ $package->agency?->company_name ?? __('messages.not_available') }}</p>

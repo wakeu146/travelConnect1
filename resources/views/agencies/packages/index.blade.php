@@ -68,7 +68,7 @@
                             </div>
                         </div>
                         <div class="mt-5 flex flex-wrap gap-3 text-sm text-[#607985]">
-                            <span>{{ __('messages.duration_days_label', ['count' => $package->duration_days]) }}</span>
+                            <span>{{ $package->duration_days ? __('messages.duration_days_label', ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</span>
                             <span>•</span>
                             <span>{{ __('messages.from_price_amount', ['amount' => $formattedPrice]) }}</span>
                         </div>

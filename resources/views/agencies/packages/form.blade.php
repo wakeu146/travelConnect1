@@ -60,8 +60,9 @@
                             @endif
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.duration_days') }}</label>
-                            <input type="number" name="duration_days" min="1" max="365" value="{{ old('duration_days', $package?->duration_days ?? 1) }}" class="mt-2 w-full rounded-xl border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm outline-none focus:border-[#e76f51]" required>
+                            <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.duration_days_optional') }}</label>
+                            <input type="number" name="duration_days" min="1" max="365" value="{{ old('duration_days', $package?->duration_days) }}" class="mt-2 w-full rounded-none border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm outline-none focus:border-[#e76f51]">
+                            <p class="agency-text-subtle mt-2 text-xs">{{ __('messages.flexible_duration_hint') }}</p>
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-[#173042]">{{ __('messages.price_from') }} ({{ config('travelconnect.currency') }})</label>

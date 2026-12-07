@@ -75,7 +75,7 @@
                         <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                             <div><dt class="text-xs text-[#607985]">{{ __('messages.destination') }}</dt><dd class="mt-1 font-semibold">{{ $booking->customRequest?->destination ?? $booking->package?->destination ?? __('messages.not_available') }}</dd></div>
                             <div><dt class="text-xs text-[#607985]">{{ __('messages.departure') }}</dt><dd class="mt-1 font-semibold">{{ $booking->customRequest?->travel_date?->translatedFormat('d M Y') ?? $booking->availability?->departure_date?->translatedFormat('d M Y') ?? __('messages.not_available') }}</dd></div>
-                            <div><dt class="text-xs text-[#607985]">{{ __('messages.package_duration') }}</dt><dd class="mt-1 font-semibold">{{ $booking->package?->duration_days ? __('messages.duration_days_label', ['count' => $booking->package->duration_days]) : __('messages.not_available') }}</dd></div>
+                            <div><dt class="text-xs text-[#607985]">{{ __('messages.package_duration') }}</dt><dd class="mt-1 font-semibold">{{ $booking->package ? ($booking->package->duration_days ? __('messages.duration_days_label', ['count' => $booking->package->duration_days]) : __('messages.flexible_duration')) : __('messages.not_available') }}</dd></div>
                             <div><dt class="text-xs text-[#607985]">{{ __('messages.availability') }}</dt><dd class="mt-1 font-semibold">{{ $booking->availability?->status ? __('messages.'.$booking->availability->status->value) : __('messages.not_available') }}</dd></div>
                         </dl>
                     </section>

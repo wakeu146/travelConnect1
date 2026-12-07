@@ -275,7 +275,7 @@
                                 <a href="{{ route('agency.packages.edit', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="agency-panel-muted flex items-center justify-between gap-4 rounded-xl border p-4">
                                     <div>
                                         <p class="agency-text-primary text-sm font-bold">{{ $package->title }}</p>
-                                        <p class="agency-text-subtle mt-1 text-xs">{{ $package->destination }} · {{ __('messages.duration_days_label', ['count' => $package->duration_days]) }}</p>
+                                        <p class="agency-text-subtle mt-1 text-xs">{{ $package->destination }} · {{ $package->duration_days ? __('messages.duration_days_label', ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</p>
                                     </div>
                                     <span class="agency-pill agency-pill-neutral rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.15em]">{{ __('messages.'.$packageStatus) }}</span>
                                 </a>

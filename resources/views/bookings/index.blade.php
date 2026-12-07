@@ -58,7 +58,7 @@
                                         <div class="p-4">
                                             <p class="text-xs font-bold uppercase tracking-[.14em] text-[#e76f51]">{{ $agency->company_name }}</p>
                                             <h4 class="mt-2 text-lg font-bold">{{ $package->title }}</h4>
-                                            <p class="mt-2 text-sm text-[#607985]">{{ $package->destination }} · {{ trans_choice('messages.duration_days_label', $package->duration_days, ['count' => $package->duration_days]) }}</p>
+                                            <p class="mt-2 text-sm text-[#607985]">{{ $package->destination }} · {{ $package->duration_days ? trans_choice('messages.duration_days_label', $package->duration_days, ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</p>
                                             <p class="mt-2 text-sm text-[#607985]">{{ __('messages.departure') }}: {{ $package->availabilities->first()->departure_date->translatedFormat('d M Y') }}</p>
                                             <p class="mt-2 text-sm font-bold">{{ __('messages.from_price_per_traveler', ['price' => number_format((float) $package->price_from, 2)]) }}</p>
                                             <a href="{{ route('account.bookings', ['lang' => app()->getLocale(), 'country_id' => $selectedCountry->id, 'agency_id' => $agency->id, 'package_id' => $package->id]) }}" class="mt-4 inline-flex w-full items-center justify-center bg-[#e76f51] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#d95f42]">{{ __('messages.select_package') }}</a>
@@ -96,7 +96,7 @@
                             <div class="mt-4 flex flex-wrap items-center gap-4 text-sm text-[#607985]">
                                 <span>{{ $selectedPackage->destination }}</span>
                                 <span>•</span>
-                                <span>{{ trans_choice('messages.duration_days_label', $selectedPackage->duration_days, ['count' => $selectedPackage->duration_days]) }}</span>
+                                <span>{{ $selectedPackage->duration_days ? trans_choice('messages.duration_days_label', $selectedPackage->duration_days, ['count' => $selectedPackage->duration_days]) : __('messages.flexible_duration') }}</span>
                                 <span>•</span>
                                 <span>{{ __('messages.from_price_per_traveler', ['price' => number_format((float) $selectedPackage->price_from, 2)]) }}</span>
                             </div>

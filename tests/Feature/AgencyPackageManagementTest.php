@@ -118,6 +118,47 @@ class AgencyPackageManagementTest extends TestCase
         $this->assertDatabaseMissing('packages', ['agency_id' => $agency->id, 'title' => 'Japan Discovery']);
     }
 
+    public function test_agency_can_create_a_package_without_a_fixed_duration(): void
+    {
+        $agency = Agency::factory()->create(['verification_status' => 'verified']);
+        $destination = Country::factory()->create(['name' => 'Japan']);
+        $agency->countries()->attach($destination);
+
+        $response = $this->actingAs($agency->owner)->post(route('agency.packages.store'), [
+            'title' => 'Flexible Japan Stay',
+            'summary' => 'A stay with a flexible length',
+            'destination' => 'Japan',
+            'price_from' => 900,
+            'status' => PackageStatus::DRAFT->value,
+        ]);
+
+        $package = Package::query()->where('title', 'Flexible Japan Stay')->firstOrFail();
+
+        $response->assertRedirect(route('agency.packages.edit', ['package' => $package->id]));
+        $this->assertNull($package->duration_days);
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.packages.index'))
+            ->assertSee(__('messages.flexible_duration'));
+    }
+
+    public function test_agency_can_clear_a_package_duration_when_updating_it(): void
+    {
+        $agency = Agency::factory()->create(['verification_status' => 'verified']);
+        $package = Package::factory()->for($agency)->create(['duration_days' => 5]);
+
+        $response = $this->actingAs($agency->owner)->put(route('agency.packages.update', ['package' => $package->id]), [
+            'title' => $package->title,
+            'summary' => $package->summary,
+            'destination' => $package->destination,
+            'price_from' => $package->price_from,
+            'status' => PackageStatus::DRAFT->value,
+        ]);
+
+        $response->assertRedirect(route('agency.packages.edit', ['package' => $package->id]));
+        $this->assertNull($package->fresh()->duration_days);
+    }
+
     public function test_unverified_agency_sees_notice_and_cannot_create_package(): void
     {
         $agency = Agency::factory()->create(['verification_status' => 'pending']);
