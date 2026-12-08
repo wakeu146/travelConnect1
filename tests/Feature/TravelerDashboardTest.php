@@ -320,7 +320,9 @@ class TravelerDashboardTest extends TestCase
             ->get(route('agency.show', ['slug' => 'sky-escape']));
 
         foreach ([$guestProfile, $travelerProfile] as $profile) {
-            $profile->assertOk();
+            $profile->assertOk()
+                ->assertSee(__('messages.services'))
+                ->assertDontSee('messages.travel_services');
             foreach ($serviceNames as $serviceName) {
                 $profile->assertSee($serviceName);
             }
