@@ -106,12 +106,9 @@ class AgencyDiscoveryController extends Controller
 
         $agencies = collect();
         if ($type !== 'packages') {
-            $agencies = $this->agencyQuery()
-                ->where(function (Builder $query) use ($search): void {
-                    $this->applyNameSearch($query, $search);
-                    $query->orWhereHas('packages', fn (Builder $packageQuery): Builder => $this
-                        ->applyPackageSearch($this->publishedPackageQuery($packageQuery), $search));
-                })
+            $agencyQuery = $this->agencyQuery();
+            $this->applySearch($agencyQuery, $search);
+            $agencies = $agencyQuery
                 ->orderByDesc('trust_score')
                 ->orderBy('company_name')
                 ->orderBy('id')
@@ -182,11 +179,6 @@ class AgencyDiscoveryController extends Controller
             'packages' => $packageData,
             'data' => $agencyData,
         ]);
-    }
-
-    private function applyNameSearch(Builder $query, string $search): Builder
-    {
-        return $query->whereRaw('LOWER(company_name) LIKE ?', ['%'.mb_strtolower($search).'%']);
     }
 
     private function agencyQuery(): Builder

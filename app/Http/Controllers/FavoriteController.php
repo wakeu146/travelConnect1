@@ -13,10 +13,14 @@ class FavoriteController extends Controller
     {
         abort_unless($request->user()->isTraveler(), 403);
 
-        $agencyName = Str::of($slug)->replace('-', ' ')->title()->toString();
-        $agency = Agency::where('company_name', $agencyName)
+        $agencySlug = Str::slug($slug);
+        $agency = Agency::query()
             ->where('operating_status', 'active')
-            ->firstOrFail();
+            ->get(['id', 'company_name'])
+            ->first(fn (Agency $candidate): bool => Str::slug($candidate->company_name) === $agencySlug);
+
+        abort_if($agency === null, 404);
+
         $favorite = $request->user()->favorites()->where('agency_id', $agency->id)->first();
 
         if ($favorite) {
