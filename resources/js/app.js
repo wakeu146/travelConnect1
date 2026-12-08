@@ -630,9 +630,13 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 					name.textContent = itemData.name;
 					details.append(name);
 
+					const services = Array.isArray(itemData.services) ? itemData.services : [];
+					const serviceSummary = services.length > 0
+						? `${services.slice(0, 3).join(' · ')}${services.length > 3 ? ` +${services.length - 3}` : ''}`
+						: itemData.category || itemData.service;
 					const metadata = type === 'packages'
 						? [itemData.destination, itemData.agency]
-						: [itemData.location, itemData.category || itemData.service];
+						: [itemData.location, serviceSummary];
 					const description = document.createElement('span');
 					description.className = 'truncate text-[13px] leading-4 text-[#607985] dark:text-white/70';
 					description.textContent = metadata.filter(Boolean).join(' · ');
@@ -1048,9 +1052,13 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 				name.textContent = itemData.name;
 				details.append(name);
 
+				const services = Array.isArray(itemData.services) ? itemData.services : [];
+				const serviceSummary = services.length > 0
+					? `${services.slice(0, 3).join(' · ')}${services.length > 3 ? ` +${services.length - 3}` : ''}`
+					: itemData.category || itemData.service;
 				const metadata = type === 'packages'
 					? [itemData.destination, itemData.agency]
-					: [itemData.location, itemData.category || itemData.service];
+					: [itemData.location, serviceSummary];
 				const description = document.createElement('span');
 				description.className = 'truncate text-[13px] leading-4 text-[#607985] dark:text-white/70';
 				description.textContent = metadata.filter(Boolean).join(' · ');

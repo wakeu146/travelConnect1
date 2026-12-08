@@ -184,11 +184,16 @@ Route::get('/agencies/{slug}', function (string $slug) {
             ])]);
     }
 
+    $agencyServices = $agencyModel
+        ? $agencyModel->services->pluck('name')->sort()->values()->all()
+        : [];
+
     $agencyData = $agencyModel
         ? [
             'name' => $agencyModel->company_name,
             'country' => $agencyModel->countries->first()?->name ?? 'Worldwide',
-            'service' => $agencyModel->services->first()?->name ?? 'Travel planning',
+            'service' => $agencyServices[0] ?? 'Travel planning',
+            'services' => $agencyServices,
             'rating' => (string) number_format((float) ($agencyModel->reviews()->where('status', 'published')->where('is_hidden', false)->avg('rating') ?? 0), 1),
             'reviews' => (string) ($agencyModel->reviews()->where('status', 'published')->where('is_hidden', false)->count() ?? 0),
             'description' => $agencyModel->description ?: 'Travel planning with local expertise.',
@@ -196,6 +201,10 @@ Route::get('/agencies/{slug}', function (string $slug) {
             'countries' => $agencyModel->countries->pluck('name')->all() ?: ['Worldwide'],
         ]
         : $fallbackAgencies[$slug];
+
+    if (! array_key_exists('services', $agencyData)) {
+        $agencyData['services'] = array_values(array_filter([$agencyData['service'] ?? null]));
+    }
 
     $agencyData['countries'] = $agencyModel ? $agencyData['countries'] : ($agencyCountries[$slug] ?? [$agencyData['country']]);
 

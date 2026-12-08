@@ -13,7 +13,17 @@
             <div>
                 <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ __('messages.verified_agency') }}</p>
                 <h1 class="mt-4 font-serif text-4xl leading-tight sm:text-6xl">{{ $agency['name'] }}</h1>
-                <p class="mt-4 text-base leading-7 text-[#607985]">{{ $agency['service'] }} <span class="mx-2">|</span> {{ implode(' · ', $agency['countries']) }}</p>
+                <p class="mt-4 text-base leading-7 text-[#607985]">{{ implode(' · ', $agency['countries']) }}</p>
+                @if (count($agency['services']))
+                    <div class="mt-5">
+                        <p class="text-xs font-bold uppercase tracking-[.15em] text-[#607985]">{{ __('messages.travel_services') }}</p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            @foreach ($agency['services'] as $service)
+                                <span class="border border-[#e7eceb] px-3 py-1.5 text-sm text-[#55707c]">{{ $service }}</span>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 <h2 class="mt-8 font-serif text-2xl">{{ __('messages.about_this_agency') }}</h2>
                 <p class="mt-3 max-w-2xl leading-7 text-[#607985]">{{ $agency['description'] }}</p>
             </div>
