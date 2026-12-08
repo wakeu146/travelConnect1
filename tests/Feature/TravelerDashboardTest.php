@@ -953,6 +953,11 @@ class TravelerDashboardTest extends TestCase
         $response->assertSee(__('messages.overview'));
         $response->assertSee(__('messages.settings'));
         $response->assertDontSee(__('messages.create_account'));
+        $response->assertSee(route('privacy'), false)
+            ->assertSee(route('terms'), false)
+            ->assertSee(route('accessibility'), false)
+            ->assertSee(route('how-it-works'), false)
+            ->assertSee(route('for-agencies'), false);
     }
 
     public function test_agency_discovery_filters_by_destination(): void

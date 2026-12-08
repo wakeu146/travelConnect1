@@ -4,6 +4,12 @@ namespace Tests\Feature;
 
 use App\Enums\VerificationStatus;
 use App\Models\Agency;
+use App\Models\AgencyExperience;
+use App\Models\Country;
+use App\Models\Package;
+use App\Models\PackageAvailability;
+use App\Models\Review;
+use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -114,7 +120,7 @@ class SeoMetadataTest extends TestCase
             'phone' => '+237 600 000 111',
         ]);
 
-        $response = $this->get(route('agency.show', ['slug' => 'cameroon-trips', 'lang' => 'en']));
+        $response = $this->get(route('agency.show', ['slug' => 'cameroon-trips']));
 
         $response->assertOk()
             ->assertSee('<title>Cameroon Trips | Travel agency in Cameroon | TravelConnect</title>', false)
@@ -138,11 +144,90 @@ class SeoMetadataTest extends TestCase
         $agency = Agency::factory()->create([
             'company_name' => 'Cameroon Trips',
             'verification_status' => VerificationStatus::VERIFIED,
+            'description' => 'Small-group journeys led by local experts.',
+            'address' => 'Douala, Cameroon',
+            'trust_score' => 88,
+        ]);
+        $agency->countries()->attach(Country::factory()->create(['name' => 'Cameroon']));
+        $agency->services()->attach(Service::factory()->create(['name' => 'Guided tours']));
+        Review::factory()->create([
+            'agency_id' => $agency->id,
+            'rating' => 5,
+            'status' => 'published',
+            'is_hidden' => false,
         ]);
 
         $this->get('/')
             ->assertOk()
-            ->assertSee(route('agency.show', ['slug' => 'cameroon-trips', 'lang' => 'en']), false)
-            ->assertSee($agency->company_name);
+            ->assertSee(route('agency.show', ['slug' => 'cameroon-trips']), false)
+            ->assertSee($agency->company_name)
+            ->assertSee($agency->description)
+            ->assertSee($agency->address)
+            ->assertSee('Cameroon')
+            ->assertSee('Guided tours')
+            ->assertSee(__('messages.trust_score').': 88')
+            ->assertSee(__('messages.view_agency_profile'))
+            ->assertSee('data-favorite-toggle', false);
+    }
+
+    public function test_public_agency_profile_shows_traveler_details_and_gates_account_actions(): void
+    {
+        $agency = Agency::factory()->create([
+            'company_name' => 'Cameroon Trips',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $publishedPackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Coastal Cameroon Escape',
+            'status' => 'published',
+        ]);
+        PackageAvailability::create([
+            'package_id' => $publishedPackage->id,
+            'departure_date' => today()->addDays(30),
+            'capacity' => 8,
+            'status' => 'active',
+        ]);
+        AgencyExperience::create([
+            'agency_id' => $agency->id,
+            'image_path' => 'experiences/limbe-coast.jpg',
+            'destination' => 'Limbe',
+            'caption' => 'A day along the coast.',
+            'alt_text' => 'Cameroon coastline',
+            'published_at' => now(),
+        ]);
+        AgencyExperience::create([
+            'agency_id' => $agency->id,
+            'image_path' => 'experiences/draft.jpg',
+            'destination' => 'Private destination',
+            'caption' => 'Unpublished agency experience.',
+            'alt_text' => 'Unpublished trip',
+            'published_at' => null,
+        ]);
+        Review::factory()->create([
+            'agency_id' => $agency->id,
+            'rating' => 5,
+            'comment' => 'A published traveler review.',
+            'status' => 'published',
+            'is_hidden' => false,
+        ]);
+        Review::factory()->create([
+            'agency_id' => $agency->id,
+            'comment' => 'An unpublished traveler review.',
+            'status' => 'pending',
+        ]);
+
+        $this->get(route('agency.show', ['slug' => 'cameroon-trips']))
+            ->assertOk()
+            ->assertSee('data-agency-show', false)
+            ->assertSee('Coastal Cameroon Escape')
+            ->assertSee('Limbe')
+            ->assertSee('A day along the coast.')
+            ->assertSee('A published traveler review.')
+            ->assertSee(route('login', ['lang' => 'en']), false)
+            ->assertSee('data-authenticated="false"', false)
+            ->assertDontSee('Unpublished agency experience.')
+            ->assertDontSee('An unpublished traveler review.')
+            ->assertDontSee('data-agency-review-form', false)
+            ->assertDontSee('data-booking-modal-open aria-haspopup="dialog"', false);
     }
 }

@@ -2,13 +2,23 @@
     $agencyCountries = $agency['countries'] ?? [$agency['country']];
     $agency['rating'] = $visibleRating;
     $agency['reviews'] = $visibleReviewCount;
+    $layoutComponent = auth()->check() ? 'account-shell' : 'public-layout';
 @endphp
-<x-account-shell :title="$agency['name'].' | TravelConnect'">
+<x-dynamic-component
+    :component="$layoutComponent"
+    :title="auth()->check() ? $agency['name'].' | TravelConnect' : $seoTitle"
+    :description="$seoDescription"
+    :image="$agency['cover']"
+    :schema="$schema"
+>
+    @unless (auth()->check())
+        <x-site-header />
+    @endunless
     <main data-agency-show>
         @if (session('experience_deleted'))
             <div class="mx-auto mt-5 max-w-7xl border border-[#dfeae8] bg-[#edfaf6] px-4 py-3 text-sm font-semibold text-[#1d5d4e] lg:px-8" role="status">{{ __('messages.experience_deleted') }}</div>
         @endif
-        <div class="mx-auto max-w-7xl px-6 pt-8 text-sm text-[#607985] lg:px-8"><a href="{{ route('discover') }}" class="font-semibold hover:text-[#e76f51]">{{ __('messages.agency_directory') }}</a><span class="mx-2">/</span><span>{{ $agency['name'] }}</span></div>
+        <div class="mx-auto max-w-7xl px-6 pt-8 text-sm text-[#607985] lg:px-8"><a href="{{ auth()->check() ? route('discover') : route('home', ['lang' => app()->getLocale()]).'#featured-agencies' }}" class="font-semibold hover:text-[#e76f51]">{{ __('messages.agency_directory') }}</a><span class="mx-2">/</span><span>{{ $agency['name'] }}</span></div>
         <section class="relative mt-6 h-[360px] overflow-hidden bg-[#173042] sm:h-[440px]"><img src="{{ $agency['cover'] }}" alt="{{ $agency['name'] }} destination" class="absolute inset-0 h-full w-full object-cover opacity-75"><div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(16,39,54,.92),rgba(23,48,66,.18))]"></div><div class="relative mx-auto flex h-full max-w-7xl items-end px-6 pb-10 lg:px-8"><div class="max-w-3xl text-white"><span class="inline-flex rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#173042]">{{ __('messages.verified_agency') }}</span><h1 class="mt-5 font-serif text-4xl leading-tight sm:text-6xl">{{ $agency['name'] }}</h1><p class="mt-4 text-base text-white/80">{{ implode(' · ', $agencyCountries) }}</p></div></div></section>
         <section class="mx-auto grid max-w-7xl gap-12 px-6 py-12 lg:grid-cols-[1.25fr_.75fr] lg:px-8 lg:py-16">
             <div>
@@ -50,7 +60,7 @@
                 </div>
             </section>
         @endif
-        @if ($agencyModel && auth()->user()->isTraveler())
+        @if ($agencyModel && auth()->user()?->isTraveler())
             <section data-agency-review-form class="mx-auto max-w-7xl border-t border-[#e7eceb] px-6 py-12 lg:px-8">
                 <div class="max-w-2xl">
                     <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ __('messages.share_your_experience') }}</p>
@@ -84,4 +94,7 @@
             </section>
         @endif
     </main>
-</x-account-shell>
+    @unless (auth()->check())
+        <x-site-footer />
+    @endunless
+</x-dynamic-component>
