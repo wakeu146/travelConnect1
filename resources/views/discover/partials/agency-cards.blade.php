@@ -1,4 +1,8 @@
+@php($isCarousel = $isCarousel ?? false)
 @foreach ($agencies as $agency)
+    @if ($isCarousel)
+        <div class="w-full shrink-0 px-2 md:w-auto md:px-0">
+    @endif
     <x-agency-card
         :name="$agency->company_name"
         :saved="in_array((int) $agency->id, $savedAgencyIds, true)"
@@ -13,4 +17,7 @@
         :trust-score="$agency->trust_score"
         use-real-image="true"
     />
+    @if ($isCarousel)
+        </div>
+    @endif
 @endforeach

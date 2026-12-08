@@ -170,6 +170,39 @@ class SeoMetadataTest extends TestCase
             ->assertSee('data-favorite-toggle', false);
     }
 
+    public function test_homepage_features_the_top_six_agencies_and_links_to_more_discovery(): void
+    {
+        $agencyNames = [];
+
+        foreach (range(1, 7) as $rank) {
+            $agencyNames[$rank] = sprintf('Ranked Agency %02d', $rank);
+
+            Agency::factory()->create([
+                'company_name' => $agencyNames[$rank],
+                'verification_status' => VerificationStatus::VERIFIED,
+                'trust_score' => $rank * 10,
+            ]);
+        }
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('data-carousel-mobile-only', false)
+            ->assertSee('data-carousel-track', false)
+            ->assertSee('data-carousel-prev', false)
+            ->assertSee('data-carousel-next', false)
+            ->assertSeeInOrder([
+                $agencyNames[7],
+                $agencyNames[6],
+                $agencyNames[5],
+                $agencyNames[4],
+                $agencyNames[3],
+                $agencyNames[2],
+            ])
+            ->assertDontSee($agencyNames[1])
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertSee('href="'.route('register.traveler').'"', false);
+    }
+
     public function test_public_agency_profile_shows_traveler_details_and_gates_account_actions(): void
     {
         $agency = Agency::factory()->create([
