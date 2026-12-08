@@ -16,7 +16,7 @@
                 <p class="mt-4 text-base leading-7 text-[#607985]">{{ implode(' · ', $agency['countries']) }}</p>
                 @if (count($agency['services']))
                     <div class="mt-5">
-                        <p class="text-xs font-bold uppercase tracking-[.15em] text-[#607985]">{{ __('messages.travel_services') }}</p>
+                        <p class="text-xs font-bold uppercase tracking-[.15em] text-[#607985]">{{ __('messages.services') }}</p>
                         <div class="mt-2 flex flex-wrap gap-2">
                             @foreach ($agency['services'] as $service)
                                 <span class="border border-[#e7eceb] px-3 py-1.5 text-sm text-[#55707c]">{{ $service }}</span>

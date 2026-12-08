@@ -13,7 +13,7 @@
         <section class="mx-auto grid max-w-7xl gap-12 px-6 py-12 lg:grid-cols-[1.25fr_.75fr] lg:px-8 lg:py-16">
             <div>
                 <h2 class="mt-10 font-serif text-3xl tracking-tight sm:text-4xl">{{ __('messages.about_this_agency') }}</h2><p class="mt-5 max-w-2xl text-base leading-8 text-[#607985]">{{ $agency['description'] }}</p>
-                <div class="mt-10 grid gap-4 border-y border-[#e7eceb] py-6 sm:grid-cols-2"><div><p class="text-xs font-bold uppercase tracking-[.15em] text-[#607985]">{{ __('messages.travel_services') }}</p><p class="mt-2 font-semibold text-[#173042]">{{ implode(' · ', $agency['services']) ?: __('messages.travel_agency') }}</p></div><div><p class="text-xs font-bold uppercase tracking-[.15em] text-[#607985]">{{ __('messages.based_in') }}</p><p class="mt-2 font-semibold text-[#173042]">{{ implode(', ', $agencyCountries) }}</p></div></div>
+                <div class="mt-10 grid gap-4 border-y border-[#e7eceb] py-6 sm:grid-cols-2"><div><p class="text-xs font-bold uppercase tracking-[.15em] text-[#607985]">{{ __('messages.services') }}</p><p class="mt-2 font-semibold text-[#173042]">{{ implode(' · ', $agency['services']) ?: __('messages.travel_agency') }}</p></div><div><p class="text-xs font-bold uppercase tracking-[.15em] text-[#607985]">{{ __('messages.based_in') }}</p><p class="mt-2 font-semibold text-[#173042]">{{ implode(', ', $agencyCountries) }}</p></div></div>
                 @if ($agencyModel && filled($agencyModel->address))
                     <p class="mt-4 text-sm font-semibold text-[#607985]">{{ __('messages.agency_location') }}: {{ $agencyModel->address }}</p>
                 @endif
