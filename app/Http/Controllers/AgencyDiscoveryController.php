@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PackageAvailabilityStatus;
 use App\Enums\PackageStatus;
 use App\Models\Agency;
 use App\Models\Package;
@@ -163,10 +164,10 @@ class AgencyDiscoveryController extends Controller
                 'destination' => $package->destination,
                 'agency' => $package->agency->company_name,
                 'image_url' => $primaryImage?->publicUrl(),
-                'url' => route('packages.show', [
-                    'package' => $package->id,
+                'url' => route('agency.show', [
+                    'slug' => Str::slug($package->agency->company_name),
                     'lang' => app()->getLocale(),
-                ]),
+                ]).'#package-'.$package->id,
             ];
         })->all();
 
@@ -232,6 +233,9 @@ class AgencyDiscoveryController extends Controller
     {
         return $query
             ->where('status', PackageStatus::PUBLISHED->value)
+            ->whereHas('availabilities', fn (Builder $availabilityQuery): Builder => $availabilityQuery
+                ->where('status', PackageAvailabilityStatus::ACTIVE->value)
+                ->whereDate('departure_date', '>', today()->toDateString()))
             ->whereHas('agency', fn (Builder $agencyQuery): Builder => $agencyQuery->verified());
     }
 

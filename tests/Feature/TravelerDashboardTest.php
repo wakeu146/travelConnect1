@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PackageAvailabilityStatus;
 use App\Enums\PackageStatus;
 use App\Enums\PaymentStatus;
 use App\Mail\BookingRequestReceivedMail;
@@ -333,12 +334,17 @@ class TravelerDashboardTest extends TestCase
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $agency = $this->createVerifiedAgency('Highland Routes', 80);
-        Package::factory()->create([
+        $matchingPackage = Package::factory()->create([
             'agency_id' => $agency->id,
             'title' => 'Andes Explorer',
             'destination' => 'Peru',
             'status' => PackageStatus::PUBLISHED,
         ]);
+        $this->createPackageAvailability(
+            $matchingPackage,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
         Package::factory()->create([
             'agency_id' => $agency->id,
             'title' => 'Draft Peru Journey',
@@ -361,29 +367,114 @@ class TravelerDashboardTest extends TestCase
             'search' => 'Peru',
         ]));
 
+        $packageUrl = route('agency.show', ['slug' => 'highland-routes', 'lang' => 'en']).'#package-'.$matchingPackage->id;
+
         $response->assertOk()
             ->assertJsonPath('count', 2)
             ->assertJsonCount(1, 'agencies')
             ->assertJsonPath('agencies.0.name', 'Highland Routes')
             ->assertJsonCount(1, 'packages')
             ->assertJsonPath('packages.0.name', 'Andes Explorer')
+            ->assertJsonPath('packages.0.url', $packageUrl)
             ->assertJsonMissing(['name' => 'Draft Peru Journey'])
             ->assertJsonMissing(['name' => 'Pending Peru Tours']);
 
         $this->assertStringContainsString('data-search-group="packages"', $response->json('cards_html'));
         $this->assertStringContainsString('data-search-group="agencies"', $response->json('cards_html'));
+        $this->assertStringContainsString($packageUrl, $response->json('cards_html'));
+    }
+
+    public function test_package_search_only_returns_packages_with_an_active_future_departure(): void
+    {
+        $this->travelTo('2026-12-08 12:00:00');
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = $this->createVerifiedAgency('Highland Routes', 80);
+
+        $upcomingPackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Upcoming Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $upcomingPackage,
+            today()->addDay()->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
+
+        $todayPackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Today Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $todayPackage,
+            today()->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
+
+        $inactivePackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Inactive Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $inactivePackage,
+            today()->addDay()->toDateString(),
+            PackageAvailabilityStatus::INACTIVE,
+        );
+
+        $pastPackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Past Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $pastPackage,
+            today()->subDay()->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
+
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Unscheduled Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+
+        $response = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'lang' => 'en',
+            'search' => 'Peru',
+            'type' => 'packages',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'packages')
+            ->assertJsonPath('packages.0.name', 'Upcoming Peru Journey')
+            ->assertJsonMissing(['name' => 'Today Peru Journey'])
+            ->assertJsonMissing(['name' => 'Inactive Peru Journey'])
+            ->assertJsonMissing(['name' => 'Past Peru Journey'])
+            ->assertJsonMissing(['name' => 'Unscheduled Peru Journey']);
     }
 
     public function test_agency_search_filter_includes_an_agency_with_a_matching_published_package(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $agency = $this->createVerifiedAgency('Highland Routes', 80);
-        Package::factory()->create([
+        $package = Package::factory()->create([
             'agency_id' => $agency->id,
             'title' => 'Andes Explorer',
             'destination' => 'Peru',
             'status' => PackageStatus::PUBLISHED,
         ]);
+        $this->createPackageAvailability(
+            $package,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
 
         $response = $this->actingAs($traveler)->getJson(route('discover.search', [
             'lang' => 'en',
@@ -401,12 +492,17 @@ class TravelerDashboardTest extends TestCase
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $agency = $this->createVerifiedAgency('Japan Journeys', 80);
-        Package::factory()->create([
+        $package = Package::factory()->create([
             'agency_id' => $agency->id,
             'title' => 'Kyoto Spring Escape',
             'destination' => 'Japan',
             'status' => PackageStatus::PUBLISHED,
         ]);
+        $this->createPackageAvailability(
+            $package,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
 
         $response = $this->actingAs($traveler)->getJson(route('discover.search', [
             'lang' => 'en',
@@ -418,7 +514,11 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonCount(0, 'agencies')
             ->assertJsonCount(1, 'packages')
             ->assertJsonPath('packages.0.name', 'Kyoto Spring Escape')
-            ->assertJsonPath('packages.0.agency', 'Japan Journeys');
+            ->assertJsonPath('packages.0.agency', 'Japan Journeys')
+            ->assertJsonPath(
+                'packages.0.url',
+                route('agency.show', ['slug' => 'japan-journeys', 'lang' => 'en']).'#package-'.$package->id,
+            );
     }
 
     public function test_package_filter_renders_global_search_results_on_the_discovery_page(): void
@@ -431,6 +531,11 @@ class TravelerDashboardTest extends TestCase
             'destination' => 'Japan',
             'status' => PackageStatus::PUBLISHED,
         ]);
+        $this->createPackageAvailability(
+            $package,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
 
         $response = $this->actingAs($traveler)->get(route('account.discover', [
             'search' => 'Japan',
@@ -439,10 +544,14 @@ class TravelerDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Kyoto Spring Escape')
-            ->assertSee(route('packages.show', ['package' => $package->id, 'lang' => 'en']), false)
+            ->assertSee(route('agency.show', ['slug' => 'japan-journeys', 'lang' => 'en']).'#package-'.$package->id, false)
             ->assertSee('data-search-filter="packages" aria-pressed="true"', false)
             ->assertSee('data-search-group="packages"', false)
             ->assertDontSee('data-search-group="agencies"', false);
+
+        $this->followingRedirects()
+            ->get(route('agency.show', ['slug' => 'japan-journeys', 'lang' => 'en']))
+            ->assertSee('id="package-'.$package->id.'"', false);
     }
 
     public function test_search_rejects_an_unknown_result_category(): void
@@ -1513,6 +1622,19 @@ class TravelerDashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee('storage/agency-covers/lumiere-cover.jpg');
         $response->assertSee('data-remove-saved-agency', false);
+    }
+
+    private function createPackageAvailability(
+        Package $package,
+        string $departureDate,
+        PackageAvailabilityStatus $status,
+    ): PackageAvailability {
+        return PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => $departureDate,
+            'capacity' => 8,
+            'status' => $status->value,
+        ]);
     }
 
     private function createCompletedReviewBooking(Agency $agency, User $traveler): Booking

@@ -18,6 +18,49 @@
     border-radius: 0 !important;
 }
 
+[data-custom-request-page] [data-agency-options] {
+    display: none;
+}
+
+[data-custom-request-page] [data-specific-agencies-option]:has(> label > input[name='sharing_mode'][value='selected']:checked) [data-agency-options] {
+    display: grid;
+}
+
+[data-custom-request-page] label:has(> input.sr-only) {
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+[data-custom-request-page] label:has(> input.sr-only):hover {
+    border-color: #9aadb2;
+    background-color: #f7f8f6;
+}
+
+[data-custom-request-page] label:has(> input.sr-only:checked) {
+    border-color: #e76f51;
+    background-color: #fff8f5;
+    box-shadow: inset 4px 0 0 #e76f51;
+}
+
+[data-custom-request-page] label:has(> input.sr-only:focus-visible) {
+    outline: 2px solid #e76f51;
+    outline-offset: 2px;
+}
+
+body.dashboard-dark [data-custom-request-page] label:has(> input.sr-only):hover {
+    border-color: #486873;
+    background-color: #1d3a4a;
+}
+
+body.dashboard-dark [data-custom-request-page] label:has(> input.sr-only:checked) {
+    border-color: #f29a83;
+    background-color: #382b29;
+    box-shadow: inset 4px 0 0 #f29a83;
+}
+
+body.dashboard-dark [data-custom-request-page] label:has(> input.sr-only:focus-visible) {
+    outline-color: #f29a83;
+}
+
 :root {
     --app-scrollbar-thumb: #9aadb2;
     --app-scrollbar-track: #edf3f1;
