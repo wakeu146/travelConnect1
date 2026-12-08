@@ -112,7 +112,71 @@ Route::get('/', function () {
         return redirect()->route('dashboard', ['lang' => app()->getLocale()]);
     }
 
+    $destinationCounts = Package::query()
+        ->select('destination')
+        ->selectRaw('COUNT(*) as packages_count')
+        ->where('status', PackageStatus::PUBLISHED->value)
+        ->whereNotNull('destination')
+        ->where('destination', '!=', '')
+        ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
+        ->groupBy('destination')
+        ->orderByDesc('packages_count')
+        ->orderBy('destination')
+        ->limit(6)
+        ->get();
+
+    $packageIdsWithImages = Package::query()
+        ->select('destination')
+        ->selectRaw('MAX(id) as package_id')
+        ->whereIn('destination', $destinationCounts->pluck('destination'))
+        ->where('status', PackageStatus::PUBLISHED->value)
+        ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
+        ->whereHas('images')
+        ->groupBy('destination')
+        ->pluck('package_id', 'destination');
+
+    $destinationsWithoutImages = $destinationCounts->pluck('destination')->diff($packageIdsWithImages->keys());
+    $fallbackPackageIds = Package::query()
+        ->select('destination')
+        ->selectRaw('MAX(id) as package_id')
+        ->whereIn('destination', $destinationsWithoutImages)
+        ->where('status', PackageStatus::PUBLISHED->value)
+        ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
+        ->groupBy('destination')
+        ->pluck('package_id', 'destination');
+
+    $destinationPackages = Package::query()
+        ->with(['images', 'agency:id,company_name'])
+        ->whereIn('id', $packageIdsWithImages->merge($fallbackPackageIds)->values())
+        ->get(['id', 'agency_id', 'destination'])
+        ->keyBy('destination');
+
+    $localDestinationImages = [
+        'bali' => 'bali.jpg',
+        'kyoto' => 'kyoto.jpg',
+        'marrakesh' => 'marrakesh.jpg',
+        'new-york' => 'new-york.jpg',
+        'paris' => 'paris.jpg',
+        'santorini' => 'santorini.jpg',
+    ];
+
+    $destinations = $destinationCounts->map(function (Package $destinationCount) use ($destinationPackages, $localDestinationImages): array {
+        $destinationName = (string) $destinationCount->destination;
+        $package = $destinationPackages->get($destinationName);
+        $packageImage = $package?->images->firstWhere('is_primary', true) ?? $package?->images->first();
+        $imageUrl = $packageImage?->publicUrl();
+        $localImage = $localDestinationImages[Str::slug($destinationName)] ?? null;
+
+        return [
+            'name' => $destinationName,
+            'package_count' => (int) $destinationCount->packages_count,
+            'image_url' => $imageUrl ?? ($localImage ? asset('images/destinations/'.$localImage) : null),
+            'image_alt' => $packageImage?->caption ?: __('messages.home_destination_image_alt', ['destination' => $destinationName]),
+        ];
+    })->values();
+
     return view('public-home', [
+        'destinations' => $destinations,
         'featuredAgencies' => Agency::verified()
             ->with(['countries:id,name', 'services:id,name'])
             ->withCount(['reviews as published_reviews_count' => fn (Builder $query): Builder => $query
@@ -128,6 +192,25 @@ Route::get('/', function () {
             ->get(['id', 'company_name', 'description', 'address', 'trust_score', 'logo_path', 'cover_image_path', 'updated_at']),
     ]);
 })->middleware(PreventAuthenticatedWorkspaceCaching::class)->name('home');
+
+Route::get('/destinations/{destination}', function (string $destination) {
+    $packages = Package::query()
+        ->where('destination', $destination)
+        ->where('status', PackageStatus::PUBLISHED->value)
+        ->whereHas('agency', fn (Builder $query): Builder => $query->verified());
+
+    abort_unless($packages->exists(), 404);
+
+    return view('destinations.show', [
+        'destination' => $destination,
+        'packages' => $packages
+            ->with(['agency:id,company_name', 'images'])
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->paginate(12)
+            ->withQueryString(),
+    ]);
+})->name('destinations.show');
 
 Route::get('/discover/search', [AgencyDiscoveryController::class, 'search'])
     ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])

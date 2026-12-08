@@ -1,8 +1,53 @@
 <x-public-layout :title="__('messages.seo.home.title')" :description="__('messages.seo.home.description')">
     <x-site-header />
     <main>
-        <section class="relative overflow-hidden bg-[#173042] text-white"><img src="{{ asset('images/destinations/new-york.jpg') }}" alt="New York City skyline" class="absolute inset-0 h-full w-full object-cover opacity-45"><div class="absolute inset-0 bg-[#173042]/75"></div><div class="relative mx-auto max-w-7xl px-6 py-28 lg:px-8 lg:py-36"><p class="text-xs font-bold uppercase tracking-[.25em] text-[#f6c9bb]">{{ __('messages.trusted_travel_connections') }}</p><h1 class="mt-5 max-w-3xl font-serif text-5xl leading-tight sm:text-7xl">{{ __('messages.seo.home.heading') }}</h1><p class="mt-6 max-w-xl text-lg leading-8 text-white/75">{{ __('messages.public_home_intro') }}</p><a href="#destinations" class="mt-9 inline-flex rounded-xl bg-[#e76f51] px-6 py-3.5 text-sm font-bold text-white">{{ __('messages.explore_destinations') }} <span class="ml-3">→</span></a></div></section>
-        <section id="destinations" class="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-24"><div class="max-w-2xl"><p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.popular_destinations') }}</p><h2 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">{{ __('messages.where_travelers_are_going_next') }}</h2><p class="mt-4 leading-7 text-[#607985]">{{ __('messages.browse_places') }}</p></div><div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">@foreach ([['name' => 'Paris', 'country' => 'France', 'image' => 'paris.jpg'], ['name' => 'Santorini', 'country' => 'Greece', 'image' => 'santorini.jpg'], ['name' => 'Marrakesh', 'country' => 'Morocco', 'image' => 'marrakesh.jpg'], ['name' => 'Kyoto', 'country' => 'Japan', 'image' => 'kyoto.jpg'], ['name' => 'Bali', 'country' => 'Indonesia', 'image' => 'bali.jpg'], ['name' => 'New York', 'country' => 'United States', 'image' => 'new-york.jpg']] as $destination)<article class="group overflow-hidden border border-[#e7eceb] bg-white"><img src="{{ asset('images/destinations/'.$destination['image']) }}" alt="{{ $destination['name'] }}, {{ $destination['country'] }}" class="h-56 w-full object-cover transition duration-500 group-hover:scale-105"><div class="p-5"><p class="text-xs font-bold uppercase tracking-[.15em] text-[#e76f51]">{{ $destination['country'] }}</p><h3 class="mt-2 font-serif text-2xl">{{ $destination['name'] }}</h3></div></article>@endforeach</div></section>
+        <section class="relative overflow-hidden bg-[#173042] text-white">
+            <img src="{{ asset('images/destinations/new-york.jpg') }}" alt="New York City skyline" class="absolute inset-0 h-full w-full object-cover opacity-45">
+            <div class="absolute inset-0 bg-[#173042]/75"></div>
+            <div class="relative mx-auto max-w-7xl px-6 py-28 lg:px-8 lg:py-36">
+                <p class="text-xs font-bold uppercase tracking-[.25em] text-[#f6c9bb]">{{ __('messages.trusted_travel_connections') }}</p>
+                <h1 class="mt-5 max-w-3xl font-serif text-5xl leading-tight sm:text-7xl">{{ __('messages.seo.home.heading') }}</h1>
+                <p class="mt-6 max-w-xl text-lg leading-8 text-white/75">{{ __('messages.public_home_intro') }}</p>
+                @if ($destinations->isNotEmpty())
+                    <a href="#destinations" class="mt-9 inline-flex bg-[#e76f51] px-6 py-3.5 text-sm font-bold text-white">{{ __('messages.explore_destinations') }} <span class="ml-3">→</span></a>
+                @else
+                    <a href="{{ route('login') }}" class="mt-9 inline-flex bg-[#e76f51] px-6 py-3.5 text-sm font-bold text-white">{{ __('messages.find_an_agency') }} <span class="ml-3">→</span></a>
+                @endif
+            </div>
+        </section>
+        @if ($destinations->isNotEmpty())
+            <section id="destinations" aria-labelledby="destinations-heading" class="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-24">
+                <div class="max-w-2xl">
+                    <p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.home_destinations_eyebrow') }}</p>
+                    <h2 id="destinations-heading" class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">{{ __('messages.home_destinations_heading') }}</h2>
+                    <p class="mt-4 leading-7 text-[#607985]">{{ __('messages.home_destinations_description') }}</p>
+                </div>
+                <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($destinations as $destination)
+                        <a href="{{ route('destinations.show', ['destination' => $destination['name']]) }}" class="group overflow-hidden border border-[#e7eceb] bg-white transition hover:border-[#cbd9d8] hover:shadow-[0_16px_45px_rgba(23,48,66,.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e76f51]">
+                            @if ($destination['image_url'])
+                                <img src="{{ $destination['image_url'] }}" alt="{{ $destination['image_alt'] }}" class="h-56 w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" decoding="async">
+                            @else
+                                <div data-destination-image-fallback="true" class="flex h-56 items-center justify-center bg-gradient-to-br from-[#173042] to-[#386575]" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="h-12 w-12 text-white/80">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12Z" />
+                                        <circle cx="12" cy="9" r="2.5" />
+                                    </svg>
+                                </div>
+                            @endif
+                            <div class="p-5">
+                                <p class="text-xs font-bold uppercase tracking-[.15em] text-[#e76f51]">{{ trans_choice('messages.destination_packages_count', $destination['package_count'], ['count' => $destination['package_count']]) }}</p>
+                                <h3 class="mt-2 font-serif text-2xl text-[#173042]">{{ $destination['name'] }}</h3>
+                                <span class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#173042] group-hover:text-[#e76f51]">
+                                    {{ __('messages.view_destination_trips') }}
+                                    <span aria-hidden="true">→</span>
+                                </span>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
         @if ($featuredAgencies->isNotEmpty())
             <section id="featured-agencies" aria-labelledby="featured-agencies-heading" class="border-y border-[#e7eceb] bg-white" data-carousel data-carousel-mobile-only data-carousel-dot-label="{{ __('messages.show_agency_group') }}">
                 <div class="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-20">
