@@ -20,6 +20,7 @@ use App\Http\Controllers\ReviewReportController;
 use App\Http\Controllers\TravelerConversationController;
 use App\Http\Controllers\TravelerCustomRequestController;
 use App\Http\Controllers\TravelerIssueController;
+use App\Http\Controllers\TravelerNotificationController;
 use App\Http\Controllers\UserLoginConfirmationController;
 use App\Http\Middleware\PreventAuthenticatedWorkspaceCaching;
 use App\Models\Agency;
@@ -517,8 +518,6 @@ Route::get('/account/activity', function () {
     /** @var User $user */
     $user = Auth::user();
 
-    $user->unreadNotifications()->update(['read_at' => now()]);
-
     return view('auth.activity', [
         'user' => $user,
         'notifications' => $user->notifications()->latest()->limit(20)->get(),
@@ -527,6 +526,9 @@ Route::get('/account/activity', function () {
         'reviews' => $user->reviews()->with('agency')->latest()->get(),
     ]);
 })->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])->name('account.activity');
+Route::get('/account/notifications/{notification}/open', [TravelerNotificationController::class, 'open'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('account.notifications.open');
 Route::delete('/account/notifications/{notification}', function (string $notification) {
     /** @var User $user */
     $user = Auth::user();

@@ -50,14 +50,16 @@
                                     @forelse ($travelerNotifications as $notification)
                                         @php($notificationData = $notification->data ?? [])
                                         <article class="flex items-start gap-3 border-b border-[#e4e9e7] py-3 last:border-b-0">
-                                            <span class="mt-1.5 h-2.5 w-2.5 shrink-0 {{ is_null($notification->read_at) ? 'bg-[#e76f51]' : 'bg-transparent' }}" @if (is_null($notification->read_at)) aria-label="{{ __('messages.unread_notifications') }}" @endif></span>
-                                            <span class="grid min-w-0 flex-1 gap-1">
-                                                <span class="text-sm font-bold">{{ $notificationData['title'] ?? __('messages.notifications') }}</span>
-                                                @if (! empty($notificationData['message']))
-                                                    <span class="break-words text-sm leading-6 text-[#607985]">{{ $notificationData['message'] }}</span>
-                                                @endif
-                                                <span class="text-xs text-[#607985]">{{ $notification->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
-                                            </span>
+                                            <a href="{{ route('account.notifications.open', ['notification' => $notification->id]) }}" class="flex min-w-0 flex-1 items-start gap-3">
+                                                <span class="mt-1.5 h-2.5 w-2.5 shrink-0 {{ is_null($notification->read_at) ? 'bg-[#e76f51]' : 'bg-transparent' }}" @if (is_null($notification->read_at)) aria-label="{{ __('messages.unread_notifications') }}" @endif></span>
+                                                <span class="grid min-w-0 flex-1 gap-1">
+                                                    <span class="text-sm font-bold">{{ $notificationData['title'] ?? __('messages.notifications') }}</span>
+                                                    @if (! empty($notificationData['message']))
+                                                        <span class="break-words text-sm leading-6 text-[#607985]">{{ $notificationData['message'] }}</span>
+                                                    @endif
+                                                    <span class="text-xs text-[#607985]">{{ $notification->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
+                                                </span>
+                                            </a>
                                         </article>
                                     @empty
                                         <p class="py-4 text-center text-sm text-[#607985]">{{ __('messages.no_notifications') }}</p>

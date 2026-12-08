@@ -11,10 +11,14 @@
                 <div class="mt-4 grid gap-3">
                     @forelse ($notifications as $notification)
                         @php($data = $notification->data ?? [])
-                        <article class="dashboard-panel border-[#e7eceb] bg-white p-5">
+                        <article id="account-notification-{{ $notification->id }}" class="dashboard-panel border-[#e7eceb] bg-white p-5">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="flex min-w-0 items-center gap-3">
-                                    <h3 class="font-bold">{{ $data['title'] ?? __('messages.notifications') }}</h3>
+                                    <h3 class="font-bold">
+                                        <a href="{{ route('account.notifications.open', ['notification' => $notification->id]) }}" class="hover:text-[#e76f51]">
+                                            {{ $data['title'] ?? __('messages.notifications') }}
+                                        </a>
+                                    </h3>
                                     @if (is_null($notification->read_at))
                                         <span class="shrink-0 rounded-full bg-[#edf4f3] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#2f9e7a]">New</span>
                                     @endif
@@ -29,7 +33,7 @@
                             </div>
                             <p class="mt-2 text-sm leading-6 text-[#607985]">{{ $data['message'] ?? '' }}</p>
                             @if (!empty($data['url']))
-                                <a href="{{ ($data['type'] ?? null) === 'booking' ? route('account.bookings', ['lang' => app()->getLocale()]) : $data['url'] }}" class="mt-3 inline-flex text-sm font-bold text-[#e76f51] hover:text-[#b94d35]">{{ __('messages.view_all') }}</a>
+                                <a href="{{ route('account.notifications.open', ['notification' => $notification->id]) }}" class="mt-3 inline-flex text-sm font-bold text-[#e76f51] hover:text-[#b94d35]">{{ __('messages.view_all') }}</a>
                             @endif
                         </article>
                     @empty
