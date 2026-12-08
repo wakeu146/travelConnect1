@@ -279,6 +279,54 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonMissing(['name' => 'Japan Pending Agency']);
     }
 
+    public function test_agency_search_shows_multiple_services_from_the_database(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = $this->createVerifiedAgency('Sky Escape', 80);
+        $serviceNames = ['Flight booking', 'Hotels', 'Study abroad', 'Visa services'];
+        $services = collect($serviceNames)
+            ->map(fn (string $name): Service => Service::factory()->create(['name' => $name]));
+        $agency->services()->attach($services->pluck('id')->all());
+
+        $searchPage = $this->actingAs($traveler)->get(route('account.discover', [
+            'search' => 'Sky Escape',
+            'type' => 'agencies',
+        ]));
+        $searchData = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'search' => 'Sky Escape',
+            'type' => 'agencies',
+        ]));
+
+        $searchPage->assertOk()
+            ->assertSee('Flight booking')
+            ->assertSee('Hotels')
+            ->assertSee('Study abroad')
+            ->assertSee('+1');
+        $searchData->assertOk()
+            ->assertJsonPath('data.0.services', $serviceNames)
+            ->assertJsonPath('data.0.service', 'Flight booking');
+    }
+
+    public function test_agency_profile_shows_all_services_from_the_database(): void
+    {
+        $agency = $this->createVerifiedAgency('Sky Escape', 80);
+        $serviceNames = ['Flight booking', 'Hotels', 'Study abroad', 'Visa services'];
+        $services = collect($serviceNames)
+            ->map(fn (string $name): Service => Service::factory()->create(['name' => $name]));
+        $agency->services()->attach($services->pluck('id')->all());
+
+        $guestProfile = $this->get(route('agency.show', ['slug' => 'sky-escape']));
+        $travelerProfile = $this->actingAs(User::factory()->create(['role' => 'traveler']))
+            ->get(route('agency.show', ['slug' => 'sky-escape']));
+
+        foreach ([$guestProfile, $travelerProfile] as $profile) {
+            $profile->assertOk();
+            foreach ($serviceNames as $serviceName) {
+                $profile->assertSee($serviceName);
+            }
+        }
+    }
+
     public function test_global_search_returns_matching_published_packages_and_their_verified_agencies(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);

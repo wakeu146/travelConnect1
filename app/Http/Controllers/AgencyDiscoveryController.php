@@ -133,23 +133,28 @@ class AgencyDiscoveryController extends Controller
             ->pluck('agencies.id')
             ->map(fn ($id): int => (int) $id)
             ->all();
-        $agencyData = $agencies->map(fn (Agency $agency): array => [
-            'name' => $agency->company_name,
-            'location' => $agency->address,
-            'destinations' => $agency->countries->take(2)->pluck('name')->all(),
-            'service' => $agency->services->first()?->name,
-            'category' => $agency->services->first()?->name,
-            'rating' => $agency->published_reviews_count > 0
-                ? number_format((float) $agency->published_rating, 1)
-                : null,
-            'review_count' => $agency->published_reviews_count,
-            'image_url' => $agency->logoUrl() ?? $agency->coverImageUrl(),
-            'saved' => in_array((int) $agency->id, $savedAgencyIds, true),
-            'url' => route('agency.show', [
-                'slug' => Str::slug($agency->company_name),
-                'lang' => app()->getLocale(),
-            ]),
-        ])->all();
+        $agencyData = $agencies->map(function (Agency $agency) use ($savedAgencyIds): array {
+            $services = $agency->services->pluck('name')->sort()->values()->all();
+
+            return [
+                'name' => $agency->company_name,
+                'location' => $agency->address,
+                'destinations' => $agency->countries->take(2)->pluck('name')->all(),
+                'services' => $services,
+                'service' => $services[0] ?? null,
+                'category' => $services[0] ?? null,
+                'rating' => $agency->published_reviews_count > 0
+                    ? number_format((float) $agency->published_rating, 1)
+                    : null,
+                'review_count' => $agency->published_reviews_count,
+                'image_url' => $agency->logoUrl() ?? $agency->coverImageUrl(),
+                'saved' => in_array((int) $agency->id, $savedAgencyIds, true),
+                'url' => route('agency.show', [
+                    'slug' => Str::slug($agency->company_name),
+                    'lang' => app()->getLocale(),
+                ]),
+            ];
+        })->all();
         $packageData = $packages->map(function (Package $package): array {
             $primaryImage = $package->images->firstWhere('is_primary', true) ?? $package->images->first();
 

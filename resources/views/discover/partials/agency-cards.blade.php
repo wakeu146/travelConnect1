@@ -7,7 +7,7 @@
         :image="$agency->logoUrl() ?? $agency->coverImageUrl()"
         :alt="$agency->company_name"
         :description="$agency->description"
-        :service="$agency->services->first()?->name"
+        :services="$agency->services->pluck('name')->sort()->values()->all()"
         :rating="$agency->published_reviews_count > 0 ? number_format((float) $agency->published_rating, 1) : '—'"
         :review-count="$agency->published_reviews_count"
         :trust-score="$agency->trust_score"
