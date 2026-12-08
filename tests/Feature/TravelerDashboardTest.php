@@ -384,6 +384,45 @@ class TravelerDashboardTest extends TestCase
         $this->assertStringContainsString($packageUrl, $response->json('cards_html'));
     }
 
+    public function test_country_search_returns_matching_agencies_and_available_packages_from_live_search(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $japan = Country::factory()->create(['name' => 'Japan']);
+        $countryAgency = $this->createVerifiedAgency('Kyoto Local Travel', 90);
+        $countryAgency->countries()->attach($japan);
+        $packageAgency = $this->createVerifiedAgency('Tokyo Experiences', 80);
+        $otherAgency = $this->createVerifiedAgency('Peru Adventures', 70);
+        $peru = Country::factory()->create(['name' => 'Peru']);
+        $otherAgency->countries()->attach($peru);
+
+        $package = Package::factory()->create([
+            'agency_id' => $packageAgency->id,
+            'title' => 'Spring Blossoms Escape',
+            'destination' => 'Japan',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $package,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
+
+        $response = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'lang' => 'en',
+            'search' => 'Japan',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('count', 3)
+            ->assertJsonCount(2, 'agencies')
+            ->assertJsonPath('agencies.0.name', 'Kyoto Local Travel')
+            ->assertJsonPath('agencies.1.name', 'Tokyo Experiences')
+            ->assertJsonCount(1, 'packages')
+            ->assertJsonPath('packages.0.name', 'Spring Blossoms Escape')
+            ->assertJsonPath('packages.0.destination', 'Japan')
+            ->assertJsonMissing(['name' => 'Peru Adventures']);
+    }
+
     public function test_package_search_only_returns_packages_with_an_active_future_departure(): void
     {
         $this->travelTo('2026-12-08 12:00:00');
@@ -578,7 +617,7 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonValidationErrors('search');
     }
 
-    public function test_agency_search_returns_all_case_insensitive_partial_name_matches(): void
+    public function test_agency_search_returns_partial_name_and_destination_matches(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
 
@@ -586,8 +625,8 @@ class TravelerDashboardTest extends TestCase
             $this->createVerifiedAgency(sprintf('Cascadia Travel %02d', $number), 50);
         }
 
-        $destinationOnlyMatch = $this->createVerifiedAgency('Alpine Routes', 40);
-        $destinationOnlyMatch->countries()->attach(Country::factory()->create(['name' => 'Canada']));
+        $countryMatch = $this->createVerifiedAgency('Alpine Routes', 40);
+        $countryMatch->countries()->attach(Country::factory()->create(['name' => 'Canada']));
 
         $response = $this->actingAs($traveler)->getJson(route('discover.search', [
             'lang' => 'en',
@@ -595,13 +634,13 @@ class TravelerDashboardTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertJsonCount(7, 'data')
-            ->assertJsonPath('count', 7)
+            ->assertJsonCount(8, 'data')
+            ->assertJsonPath('count', 8)
             ->assertJsonPath('data.0.name', 'Cascadia Travel 01')
             ->assertJsonPath('data.0.category', null)
-            ->assertJsonMissing(['name' => 'Alpine Routes']);
+            ->assertJsonPath('data.7.name', 'Alpine Routes');
 
-        $this->assertSame(7, substr_count($response->json('cards_html'), 'data-favorite-toggle'));
+        $this->assertSame(8, substr_count($response->json('cards_html'), 'data-favorite-toggle'));
         $this->assertStringContainsString('data-verified-badge', $response->json('cards_html'));
     }
 
@@ -1363,6 +1402,26 @@ class TravelerDashboardTest extends TestCase
         $this->assertDatabaseHas('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
 
         $remove = $this->actingAs($traveler)->postJson(route('favorites.toggle', ['slug' => 'atlas-horizon-voyages']));
+        $remove->assertOk()->assertJson(['saved' => false]);
+        $this->assertDatabaseMissing('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
+    }
+
+    public function test_a_traveler_can_save_and_unsave_an_agency_with_accented_punctuation_in_its_name(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = Agency::factory()->create(['company_name' => "Étoile d'Afrique Voyages"]);
+        $slug = 'etoile-dafrique-voyages';
+
+        $this->actingAs($traveler)
+            ->get(route('agency.show', ['slug' => $slug]))
+            ->assertOk()
+            ->assertSee('data-agency-slug="'.$slug.'"', false);
+
+        $save = $this->postJson(route('favorites.toggle', ['slug' => $slug]));
+        $save->assertOk()->assertJson(['saved' => true]);
+        $this->assertDatabaseHas('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
+
+        $remove = $this->postJson(route('favorites.toggle', ['slug' => $slug]));
         $remove->assertOk()->assertJson(['saved' => false]);
         $this->assertDatabaseMissing('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
     }
