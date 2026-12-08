@@ -2,15 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PackageStatus;
 use App\Enums\VerificationStatus;
 use App\Models\Agency;
 use App\Models\AgencyExperience;
 use App\Models\Country;
 use App\Models\Package;
 use App\Models\PackageAvailability;
+use App\Models\PackageImage;
 use App\Models\Review;
 use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SeoMetadataTest extends TestCase
@@ -201,6 +204,160 @@ class SeoMetadataTest extends TestCase
             ->assertDontSee($agencyNames[1])
             ->assertSee('href="'.route('login').'"', false)
             ->assertSee('href="'.route('register.traveler').'"', false);
+    }
+
+    public function test_homepage_shows_the_top_six_published_destinations_with_relevant_images_and_agency_links(): void
+    {
+        Storage::fake('public');
+
+        $agency = Agency::factory()->create([
+            'company_name' => 'Limbe Coast Travel',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $limbePackage = Package::factory()->for($agency)->create([
+            'destination' => 'Limbe',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+        Package::factory()->for($agency)->create([
+            'destination' => 'Limbe',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        foreach (['Buea', 'Dschang', 'Douala', 'Kribi', 'Paris', 'Yaounde'] as $destination) {
+            Package::factory()->for($agency)->create([
+                'destination' => $destination,
+                'status' => PackageStatus::PUBLISHED,
+                'published_at' => now(),
+            ]);
+        }
+
+        Package::factory()->for($agency)->create([
+            'destination' => 'Draft Destination',
+            'status' => PackageStatus::DRAFT,
+        ]);
+        Package::factory()->create([
+            'destination' => 'Unverified Destination',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        $imagePath = 'destination-images/limbe.jpg';
+        Storage::disk('public')->put($imagePath, 'package image');
+        PackageImage::create([
+            'package_id' => $limbePackage->id,
+            'path' => $imagePath,
+            'caption' => 'Limbe coastline',
+            'is_primary' => true,
+            'sort_order' => 0,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeInOrder([
+                '2 trips available',
+                'Limbe',
+                '1 trip available',
+                'Buea',
+                '1 trip available',
+                'Douala',
+                '1 trip available',
+                'Dschang',
+                '1 trip available',
+                'Kribi',
+                '1 trip available',
+                'Paris',
+            ])
+            ->assertSee('href="#destinations"', false)
+            ->assertSee('href="'.route('destinations.show', ['destination' => 'Limbe']).'"', false)
+            ->assertSee('storage/'.$imagePath, false)
+            ->assertSee(asset('images/destinations/paris.jpg'), false)
+            ->assertSee('data-destination-image-fallback="true"', false)
+            ->assertDontSee('Yaounde')
+            ->assertDontSee('Draft Destination')
+            ->assertDontSee('Unverified Destination');
+
+        $this->get(route('destinations.show', ['destination' => 'Limbe']))
+            ->assertOk()
+            ->assertSee($agency->company_name)
+            ->assertSee($limbePackage->title);
+    }
+
+    public function test_destination_page_lists_published_trips_from_all_verified_agencies(): void
+    {
+        $firstAgency = Agency::factory()->create([
+            'company_name' => 'China Discovery Travel',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $secondAgency = Agency::factory()->create([
+            'company_name' => 'Great Wall Journeys',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $firstPackage = Package::factory()->for($firstAgency)->create([
+            'title' => 'Beijing City Highlights',
+            'destination' => 'China',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+        $secondPackage = Package::factory()->for($secondAgency)->create([
+            'title' => 'Great Wall Adventure',
+            'destination' => 'China',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+        Package::factory()->for($firstAgency)->create([
+            'title' => 'Unpublished China Draft',
+            'destination' => 'China',
+            'status' => PackageStatus::DRAFT,
+        ]);
+        Package::factory()->create([
+            'title' => 'Unverified China Offer',
+            'destination' => 'China',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        $this->get(route('destinations.show', ['destination' => 'China']))
+            ->assertOk()
+            ->assertSee('rel="canonical" href="'.route('destinations.show', ['destination' => 'China']).'"', false)
+            ->assertSee('Trips in China')
+            ->assertSee($firstPackage->title)
+            ->assertSee($secondPackage->title)
+            ->assertSee($firstAgency->company_name)
+            ->assertSee($secondAgency->company_name)
+            ->assertSee('2 trips available')
+            ->assertSee('href="'.route('agency.show', ['slug' => 'china-discovery-travel']).'#package-'.$firstPackage->id.'"', false)
+            ->assertSee('href="'.route('agency.show', ['slug' => 'great-wall-journeys']).'#package-'.$secondPackage->id.'"', false)
+            ->assertDontSee('Unpublished China Draft')
+            ->assertDontSee('Unverified China Offer');
+    }
+
+    public function test_destination_page_returns_not_found_without_published_trips_from_verified_agencies(): void
+    {
+        $this->get(route('destinations.show', ['destination' => 'Atlantis']))
+            ->assertNotFound();
+    }
+
+    public function test_homepage_hides_destinations_when_no_verified_agency_has_published_trips(): void
+    {
+        $verifiedAgency = Agency::factory()->create([
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        Package::factory()->for($verifiedAgency)->create([
+            'destination' => 'Draft Destination',
+            'status' => PackageStatus::DRAFT,
+        ]);
+        Package::factory()->create([
+            'destination' => 'Unverified Destination',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('id="destinations"', false)
+            ->assertSee('href="'.route('login').'" class="mt-9 inline-flex bg-[#e76f51] px-6 py-3.5 text-sm font-bold text-white"', false);
     }
 
     public function test_public_agency_profile_shows_traveler_details_and_gates_account_actions(): void
