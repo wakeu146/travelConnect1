@@ -31,7 +31,6 @@ class AgencyDiscoveryController extends Controller
                 $agencyQuery = $this->agencyQuery();
                 $this->applySearch($agencyQuery, $search);
                 $agencies = $agencyQuery
-                    ->orderByProximity($user->latitude, $user->longitude, $user->location)
                     ->orderByDesc('trust_score')
                     ->orderBy('company_name')
                     ->orderBy('id')
@@ -68,7 +67,6 @@ class AgencyDiscoveryController extends Controller
         $agencyQuery = $this->agencyQuery();
 
         $agencies = $agencyQuery
-            ->orderByProximity($user->latitude, $user->longitude, $user->location)
             ->orderByDesc('trust_score')
             ->orderBy('company_name')
             ->orderBy('id')
@@ -94,8 +92,6 @@ class AgencyDiscoveryController extends Controller
 
     public function search(Request $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
         $request->merge([
             'search' => trim($request->string('search')->toString()),
             'type' => $request->string('type')->toString() ?: 'all',
@@ -115,7 +111,6 @@ class AgencyDiscoveryController extends Controller
                     $query->orWhereHas('packages', fn (Builder $packageQuery): Builder => $this
                         ->applyPackageSearch($this->publishedPackageQuery($packageQuery), $search));
                 })
-                ->orderByProximity($user->latitude, $user->longitude, $user->location)
                 ->orderByDesc('trust_score')
                 ->orderBy('company_name')
                 ->orderBy('id')
@@ -132,7 +127,7 @@ class AgencyDiscoveryController extends Controller
                 ->get();
         }
 
-        $savedAgencyIds = $user
+        $savedAgencyIds = $request->user()
             ->favoriteAgencies()
             ->whereIn('agencies.id', $agencies->pluck('id'))
             ->pluck('agencies.id')

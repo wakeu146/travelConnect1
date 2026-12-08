@@ -111,49 +111,6 @@ const applyLocaleToLinks = () => {
 applyLocaleToLinks();
 document.addEventListener('DOMContentLoaded', applyLocaleToLinks);
 
-document.addEventListener('click', (event) => {
-	if (!(event.target instanceof Element)) return;
-	const button = event.target.closest('[data-location-button]');
-	if (!(button instanceof HTMLButtonElement)) return;
-
-	const picker = button.closest('[data-location-picker]');
-	const latitudeInput = picker?.querySelector('[data-location-latitude]');
-	const longitudeInput = picker?.querySelector('[data-location-longitude]');
-	const status = picker?.querySelector('[data-location-status]');
-	if (!latitudeInput || !longitudeInput || !status) return;
-
-	const setStatus = (message) => {
-		status.textContent = message;
-	};
-
-	if (!window.isSecureContext) {
-		setStatus(button.dataset.locationSecureContextMessage);
-		return;
-	}
-
-	if (!navigator.geolocation) {
-		setStatus(button.dataset.locationUnavailableMessage);
-		return;
-	}
-
-	button.disabled = true;
-	navigator.geolocation.getCurrentPosition(
-		(position) => {
-			latitudeInput.value = String(position.coords.latitude);
-			longitudeInput.value = String(position.coords.longitude);
-			setStatus(button.dataset.locationCapturedMessage);
-			button.disabled = false;
-		},
-		(error) => {
-			setStatus(error.code === error.PERMISSION_DENIED
-				? button.dataset.locationDeniedMessage
-				: button.dataset.locationUnavailableMessage);
-			button.disabled = false;
-		},
-		{ enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
-	);
-});
-
 const scrollToTopButtons = document.querySelectorAll('[data-scroll-to-top]');
 if (scrollToTopButtons.length > 0) {
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');

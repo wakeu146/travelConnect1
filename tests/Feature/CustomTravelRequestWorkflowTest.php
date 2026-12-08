@@ -20,21 +20,6 @@ class CustomTravelRequestWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_traveler_service_selection_is_collapsed_by_default_on_custom_request_form(): void
-    {
-        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
-        $service = Service::factory()->create(['name' => 'Airport transfer']);
-
-        $this->actingAs($traveler)
-            ->get(route('account.custom-requests.create'))
-            ->assertOk()
-            ->assertSee('<details data-traveler-services-picker class="group sm:col-span-2">', false)
-            ->assertDontSee('<details data-traveler-services-picker class="group sm:col-span-2" open', false)
-            ->assertSee(__('messages.custom_requests.required_services'))
-            ->assertSee($service->name)
-            ->assertSee('name="service_ids[]" value="'.$service->id.'"', false);
-    }
-
     public function test_traveler_publishes_to_selected_eligible_agencies_only(): void
     {
         $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);

@@ -300,15 +300,8 @@ class GoogleAuthControllerTest extends TestCase
         $this->assertSame('new-google-id', $user->google_id);
         $this->assertSame(UserRole::TRAVELER, $user->role);
         $this->assertNotNull($user->email_verified_at);
-        $this->assertTrue($user->location_prompt_pending);
         $this->assertSame(1, User::query()->where('email', 'new.person@example.net')->count());
         Mail::assertNotSent(UserSecurityAlertMail::class);
-
-        $this->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee(__('messages.location_setup_heading'))
-            ->assertSee('name="location"', false)
-            ->assertSee(__('messages.location_sharing_explanation'));
     }
 
     public function test_google_callback_failure_creates_a_safe_integration_alert(): void
