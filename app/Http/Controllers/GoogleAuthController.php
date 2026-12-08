@@ -92,9 +92,6 @@ class GoogleAuthController extends Controller
         $data = $request->validate([
             'agency_name' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'terms' => ['accepted'],
         ], [
             'password.min' => 'Your password must be at least 6 characters.',
@@ -123,9 +120,6 @@ class GoogleAuthController extends Controller
                     'description' => '',
                     'license_number' => '',
                     'email' => $pendingRegistration['email'],
-                    'address' => $data['address'] ?? null,
-                    'latitude' => $data['latitude'] ?? null,
-                    'longitude' => $data['longitude'] ?? null,
                 ]);
 
                 DB::afterCommit(fn () => $adminNotifications->agencyRegistered($agency));
@@ -272,7 +266,6 @@ class GoogleAuthController extends Controller
             $user->forceFill([
                 'email_verified_at' => $emailVerified ? now() : null,
                 'email_verification_required' => ! $emailVerified,
-                'location_prompt_pending' => true,
             ]);
             $user->save();
         } catch (UniqueConstraintViolationException) {

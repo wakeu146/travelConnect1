@@ -337,9 +337,6 @@ Route::post('/register/agency', [AuthController::class, 'registerAgency'])->midd
 Route::post('/register/agency/google', [GoogleAuthController::class, 'completeAgencyRegistration'])->middleware('throttle:register')->name('google.agency.complete');
 Route::view('/register/traveler', 'auth.traveler-register')->name('register.traveler');
 Route::post('/register/traveler', [AuthController::class, 'registerTraveler'])->middleware('throttle:register')->name('register.traveler.store');
-Route::post('/account/location', [AuthController::class, 'storeLocation'])
-    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])
-    ->name('account.location.store');
 Route::view('/forgot-password', 'auth.forgot-password')->name('password.request');
 Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:password.email')->name('password.email');
 Route::get('/verify-reset-code', [AuthController::class, 'showCodeForm'])->name('password.code');
@@ -459,7 +456,6 @@ Route::get('/dashboard', function () {
             ->with(['countries:id,name', 'services:id,name'])
             ->withCount(['reviews as published_reviews_count' => fn ($query) => $query->where('status', 'published')])
             ->withAvg(['reviews as published_rating' => fn ($query) => $query->where('status', 'published')], 'rating')
-            ->orderByProximity($user->latitude, $user->longitude, $user->location)
             ->orderByDesc('trust_score')
             ->orderBy('company_name')
             ->orderBy('id')

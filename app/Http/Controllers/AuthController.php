@@ -206,9 +206,6 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'location' => ['nullable', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'terms' => ['accepted'],
         ], [
             'email.unique' => 'An account with this email already exists. Please use another email or log in.',
@@ -225,9 +222,6 @@ class AuthController extends Controller
         $user->forceFill([
             'role' => UserRole::TRAVELER,
             'email_verification_required' => true,
-            'location' => $data['location'] ?? null,
-            'latitude' => $data['latitude'] ?? null,
-            'longitude' => $data['longitude'] ?? null,
         ])->save();
         $request->session()->put('pending_email_verification_user_id', $user->id);
         $sent = $securityNotifications->sendVerificationLink($user);
@@ -249,9 +243,6 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'terms' => ['accepted'],
         ], [
             'email.unique' => 'An account with this email already exists. Please use another email or log in.',
@@ -276,9 +267,6 @@ class AuthController extends Controller
                 'description' => '',
                 'license_number' => '',
                 'email' => $data['email'],
-                'address' => $data['address'] ?? null,
-                'latitude' => $data['latitude'] ?? null,
-                'longitude' => $data['longitude'] ?? null,
             ]);
 
             DB::afterCommit(fn () => $adminNotifications->agencyRegistered($agency));
@@ -292,36 +280,6 @@ class AuthController extends Controller
         return redirect()->route('verification.notice')->with('status', $sent
             ? __('messages.email_verification_sent')
             : __('messages.email_verification_send_failed'));
-    }
-
-    public function storeLocation(Request $request): RedirectResponse
-    {
-        $request->validate([
-            'skip_location' => ['nullable', 'boolean'],
-        ]);
-
-        $user = $request->user();
-
-        if ($request->boolean('skip_location')) {
-            $user->forceFill(['location_prompt_pending' => false])->save();
-
-            return redirect()->route('dashboard');
-        }
-
-        $data = $request->validate([
-            'location' => ['nullable', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
-        ]);
-
-        $user->forceFill([
-            'location' => $data['location'] ?? null,
-            'latitude' => $data['latitude'] ?? null,
-            'longitude' => $data['longitude'] ?? null,
-            'location_prompt_pending' => false,
-        ])->save();
-
-        return redirect()->route('dashboard')->with('status', __('messages.location_saved'));
     }
 
     public function login(
