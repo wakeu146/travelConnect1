@@ -28,23 +28,50 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
 	const track = carousel.querySelector('[data-carousel-track]');
 	if (!track) return;
 	const slides = Array.from(track.children);
+	const mobileOnly = carousel.hasAttribute('data-carousel-mobile-only');
 	const next = carousel.querySelector('[data-carousel-next]');
 	const previous = carousel.querySelector('[data-carousel-prev]');
 	const dots = carousel.querySelector('[data-carousel-dots]');
 	let current = 0;
 	let timer;
+	let touchStart = null;
 
-	const visibleSlides = () => window.innerWidth >= 1024 ? 3 : window.innerWidth >= 768 ? 2 : 1;
+	const visibleSlides = () => mobileOnly && window.innerWidth >= 768
+		? slides.length
+		: window.innerWidth >= 1024 ? 3 : window.innerWidth >= 768 ? 2 : 1;
 	const maxIndex = () => Math.max(0, slides.length - visibleSlides());
 
-	const render = () => {
-		current = Math.min(current, maxIndex());
-		track.style.transform = `translateX(-${current * (100 / visibleSlides())}%)`;
-		dots?.querySelectorAll('button').forEach((dot, index) => {
+	const renderDots = () => {
+		if (!dots) return;
+
+		const dotCount = maxIndex() + 1;
+		if (dots.childElementCount !== dotCount) {
+			dots.replaceChildren();
+
+			for (let index = 0; index < dotCount; index += 1) {
+				const dot = document.createElement('button');
+				dot.type = 'button';
+				dot.className = 'h-2 w-2 border-0 transition';
+				dot.setAttribute(
+					'aria-label',
+					(carousel.dataset.carouselDotLabel || 'Show agency group :number').replace(':number', String(index + 1)),
+				);
+				dot.addEventListener('click', () => { current = index; render(); });
+				dots.append(dot);
+			}
+		}
+
+		dots.querySelectorAll('button').forEach((dot, index) => {
 			dot.classList.toggle('bg-[#e76f51]', index === current);
 			dot.classList.toggle('bg-[#cbd9d8]', index !== current);
 			dot.setAttribute('aria-current', index === current ? 'true' : 'false');
 		});
+	};
+
+	const render = () => {
+		current = Math.min(current, maxIndex());
+		track.style.transform = `translateX(-${current * (100 / visibleSlides())}%)`;
+		renderDots();
 	};
 
 	const move = (direction) => {
@@ -54,18 +81,37 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
 		render();
 	};
 
-	for (let index = 0; index <= maxIndex(); index += 1) {
-		if (!dots) break;
-		const dot = document.createElement('button');
-		dot.type = 'button';
-		dot.className = 'h-2 w-2 rounded-full transition';
-		dot.setAttribute('aria-label', `Show agency group ${index + 1}`);
-		dot.addEventListener('click', () => { current = index; render(); });
-		dots.append(dot);
-	}
-
-	const start = () => { timer = window.setInterval(() => move(1), 5000); };
 	const stop = () => window.clearInterval(timer);
+	const start = () => {
+		stop();
+		if (mobileOnly && window.innerWidth >= 768) return;
+		timer = window.setInterval(() => move(1), 5000);
+	};
+	const onTouchStart = (event) => {
+		const touch = event.changedTouches[0];
+		if (!touch) return;
+
+		touchStart = { x: touch.screenX, y: touch.screenY };
+		stop();
+	};
+	const onTouchEnd = (event) => {
+		if (!touchStart) return;
+
+		const touch = event.changedTouches[0];
+		const startPosition = touchStart;
+		touchStart = null;
+
+		if (touch) {
+			const deltaX = startPosition.x - touch.screenX;
+			const deltaY = startPosition.y - touch.screenY;
+			if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+				move(deltaX > 0 ? 1 : -1);
+				event.preventDefault();
+			}
+		}
+
+		start();
+	};
 
 	next?.addEventListener('click', () => move(1));
 	previous?.addEventListener('click', () => move(-1));
@@ -73,7 +119,13 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
 	carousel.addEventListener('mouseleave', start);
 	carousel.addEventListener('focusin', stop);
 	carousel.addEventListener('focusout', start);
-	window.addEventListener('resize', render);
+	carousel.addEventListener('touchstart', onTouchStart, { passive: true });
+	carousel.addEventListener('touchend', onTouchEnd);
+	carousel.addEventListener('touchcancel', onTouchEnd);
+	window.addEventListener('resize', () => {
+		render();
+		start();
+	});
 	render();
 	start();
 });

@@ -121,7 +121,9 @@ Route::get('/', function () {
             ->withAvg(['reviews as published_rating' => fn (Builder $query): Builder => $query
                 ->where('status', 'published')
                 ->where('is_hidden', false)], 'rating')
-            ->latest('updated_at')
+            ->orderByDesc('trust_score')
+            ->orderBy('company_name')
+            ->orderBy('id')
             ->limit(6)
             ->get(['id', 'company_name', 'description', 'address', 'trust_score', 'logo_path', 'cover_image_path', 'updated_at']),
     ]);
