@@ -1352,6 +1352,12 @@ class TravelerDashboardTest extends TestCase
         $traveler = User::factory()->create(['role' => 'traveler']);
         $agency = Agency::factory()->create(['company_name' => 'Atlas Horizon Voyages']);
 
+        $this->actingAs($traveler)
+            ->get(route('agency.show', ['slug' => 'atlas-horizon-voyages']))
+            ->assertOk()
+            ->assertSee('name="csrf-token" content="', false)
+            ->assertSee('data-favorite-toggle', false);
+
         $save = $this->actingAs($traveler)->postJson(route('favorites.toggle', ['slug' => 'atlas-horizon-voyages']));
         $save->assertOk()->assertJson(['saved' => true]);
         $this->assertDatabaseHas('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
@@ -1558,7 +1564,7 @@ class TravelerDashboardTest extends TestCase
         $this->assertSame('closed', $inquiry->fresh()->status->value);
     }
 
-    public function test_booking_notifications_link_to_the_travelers_all_bookings_page(): void
+    public function test_opening_a_booking_notification_redirects_to_the_travelers_all_bookings_page(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $bookingDetailsUrl = route('bookings.show', ['booking' => 10, 'lang' => 'en']);
@@ -1568,15 +1574,26 @@ class TravelerDashboardTest extends TestCase
             'booking',
             $bookingDetailsUrl,
         ));
+        $notification = $traveler->notifications()->firstOrFail();
+        $openUrl = route('account.notifications.open', [
+            'notification' => $notification->id,
+        ]);
 
         $response = $this->actingAs($traveler)->get(route('account.activity'));
 
         $response->assertOk()
-            ->assertSee(
-                'href="'.route('account.bookings', ['lang' => 'en']).'" class="mt-3 inline-flex text-sm font-bold text-[#e76f51] hover:text-[#b94d35]">'.__('messages.view_all').'</a>',
-                false,
-            )
+            ->assertSee('href="'.$openUrl.'"', false)
             ->assertDontSee('href="'.$bookingDetailsUrl.'"', false);
+        $this->assertDatabaseHas('notifications', [
+            'id' => $notification->id,
+            'read_at' => null,
+        ]);
+
+        $this->get($openUrl)->assertRedirect('/account/bookings?lang=en');
+        $this->assertDatabaseMissing('notifications', [
+            'id' => $notification->id,
+            'read_at' => null,
+        ]);
     }
 
     public function test_traveler_sees_the_agency_reply_in_their_activity_feed(): void

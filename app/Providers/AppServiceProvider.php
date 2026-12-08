@@ -44,7 +44,7 @@ class AppServiceProvider extends ServiceProvider
             $isTraveler = $user?->isTraveler() ?? false;
 
             $view->with('travelerNotifications', $isTraveler
-                ? $user->notifications()->latest()->limit(5)->get()
+                ? $user->unreadNotifications()->latest()->limit(5)->get()
                 : collect());
             $view->with('travelerUnreadNotificationCount', $isTraveler
                 ? $user->unreadNotifications()->count()
