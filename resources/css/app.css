@@ -760,6 +760,39 @@ body.dashboard-dark [data-account-shell] {
     background-color: var(--agency-action-neutral-hover) !important;
 }
 
+[data-agency-shell] [data-conversation-bubble="sent"] {
+    background-color: #173042;
+    color: #ffffff;
+}
+
+[data-agency-shell] [data-conversation-bubble="received"] {
+    background-color: #f7f8f6;
+    color: #173042;
+}
+
+[data-agency-shell] [data-conversation-meta="sent"] {
+    color: #dfe8ef;
+}
+
+[data-agency-shell] [data-conversation-meta="received"] {
+    color: #607985;
+}
+
+.dashboard-dark [data-agency-shell] [data-conversation-bubble="sent"] {
+    background-color: #31515d;
+    color: #edf3f5;
+}
+
+.dashboard-dark [data-agency-shell] [data-conversation-bubble="received"] {
+    background-color: #1d2d3d;
+    color: #edf3f5;
+}
+
+.dashboard-dark [data-agency-shell] [data-conversation-meta="sent"],
+.dashboard-dark [data-agency-shell] [data-conversation-meta="received"] {
+    color: #bfd0d3;
+}
+
 [data-agency-shell] .agency-button-secondary {
     border-color: var(--agency-border-strong) !important;
     background-color: var(--agency-surface) !important;

@@ -1470,11 +1470,24 @@ class TravelerDashboardTest extends TestCase
         ]);
         $inquiry = Inquiry::query()->where('agency_id', $agency->id)->firstOrFail();
         $conversation = $inquiry->conversation()->firstOrFail();
+        $notification = $agency->owner->notifications()->firstOrFail();
         $this->assertDatabaseHas('conversation_messages', [
             'conversation_id' => $conversation->id,
             'sender_id' => $traveler->id,
             'body' => 'I would like a suggestion for a family trip to Japan with a comfortable budget and local guidance.',
         ]);
+        $this->assertSame(__('messages.new_conversation_notification_title'), $notification->data['title']);
+        $this->assertSame(
+            __('messages.new_inquiry_message_notification', [
+                'name' => $traveler->name,
+                'subject' => 'Family trip to Japan',
+            ]),
+            $notification->data['message'],
+        );
+        $this->assertSame(
+            route('agency.conversations.show', ['conversation' => $conversation->id, 'lang' => 'en']),
+            $notification->data['url'],
+        );
 
         $agencyDashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
         $agencyDashboard->assertOk();
@@ -1702,6 +1715,21 @@ class TravelerDashboardTest extends TestCase
         $this->actingAs($agency->owner)->post(route('agency.inquiries.reply', ['inquiry' => $inquiry->id]), [
             'reply_message' => 'Yes, we can prepare a family-friendly itinerary for you with local guidance and a flexible budget.',
         ]);
+
+        $conversation = $inquiry->conversation()->firstOrFail();
+        $notification = $traveler->notifications()->firstOrFail();
+        $this->assertSame(__('messages.new_conversation_notification_title'), $notification->data['title']);
+        $this->assertSame(
+            __('messages.new_conversation_message_notification', [
+                'name' => $agency->owner->name,
+                'subject' => 'Travel planning question',
+            ]),
+            $notification->data['message'],
+        );
+        $this->assertSame(
+            route('account.conversations.show', ['conversation' => $conversation->id, 'lang' => 'en']),
+            $notification->data['url'],
+        );
 
         $response = $this->actingAs($traveler)->get(route('account.activity'));
 
