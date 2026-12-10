@@ -31,7 +31,7 @@
                         <tr>
                             <td class="px-5 py-4">
                                 <div class="flex items-center gap-3">
-                                    <x-agency.traveler-avatar :traveler="$customer" size="h-9 w-9" />
+                                    <x-agency.traveler-avatar :traveler="$customer" size="h-9 w-9" :show-photo="false" />
                                     <div class="min-w-0">
                                         <p class="agency-text-primary font-semibold">{{ $customer->name }}</p>
                                         <p class="agency-text-subtle mt-1 break-all text-xs">{{ $customer->email }}</p>

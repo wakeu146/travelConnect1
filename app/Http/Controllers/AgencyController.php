@@ -78,7 +78,7 @@ class AgencyController extends Controller
         });
         $recentPackages = $agency->packages()
             ->withCount(['images', 'bookings', 'availabilities as upcoming_departures_count' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())])
-            ->withSum('bookings as travelers_booked', 'traveler_count')
+            ->withSum(['bookings as travelers_booked' => fn ($query) => $query->reservesCapacity()], 'traveler_count')
             ->latest()
             ->take(5)
             ->get();
@@ -698,7 +698,7 @@ class AgencyController extends Controller
             'destinations' => $destinations->unique()->sort()->values(),
             'package' => $package->load(['images'])
                 ->loadCount(['bookings', 'availabilities as upcoming_departures_count' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())])
-                ->loadSum('bookings as travelers_booked', 'traveler_count'),
+                ->loadSum(['bookings as travelers_booked' => fn ($query) => $query->reservesCapacity()], 'traveler_count'),
             'canCreatePackage' => $agency->verification_status === VerificationStatus::VERIFIED
                 && $agency->operating_status === 'active',
         ]);
@@ -862,7 +862,7 @@ class AgencyController extends Controller
             })
             ->with('images')
             ->withCount(['images', 'bookings', 'availabilities as upcoming_departures_count' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())])
-            ->withSum('bookings as travelers_booked', 'traveler_count')
+            ->withSum(['bookings as travelers_booked' => fn ($query) => $query->reservesCapacity()], 'traveler_count')
             ->orderByDesc('updated_at')
             ->paginate(10)
             ->appends($request->query());

@@ -1,11 +1,11 @@
 <x-agency-shell>
     @php $agency = $agency ?? auth()->user()->agency; @endphp
     @php
-        $activeSettingsTab = $errors->has('password') || session()->has('password_status')
-            ? 'security'
-            : ($errors->has('profile_photo') ? 'photo' : 'profile');
+        $openPhotoSetting = $errors->has('profile_photo') || session()->has('profile_photo_updated');
+        $openSecuritySetting = $errors->has('password') || session()->has('password_status');
+        $openProfileSetting = ! $openPhotoSetting && ! $openSecuritySetting;
     @endphp
-    <main data-account-settings class="mx-auto min-w-0 w-full max-w-6xl">
+    <div class="mx-auto min-w-0 w-full max-w-6xl">
             <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.agency_profile') }}</p>
@@ -33,22 +33,16 @@
                 </div>
             @endif
 
-            <div class="mt-7 grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-                <nav data-settings-tablist role="tablist" aria-label="{{ __('messages.settings') }}" aria-orientation="horizontal" class="grid grid-cols-2 border-b border-[#dbe3e5] bg-white sm:grid-cols-4 lg:h-fit lg:grid-cols-1 lg:border-b-0 lg:border-l">
-                    @foreach ([
-                        'profile' => __('messages.profile_information'),
-                        'photo' => __('messages.profile_photo'),
-                        'security' => __('messages.password_security'),
-                        'help' => __('messages.help_information'),
-                    ] as $tab => $label)
-                        <button type="button" id="settings-tab-{{ $tab }}" role="tab" aria-controls="settings-panel-{{ $tab }}" aria-selected="{{ $activeSettingsTab === $tab ? 'true' : 'false' }}" tabindex="{{ $activeSettingsTab === $tab ? '0' : '-1' }}" data-settings-tab="{{ $tab }}" class="border-b-2 px-2 py-3 text-center text-xs font-semibold transition sm:px-4 sm:text-sm lg:border-b-0 lg:border-l-2 lg:py-4 lg:text-left {{ $activeSettingsTab === $tab ? 'border-[#e76f51] text-[#173042]' : 'border-transparent text-[#607985] hover:bg-[#f7f8f6]' }}">
-                            {{ $label }}
-                        </button>
-                    @endforeach
-                </nav>
-
-                <div class="min-w-0">
-                    <section id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" tabindex="0" data-settings-panel="profile" class="{{ $activeSettingsTab === 'profile' ? '' : 'hidden' }}">
+            <div class="mt-7 space-y-4">
+                <details data-agency-setting-section="profile" class="agency-panel group border p-5 sm:p-6"@if ($openProfileSetting) open @endif>
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                        <span>
+                            <span class="block text-lg font-bold">{{ __('messages.profile_information') }}</span>
+                            <span class="agency-text-subtle mt-1 block text-sm">{{ __('messages.profile_help_text') }}</span>
+                        </span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="mt-6 border-t agency-divider pt-6">
             <form method="POST" action="{{ route('agency.settings.update', ['lang' => app()->getLocale()]) }}" enctype="multipart/form-data" class="grid min-w-0 w-full gap-8 lg:grid-cols-[1.2fr_.8fr]">
                 @csrf
                 @method('PUT')
@@ -129,17 +123,20 @@
                         </details>
                     </div>
 
-                    <div class="agency-panel rounded-2xl border p-6 shadow-sm">
-                        <h2 class="text-lg font-bold">{{ __('messages.services') }}</h2>
-                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <details data-agency-profile-services class="agency-panel group border p-6">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                            <span class="text-lg font-bold">{{ __('messages.services') }}</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <div class="mt-4 grid gap-3 border-t agency-divider pt-4 sm:grid-cols-2">
                             @foreach ($services as $service)
-                                <label class="agency-panel-muted flex items-center gap-3 rounded-xl border border-[#dbe3e5] px-3 py-2 text-sm">
+                                <label class="agency-panel-muted flex items-center gap-3 border border-[#dbe3e5] px-3 py-2 text-sm">
                                     <input type="checkbox" name="services[]" value="{{ $service->id }}" {{ $agency->services->contains($service->id) ? 'checked' : '' }}>
                                     <span>{{ $service->name }}</span>
                                 </label>
                             @endforeach
                         </div>
-                    </div>
+                    </details>
                 </div>
 
                 <div class="min-w-0 space-y-6">
@@ -266,8 +263,17 @@
                     </button>
                 </div>
             </form>
-            </section>
-                    <section id="settings-panel-photo" role="tabpanel" aria-labelledby="settings-tab-photo" tabindex="0" data-settings-panel="photo" class="{{ $activeSettingsTab === 'photo' ? '' : 'hidden' }} agency-panel border p-5 sm:p-8">
+                    </div>
+                </details>
+                <details data-agency-setting-section="photo" class="agency-panel group border p-5 sm:p-8"@if ($openPhotoSetting) open @endif>
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                        <span>
+                            <span class="block text-lg font-bold">{{ __('messages.profile_photo') }}</span>
+                            <span class="agency-text-subtle mt-1 block text-sm">{{ __('messages.profile_photo_hint') }}</span>
+                        </span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="mt-5 border-t agency-divider pt-5">
                         <div class="flex items-center gap-4">
                             <span class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#173042] text-xl font-bold text-white">
                                 @if (auth()->user()->profile_photo_path)
@@ -276,10 +282,6 @@
                                     {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
                                 @endif
                             </span>
-                            <div>
-                                <h2 class="text-lg font-bold">{{ __('messages.profile_photo') }}</h2>
-                                <p class="agency-text-subtle mt-1 text-sm">{{ __('messages.profile_photo_hint') }}</p>
-                            </div>
                         </div>
                         <form action="{{ route('settings.profile-photo', ['lang' => app()->getLocale()]) }}" method="POST" enctype="multipart/form-data" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
                             @csrf
@@ -291,9 +293,14 @@
                             </label>
                             <button type="submit" class="agency-button-primary border px-5 py-3 text-sm font-bold">{{ __('messages.upload_photo') }}</button>
                         </form>
-                    </section>
-
-                    <section id="settings-panel-security" role="tabpanel" aria-labelledby="settings-tab-security" tabindex="0" data-settings-panel="security" class="{{ $activeSettingsTab === 'security' ? '' : 'hidden' }} agency-panel w-full max-w-2xl border p-6">
+                    </div>
+                </details>
+                <details data-agency-setting-section="security" class="agency-panel group w-full max-w-2xl border p-6"@if ($openSecuritySetting) open @endif>
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                        <span class="text-lg font-bold">{{ __('messages.password_security') }}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="mt-5 border-t agency-divider pt-5">
                         <h2 class="text-lg font-bold">{{ __('messages.update_password') }}</h2>
                         @if (session('password_status'))
                             <p class="mt-3 text-sm font-semibold text-[#2f9e7a]">{{ session('password_status') }}</p>
@@ -308,10 +315,14 @@
                             <label class="grid gap-2 text-sm font-semibold text-[#173042]" for="password_confirmation">{{ __('messages.confirm_password') }}<input id="password_confirmation" type="password" name="password_confirmation" autocomplete="new-password" minlength="8" required class="w-full rounded-xl border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm font-normal outline-none focus:border-[#e76f51]"></label>
                             <button type="submit" class="inline-flex w-fit items-center justify-center rounded-xl bg-[#173042] px-5 py-3 text-sm font-bold text-white hover:bg-[#0f2431]">{{ __('messages.save_new_password') }}</button>
                         </form>
-                    </section>
-                    <section id="settings-panel-help" role="tabpanel" aria-labelledby="settings-tab-help" tabindex="0" data-settings-panel="help" class="hidden agency-panel border p-5 sm:p-8">
-                        <h2 class="text-lg font-bold">{{ __('messages.help_information') }}</h2>
-                        <nav aria-label="{{ __('messages.help_information') }}" class="mt-6 grid gap-3 sm:grid-cols-2">
+                    </div>
+                </details>
+                <details data-agency-setting-section="help" class="agency-panel group border p-5 sm:p-8">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                        <span class="text-lg font-bold">{{ __('messages.help_information') }}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <nav aria-label="{{ __('messages.help_information') }}" class="mt-5 grid gap-3 border-t agency-divider pt-5 sm:grid-cols-2">
                             @foreach ([
                                 'faq' => __('messages.help_faq'),
                                 'how-it-works' => __('messages.how_it_works'),
@@ -327,8 +338,7 @@
                                 </a>
                             @endforeach
                         </nav>
-                    </section>
-                </div>
+                </details>
             </div>
             <form id="agency-document-upload" method="POST" action="{{ route('agency.documents.store', ['lang' => app()->getLocale()]) }}" enctype="multipart/form-data" class="hidden">@csrf</form>
             @if ($latestVerificationDocument ?? false)
@@ -339,7 +349,7 @@
                     <form id="agency-document-delete-{{ $document->id }}" method="POST" action="{{ route('agency.documents.destroy', ['document' => $document->id, 'lang' => app()->getLocale()]) }}" onsubmit='return confirm(@json(__('messages.delete_document_confirm')))' class="hidden">@csrf @method('DELETE')</form>
                 @endif
             @endforeach
-        </main>
+        </div>
     </div>
     <script>
         (() => {

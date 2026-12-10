@@ -11,6 +11,7 @@ use App\Models\PackageAvailability;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AgencyOperationsTest extends TestCase
@@ -40,9 +41,12 @@ class AgencyOperationsTest extends TestCase
         $traveler = User::factory()->create([
             'name' => 'Agency Customer',
             'email' => 'customer@example.test',
+            'phone' => '+237 600 000 001',
             'role' => 'traveler',
             'profile_photo_path' => 'profile-photos/agency-customer.jpg',
         ]);
+        Storage::fake('public');
+        Storage::disk('public')->put($traveler->profile_photo_path, 'photo content');
         $otherTraveler = User::factory()->create(['name' => 'Other Customer', 'email' => 'other@example.test', 'role' => 'traveler']);
         $package = Package::factory()->create(['agency_id' => $agency->id, 'title' => 'Coastal Passage', 'status' => PackageStatus::PUBLISHED]);
         $otherPackage = Package::factory()->create(['agency_id' => $otherAgency->id, 'title' => 'Private Other Tour', 'status' => PackageStatus::PUBLISHED]);
@@ -68,7 +72,8 @@ class AgencyOperationsTest extends TestCase
         $customerList
             ->assertOk()
             ->assertSee('Agency Customer')
-            ->assertSee($traveler->profilePhotoUrl(), false)
+            ->assertDontSee($traveler->profilePhotoUrl(), false)
+            ->assertSee('aria-hidden="true">A</span>', false)
             ->assertDontSee('Other Customer');
 
         $this->actingAs($agency->owner)
@@ -94,6 +99,8 @@ class AgencyOperationsTest extends TestCase
             ->assertSee('XAF')
             ->assertDontSee('USD')
             ->assertDontSee('TC-OPS-000002')
+            ->assertDontSee($traveler->profilePhotoUrl(), false)
+            ->assertSee('aria-hidden="true">A</span>', false)
             ->assertSee('Coastal Passage')
             ->assertSee('scope="col" class="px-4 py-3 text-right"', false);
 
@@ -102,11 +109,19 @@ class AgencyOperationsTest extends TestCase
             ->assertSee('min-w-[1180px]', false)
             ->assertSee('Coastal Passage')
             ->assertSee('Agency Customer')
-            ->assertSee($traveler->profilePhotoUrl(), false)
+            ->assertDontSee($traveler->profilePhotoUrl(), false)
+            ->assertSee('aria-hidden="true">A</span>', false)
+            ->assertDontSee($traveler->phone)
             ->assertSee(__('messages.upcoming_confirmed_bookings'))
             ->assertSee(__('messages.upcoming_travelers'))
             ->assertSee('TC-OPS-000001')
             ->assertSee('2');
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.bookings.show', ['booking' => Booking::query()->where('booking_reference', 'TC-OPS-000001')->value('id')]))
+            ->assertOk()
+            ->assertSee($traveler->profilePhotoUrl(), false)
+            ->assertSee($traveler->phone);
 
         $this->actingAs($agency->owner)
             ->get(route('agency.analytics.index'))
