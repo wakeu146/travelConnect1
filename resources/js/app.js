@@ -1544,66 +1544,82 @@ document.querySelectorAll('[data-admin-shell]').forEach((shell) => {
 	});
 });
 
-document.querySelectorAll('[data-account-settings]').forEach((settings) => {
-	const tablist = settings.querySelector('[data-settings-tablist]');
+const updateSettingsTablistOrientation = (tablist) => {
+	tablist.setAttribute('aria-orientation', window.matchMedia('(min-width: 1024px)').matches ? 'vertical' : 'horizontal');
+};
+
+const activateSettingsTab = (settings, activeTab) => {
 	const tabs = Array.from(settings.querySelectorAll('[data-settings-tab]'));
 	const panels = Array.from(settings.querySelectorAll('[data-settings-panel]'));
-	if (!tablist || tabs.length === 0 || panels.length === 0) return;
-
-	const updateOrientation = () => {
-		tablist.setAttribute('aria-orientation', window.matchMedia('(min-width: 1024px)').matches ? 'vertical' : 'horizontal');
-	};
-
-	const activateTab = (activeTab) => {
-		tabs.forEach((tab) => {
-			const isActive = tab === activeTab;
-			tab.setAttribute('aria-selected', String(isActive));
-			tab.tabIndex = isActive ? 0 : -1;
-			tab.classList.toggle('border-[#e76f51]', isActive);
-			tab.classList.toggle('text-[#173042]', isActive);
-			tab.classList.toggle('border-transparent', !isActive);
-			tab.classList.toggle('text-[#607985]', !isActive);
-		});
-
-		panels.forEach((panel) => {
-			const isActive = panel.dataset.settingsPanel === activeTab.dataset.settingsTab;
-			panel.classList.toggle('hidden', !isActive);
-		});
-	};
 
 	tabs.forEach((tab) => {
-		tab.addEventListener('click', () => activateTab(tab));
-		tab.addEventListener('keydown', (event) => {
-			const currentIndex = tabs.indexOf(tab);
-			const isVertical = tablist.getAttribute('aria-orientation') === 'vertical';
-			let nextIndex = currentIndex;
-
-			if (event.key === 'Home') {
-				nextIndex = 0;
-			} else if (event.key === 'End') {
-				nextIndex = tabs.length - 1;
-			} else if (isVertical && event.key === 'ArrowDown') {
-				nextIndex = (currentIndex + 1) % tabs.length;
-			} else if (isVertical && event.key === 'ArrowUp') {
-				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-			} else if (!isVertical && event.key === 'ArrowRight') {
-				nextIndex = (currentIndex + 1) % tabs.length;
-			} else if (!isVertical && event.key === 'ArrowLeft') {
-				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-			} else {
-				return;
-			}
-
-			event.preventDefault();
-			const nextTab = tabs[nextIndex];
-			activateTab(nextTab);
-			nextTab.focus();
-		});
+		const isActive = tab === activeTab;
+		tab.setAttribute('aria-selected', String(isActive));
+		tab.tabIndex = isActive ? 0 : -1;
+		tab.classList.toggle('border-[#e76f51]', isActive);
+		tab.classList.toggle('text-[#173042]', isActive);
+		tab.classList.toggle('border-transparent', !isActive);
+		tab.classList.toggle('text-[#607985]', !isActive);
 	});
 
-	updateOrientation();
-	window.addEventListener('resize', updateOrientation);
+	panels.forEach((panel) => {
+		const isActive = panel.dataset.settingsPanel === activeTab.dataset.settingsTab;
+		panel.classList.toggle('hidden', !isActive);
+	});
+};
+
+document.addEventListener('click', (event) => {
+	if (!(event.target instanceof Element)) return;
+	const activeTab = event.target.closest('[data-settings-tab]');
+	const settings = activeTab?.closest('[data-account-settings]');
+	const tablist = settings?.querySelector('[data-settings-tablist]');
+	if (!activeTab || !settings || !tablist) return;
+
+	updateSettingsTablistOrientation(tablist);
+	activateSettingsTab(settings, activeTab);
 });
+
+document.addEventListener('keydown', (event) => {
+	if (!(event.target instanceof Element)) return;
+	const tab = event.target.closest('[data-settings-tab]');
+	const settings = tab?.closest('[data-account-settings]');
+	const tablist = settings?.querySelector('[data-settings-tablist]');
+	if (!tab || !settings || !tablist) return;
+
+	updateSettingsTablistOrientation(tablist);
+	const tabs = Array.from(settings.querySelectorAll('[data-settings-tab]'));
+	const currentIndex = tabs.indexOf(tab);
+	const isVertical = tablist.getAttribute('aria-orientation') === 'vertical';
+	let nextIndex = currentIndex;
+
+	if (event.key === 'Home') {
+		nextIndex = 0;
+	} else if (event.key === 'End') {
+		nextIndex = tabs.length - 1;
+	} else if (isVertical && event.key === 'ArrowDown') {
+		nextIndex = (currentIndex + 1) % tabs.length;
+	} else if (isVertical && event.key === 'ArrowUp') {
+		nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+	} else if (!isVertical && event.key === 'ArrowRight') {
+		nextIndex = (currentIndex + 1) % tabs.length;
+	} else if (!isVertical && event.key === 'ArrowLeft') {
+		nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+	} else {
+		return;
+	}
+
+	event.preventDefault();
+	const nextTab = tabs[nextIndex];
+	activateSettingsTab(settings, nextTab);
+	nextTab.focus();
+});
+
+const updateSettingsTablistOrientations = () => {
+	document.querySelectorAll('[data-settings-tablist]').forEach(updateSettingsTablistOrientation);
+};
+
+updateSettingsTablistOrientations();
+window.addEventListener('resize', updateSettingsTablistOrientations);
 
 document.querySelectorAll('[data-phone-country]').forEach((countrySelect) => {
 	const numberInput = document.querySelector('[data-phone-number]');

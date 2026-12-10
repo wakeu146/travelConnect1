@@ -14,7 +14,7 @@ class AgencyConversationControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_notification_opens_the_agency_conversation_with_context_and_reply_controls(): void
+    public function test_notification_opens_agency_inquiries_and_conversation_route_keeps_reply_controls(): void
     {
         $traveler = User::factory()->create([
             'name' => 'Amina Traveler',
@@ -52,7 +52,7 @@ class AgencyConversationControllerTest extends TestCase
 
         $this->actingAs($agency->owner)
             ->get(route('agency.notifications.open', ['notification' => $notification->id]))
-            ->assertRedirect('/agency/conversations/'.$conversation->id.'?lang=en');
+            ->assertRedirect(route('agency.inquiries.index', ['lang' => 'en']));
 
         $this->assertDatabaseMissing('notifications', [
             'id' => $notification->id,

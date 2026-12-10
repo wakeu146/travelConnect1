@@ -297,10 +297,22 @@ class PasswordSettingsTest extends TestCase
             ->assertSee('data-settings-panel="media"', false)
             ->assertSee('name="logo"', false)
             ->assertSee('name="cover_image"', false)
+            ->assertDontSee('name="profile_photo"', false)
             ->assertSee('data-agency-profile-services', false)
             ->assertSee(route('faq'), false)
-            ->assertSee(route('settings.profile-photo', ['lang' => 'en']), false)
             ->assertSee('data-agency-shell', false);
+    }
+
+    public function test_agency_help_links_keep_the_agency_shell_open(): void
+    {
+        $agency = Agency::factory()->create();
+
+        $this->actingAs($agency->owner);
+
+        foreach (['faq', 'how-it-works', 'contact', 'privacy', 'terms', 'accessibility', 'for-agencies'] as $routeName) {
+            $this->get(route($routeName))
+                ->assertSee('data-agency-shell', false);
+        }
     }
 
     public function test_agency_profile_update_keeps_the_selected_settings_tab_open(): void

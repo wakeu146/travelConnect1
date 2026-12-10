@@ -1,9 +1,9 @@
 @php
-    $isTraveler = auth()->user()?->isTraveler();
-    $layoutComponent = $isTraveler ? 'account-shell' : 'public-layout';
+    $isAccountUser = auth()->user()?->isTraveler() || auth()->user()?->isAgencyOwner();
+    $layoutComponent = $isAccountUser ? 'account-shell' : 'public-layout';
 @endphp
 <x-dynamic-component :component="$layoutComponent" :title="$seoTitle" :description="$seoDescription">
-    @unless ($isTraveler)
+    @unless ($isAccountUser)
         <x-site-header />
     @endunless
     <main class="mx-auto w-full max-w-5xl px-6 py-16 lg:px-8 lg:py-24">
@@ -42,7 +42,7 @@
             </div>
         @endif
     </main>
-    @unless ($isTraveler)
+    @unless ($isAccountUser)
         <x-site-footer />
     @endunless
 </x-dynamic-component>
