@@ -14,6 +14,7 @@
         $routeName === 'agency.bookings.index' => __('messages.booking_management'),
         str_starts_with($routeName ?? '', 'agency.custom-requests.') || str_starts_with($routeName ?? '', 'agency.custom-request-proposals.') => __('messages.custom_requests.inbox'),
         $routeName === 'agency.inquiries.index' => __('messages.inquiries'),
+        $routeName === 'agency.conversations.index' => __('messages.conversation_thread.inbox_title'),
         $routeName === 'agency.customers.index' => __('messages.customers'),
         $routeName === 'agency.reviews.index' => __('messages.review_management'),
         $routeName === 'agency.payments.index' => __('messages.booking_payments'),
@@ -175,11 +176,11 @@
                                     </span>
                                     <span class="grid min-w-0 flex-1 gap-1">
                                         <span class="flex items-center justify-between gap-2">
-                                            <span class="agency-text-primary text-sm font-bold">{{ $notificationData['title'] ?? __('messages.notifications') }}</span>
+                                            <span class="agency-text-primary text-sm font-bold">{{ \App\Notifications\AgencyActivityNotification::displayTitle($notificationData['title'] ?? null) }}</span>
                                             <span class="h-2 w-2 shrink-0 rounded-full bg-[#e76f51]" aria-hidden="true"></span>
                                         </span>
                                         @if (! empty($notificationData['message']))
-                                            <span class="agency-text-subtle break-words text-sm leading-6">{{ $notificationData['message'] }}</span>
+                                            <span class="agency-text-subtle break-words text-sm leading-6">{{ \App\Notifications\AgencyActivityNotification::displayMessage($notificationData['message']) }}</span>
                                         @endif
                                         <span class="agency-text-subtle text-xs">{{ $notification->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
                                     </span>

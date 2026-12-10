@@ -16,7 +16,7 @@
                                 <div class="flex min-w-0 items-center gap-3">
                                     <h3 class="font-bold">
                                         <a href="{{ route('account.notifications.open', ['notification' => $notification->id]) }}" class="hover:text-[#e76f51]">
-                                            {{ $data['title'] ?? __('messages.notifications') }}
+                                            {{ \App\Notifications\AgencyActivityNotification::displayTitle($data['title'] ?? null) }}
                                         </a>
                                     </h3>
                                     @if (is_null($notification->read_at))
@@ -31,7 +31,7 @@
                                     </button>
                                 </form>
                             </div>
-                            <p class="mt-2 text-sm leading-6 text-[#607985]">{{ $data['message'] ?? '' }}</p>
+                            <p class="mt-2 text-sm leading-6 text-[#607985]">{{ \App\Notifications\AgencyActivityNotification::displayMessage($data['message'] ?? null) }}</p>
                             @if (!empty($data['url']))
                                 <a href="{{ route('account.notifications.open', ['notification' => $notification->id]) }}" class="mt-3 inline-flex text-sm font-bold text-[#e76f51] hover:text-[#b94d35]">{{ __('messages.view_all') }}</a>
                             @endif

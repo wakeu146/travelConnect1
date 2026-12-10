@@ -24,12 +24,12 @@
                 <div class="flex items-start justify-between gap-4">
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
-                            <p class="agency-text-primary text-base font-bold">{{ $data['title'] ?? __('messages.notifications') }}</p>
+                            <p class="agency-text-primary text-base font-bold">{{ \App\Notifications\AgencyActivityNotification::displayTitle($data['title'] ?? null) }}</p>
                             @if (is_null($notification->read_at))
                                 <span class="rounded-full bg-[#fff1ed] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#e76f51]">New</span>
                             @endif
                         </div>
-                        <p class="agency-text-subtle mt-3 text-sm leading-6">{{ $data['message'] ?? 'No additional details were provided.' }}</p>
+                        <p class="agency-text-subtle mt-3 text-sm leading-6">{{ \App\Notifications\AgencyActivityNotification::displayMessage($data['message'] ?? 'No additional details were provided.') }}</p>
                         <p class="agency-text-subtle mt-3 text-[11px] uppercase tracking-[.12em]">
                             {{ $notification->created_at->translatedFormat('d M Y · H:i') }}
                         </p>
@@ -46,7 +46,9 @@
 
                 @if (! empty($data['url']))
                     <div class="mt-4">
-                        <a href="{{ $data['url'] }}" class="agency-accent-text text-sm font-bold">View details</a>
+                        <a href="{{ route('agency.notifications.open', ['notification' => $notification->id, 'lang' => app()->getLocale()]) }}" class="agency-accent-text text-sm font-bold">
+                            {{ ($data['type'] ?? null) === 'conversation' ? __('messages.conversation_thread.open_conversation') : 'View details' }}
+                        </a>
                     </div>
                 @endif
             </x-agency.panel>

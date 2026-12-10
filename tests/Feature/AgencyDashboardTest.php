@@ -71,6 +71,35 @@ class AgencyDashboardTest extends TestCase
             ->assertSee(__('messages.view_all'));
     }
 
+    public function test_legacy_conversation_notification_keys_are_translated_in_agency_views(): void
+    {
+        $agency = Agency::factory()->create();
+        $agency->owner->notify(new AgencyActivityNotification(
+            'message.new_conversation_notification_title',
+            'messages.new_inquiry_message_notification',
+            'conversation',
+            route('agency.conversations.index', ['lang' => 'en']),
+        ));
+        $notification = $agency->owner->notifications()->firstOrFail();
+
+        $dashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
+        $inbox = $this->get(route('agency.notifications.index'));
+
+        $dashboard->assertSee(__('messages.new_conversation_notification_title'))
+            ->assertSee(__('messages.legacy_conversation_notification_message'))
+            ->assertDontSee('message.new_conversation_notification_title')
+            ->assertDontSee('messages.new_inquiry_message_notification');
+        $inbox->assertSee(__('messages.new_conversation_notification_title'))
+            ->assertSee(__('messages.legacy_conversation_notification_message'))
+            ->assertSee(route('agency.notifications.open', [
+                'notification' => $notification->id,
+                'lang' => 'en',
+            ]), false)
+            ->assertSee(__('messages.conversation_thread.open_conversation'))
+            ->assertDontSee('message.new_conversation_notification_title')
+            ->assertDontSee('messages.new_inquiry_message_notification');
+    }
+
     public function test_agency_notification_bell_shows_only_the_five_latest_unread_notifications(): void
     {
         $agency = Agency::factory()->create();

@@ -12,6 +12,34 @@ class TravelerNotificationControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_legacy_conversation_notification_keys_are_translated_in_traveler_views(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $traveler->notify(new AgencyActivityNotification(
+            'messages.new_conversation_notification_title',
+            'message.new_conversation_message_notification',
+            'conversation',
+            route('account.conversations.index', ['lang' => 'en']),
+        ));
+
+        $popover = $this->actingAs($traveler)->get(route('account.saved'));
+        $activity = $this->get(route('account.activity'));
+
+        $popover->assertSee(__('messages.new_conversation_notification_title'))
+            ->assertSee(__('messages.legacy_conversation_notification_message'))
+            ->assertDontSee('messages.new_conversation_notification_title')
+            ->assertDontSee('message.new_conversation_message_notification');
+        $activity->assertSee(__('messages.new_conversation_notification_title'))
+            ->assertSee(__('messages.legacy_conversation_notification_message'))
+            ->assertDontSee('messages.new_conversation_notification_title')
+            ->assertDontSee('message.new_conversation_message_notification');
+
+        $frenchPopover = $this->followingRedirects()->get(route('account.saved', ['lang' => 'fr']));
+
+        $frenchPopover->assertSee('Nouvelle conversation')
+            ->assertSee('Un nouveau message attend dans cette conversation. Ouvrez-la pour lire les détails.');
+    }
+
     public function test_opening_a_bell_notification_marks_only_it_read_and_removes_it_from_the_bell(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
