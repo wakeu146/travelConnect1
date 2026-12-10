@@ -221,7 +221,6 @@ html {
 [data-agency-shell] .agency-panel-elevated,
 [data-agency-shell] .agency-kpi,
 [data-account-shell] .dashboard-panel,
-[data-account-shell] [data-profile-dropdown],
 [data-agency-shell] .agency-panel-muted,
 [data-agency-shell] .agency-empty-state,
 [data-account-shell] [data-account-sidebar],
@@ -463,10 +462,7 @@ body.dashboard-dark [data-account-shell] {
     overflow-wrap: anywhere;
 }
 
-[data-account-shell] [data-account-sidebar] .account-logout:hover,
-[data-account-shell] [data-profile-menu] a:hover,
-[data-account-shell] [data-profile-menu] button:hover,
-[data-account-shell] [data-account-main] header a[href*="settings"]:hover {
+[data-account-shell] .account-logout:hover {
     border-color: var(--account-accent) !important;
     color: var(--account-accent) !important;
 }
@@ -1001,43 +997,8 @@ input:not([type='checkbox']):not([type='radio']) {
     overflow-wrap: anywhere;
 }
 
-.dashboard-shell [data-account-sidebar] > div.mt-auto:not([data-profile-menu]) {
-    order: 2;
-    margin-top: 0;
-    border-top: 0;
-    padding-top: 0;
-}
-
-.dashboard-shell [data-account-sidebar] > div.mt-auto:not([data-profile-menu]) > a {
-    display: none;
-}
-
-.dashboard-shell [data-profile-menu] {
-    order: 1;
-}
-
 .dashboard-shell [data-account-bookings-nav] {
     order: 0;
-}
-
-.dashboard-shell [data-profile-trigger] > span:nth-child(2) > span:last-child,
-.dashboard-shell [data-profile-trigger] > svg {
-    display: none;
-}
-
-.dashboard-shell [data-profile-trigger],
-.dashboard-shell [data-account-main] header a[href*="settings"] {
-    pointer-events: none;
-    cursor: default;
-}
-
-.dashboard-shell [data-profile-trigger]:hover,
-.dashboard-shell [data-account-main] header a[href*="settings"]:hover {
-    background-color: transparent;
-}
-
-.dashboard-shell [data-profile-dropdown] {
-    display: none !important;
 }
 
 .dashboard-shell [data-lang-button] {
@@ -1357,8 +1318,13 @@ input:not([type='checkbox']):not([type='radio']) {
     color: #f5f7f5;
 }
 
-.dashboard-dark [data-account-sidebar] [data-profile-trigger]:hover {
-    background-color: transparent;
+.dashboard-dark [data-account-sidebar] nav details summary:hover {
+    background-color: #234552;
+    color: #f5f7f5;
+}
+
+.dashboard-dark [data-account-sidebar] [data-help-links] {
+    border-color: #31515d;
 }
 
 .dashboard-dark .account-logout:hover {
@@ -1421,8 +1387,7 @@ input:not([type='checkbox']):not([type='radio']) {
     color: #9fb1b5;
 }
 
-.dashboard-dark .dashboard-panel,
-.dashboard-dark [data-profile-dropdown] {
+.dashboard-dark .dashboard-panel {
     background-color: #173042;
 }
 
@@ -1563,16 +1528,20 @@ body.dashboard-dark [data-scroll-to-top]:hover,
         margin: 0;
     }
 
-    .account-collapsed [data-account-sidebar] > div.mt-auto:not([data-profile-menu]) .account-logout {
+    .account-collapsed [data-account-sidebar] nav details summary {
         justify-content: center;
-        border-color: transparent;
         padding-left: 0.75rem;
         padding-right: 0.75rem;
     }
 
-    .account-collapsed [data-account-sidebar] .account-logout [data-account-label] {
+    .account-collapsed [data-account-sidebar] [data-help-links] {
         display: none;
     }
+
+    .account-collapsed [data-account-sidebar] [data-help-chevron] {
+        display: none;
+    }
+
 }
 
 @media (max-width: 1023px) {

@@ -248,6 +248,7 @@ return [
     'for_agencies' => 'For agencies',
     'contact_us' => 'Contact us',
     'help_faq' => 'Help / FAQ',
+    'help_information' => 'Help & information',
     'report_problem' => 'Report a problem',
     'traveler_issues' => [
         'title' => 'Traveler support',

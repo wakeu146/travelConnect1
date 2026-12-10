@@ -249,6 +249,7 @@ return [
     'for_agencies' => 'Pour les agences',
     'contact_us' => 'Nous contacter',
     'help_faq' => 'Aide / FAQ',
+    'help_information' => 'Aide et informations',
     'report_problem' => 'Signaler un problème',
     'traveler_issues' => [
         'title' => 'Assistance voyageur',

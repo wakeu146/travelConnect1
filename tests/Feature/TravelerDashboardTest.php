@@ -952,12 +952,29 @@ class TravelerDashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee(__('messages.overview'));
         $response->assertSee(__('messages.settings'));
+        $response->assertSee(__('messages.help_information'));
         $response->assertDontSee(__('messages.create_account'));
         $response->assertSee(route('privacy'), false)
             ->assertSee(route('terms'), false)
             ->assertSee(route('accessibility'), false)
             ->assertSee(route('how-it-works'), false)
             ->assertSee(route('for-agencies'), false);
+        $this->assertSame(1, substr_count($response->getContent(), 'href="'.route('settings', ['lang' => app()->getLocale()]).'"'));
+        $this->assertSame(1, substr_count($response->getContent(), 'action="'.route('logout').'"'));
+    }
+
+    public function test_help_and_information_pages_keep_travelers_in_their_workspace(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+
+        foreach (['faq', 'how-it-works', 'contact', 'privacy', 'terms', 'accessibility', 'for-agencies'] as $routeName) {
+            $response = $this->actingAs($traveler)->get(route($routeName));
+
+            $response->assertOk()
+                ->assertSee('data-account-shell', false)
+                ->assertSee(__('messages.overview'))
+                ->assertDontSee('<footer', false);
+        }
     }
 
     public function test_agency_discovery_filters_by_destination(): void
