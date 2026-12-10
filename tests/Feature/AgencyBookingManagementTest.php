@@ -1154,6 +1154,44 @@ class AgencyBookingManagementTest extends TestCase
             ->assertDontSee('TC-RANGE-CREATED');
     }
 
+    public function test_traveler_package_detail_shows_gallery_departures_and_booking_options(): void
+    {
+        Storage::fake('public');
+        $agency = Agency::factory()->create(['operating_status' => 'active']);
+        $package = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Highland Discovery',
+            'summary' => 'A guided journey through the highlands.',
+            'description' => 'Explore local villages and mountain trails.',
+            'destination' => 'Cameroon',
+            'price_from' => 950,
+            'duration_days' => 5,
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $image = $package->images()->create([
+            'path' => 'package-images/highland-discovery.jpg',
+            'caption' => 'The highland trail',
+            'is_primary' => true,
+        ]);
+        Storage::disk('public')->put($image->path, 'image content');
+        $availability = PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => now()->addMonth()->toDateString(),
+            'capacity' => 12,
+            'status' => 'active',
+        ]);
+        $traveler = User::factory()->create(['role' => 'traveler']);
+
+        $response = $this->actingAs($traveler)->get(route('packages.show', ['package' => $package->id]));
+
+        $response->assertSee('Highland Discovery')
+            ->assertSee('Explore local villages and mountain trails.')
+            ->assertSee(Storage::disk('public')->url($image->path), false)
+            ->assertSee($availability->departure_date->translatedFormat('d M Y'))
+            ->assertSee(__('messages.seats_left', ['count' => 12]))
+            ->assertSee(route('bookings.create', ['package' => $package->id, 'lang' => 'en']), false);
+    }
+
     public function test_booking_details_show_real_traveler_trip_capacity_and_same_agency_history(): void
     {
         Storage::fake('public');
@@ -1176,8 +1214,9 @@ class AgencyBookingManagementTest extends TestCase
             'name' => 'Jamie Traveler',
             'email' => 'jamie@example.test',
             'phone' => '+237 600 000 001',
-            'profile_photo_path' => 'missing/jamie.jpg',
+            'profile_photo_path' => 'profile-photos/jamie.jpg',
         ]);
+        Storage::disk('public')->put($traveler->profile_photo_path, 'traveler image');
         $booking = $this->createBooking($agency, $package, $availability, $traveler, 'TC-DETAIL-000001', [
             'traveler_count' => 2,
             'unit_price' => 1250,
@@ -1200,7 +1239,8 @@ class AgencyBookingManagementTest extends TestCase
             ->assertSee('Jamie Traveler')
             ->assertSee('jamie@example.test')
             ->assertSee('+237 600 000 001')
-            ->assertSee('data-traveler-avatar-fallback', false)
+            ->assertSee(Storage::disk('public')->url($traveler->profile_photo_path), false)
+            ->assertDontSee('data-traveler-avatar-fallback', false)
             ->assertSee('Madeira')
             ->assertSee(__('messages.duration_days_label', ['count' => 6]))
             ->assertSee('XAF 1,250.00')
@@ -1212,6 +1252,31 @@ class AgencyBookingManagementTest extends TestCase
             ->assertSee(__('messages.booking_workflow_step_three_body'))
             ->assertSee('TC-DETAIL-RELATED')
             ->assertDontSee('TC-DETAIL-PRIVATE');
+    }
+
+    public function test_agency_booking_detail_displays_profile_photo_from_configured_s3_disk(): void
+    {
+        config(['filesystems.default' => 's3']);
+        Storage::fake('s3');
+        $agency = Agency::factory()->create();
+        $package = Package::factory()->for($agency)->create();
+        $availability = PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => now()->addMonth()->toDateString(),
+            'capacity' => 6,
+            'status' => 'active',
+        ]);
+        $traveler = User::factory()->create([
+            'role' => 'traveler',
+            'profile_photo_path' => 'profile-photos/s3-traveler.jpg',
+        ]);
+        Storage::disk('s3')->put($traveler->profile_photo_path, 'traveler image');
+        $booking = $this->createBooking($agency, $package, $availability, $traveler, 'TC-DETAIL-S3-000001');
+
+        $response = $this->actingAs($agency->owner)->get(route('agency.bookings.show', ['booking' => $booking->id]));
+
+        $response->assertSee(Storage::disk('s3')->url($traveler->profile_photo_path), false)
+            ->assertDontSee('data-traveler-avatar-fallback', false);
     }
 
     public function test_booking_timeline_uses_recorded_lifecycle_timestamps(): void

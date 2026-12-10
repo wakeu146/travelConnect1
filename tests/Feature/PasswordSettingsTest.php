@@ -270,12 +270,13 @@ class PasswordSettingsTest extends TestCase
             ]);
 
         $response->assertSee(__('messages.password_updated_successfully'))
-            ->assertSee('data-agency-setting-section="security" class="agency-panel group w-full max-w-2xl border p-6" open', false);
+            ->assertSee('data-settings-tab="security"', false)
+            ->assertDontSee('data-settings-panel="security" class="hidden', false);
         $this->assertTrue(Hash::check('agency-new-password', $owner->fresh()->password));
         $this->assertSame(UserRole::AGENCY_OWNER, $owner->fresh()->role);
     }
 
-    public function test_agency_profile_settings_use_clickable_accordion_sections(): void
+    public function test_agency_settings_use_tabs_and_keep_media_and_help_inside_the_page(): void
     {
         $agency = Agency::factory()->create();
         $owner = $agency->owner;
@@ -286,16 +287,40 @@ class PasswordSettingsTest extends TestCase
 
         $settings = $this->get(route('agency.profile'));
 
-        $settings->assertSee('data-agency-setting-section="profile"', false)
+        $settings->assertSee('data-settings-tablist role="tablist"', false)
+            ->assertSee('data-settings-tab="info"', false)
+            ->assertSee('data-settings-tab="media"', false)
+            ->assertSee('data-settings-tab="security"', false)
+            ->assertSee('data-settings-tab="help"', false)
+            ->assertDontSee('data-settings-tab="profile"', false)
+            ->assertSee('data-settings-panel="info"', false)
+            ->assertSee('data-settings-panel="media"', false)
+            ->assertSee('name="logo"', false)
+            ->assertSee('name="cover_image"', false)
             ->assertSee('data-agency-profile-services', false)
-            ->assertSee('data-agency-setting-section="photo"', false)
-            ->assertSee('data-agency-setting-section="security"', false)
-            ->assertSee('data-agency-setting-section="help"', false)
-            ->assertSee('<summary class="flex cursor-pointer', false)
-            ->assertDontSee('data-settings-tab', false)
             ->assertSee(route('faq'), false)
             ->assertSee(route('settings.profile-photo', ['lang' => 'en']), false)
             ->assertSee('data-agency-shell', false);
+    }
+
+    public function test_agency_profile_update_keeps_the_selected_settings_tab_open(): void
+    {
+        $agency = Agency::factory()->create();
+        $owner = $agency->owner;
+
+        $response = $this->from(route('agency.profile'))
+            ->actingAs($owner)
+            ->followingRedirects()
+            ->put(route('agency.settings.update'), [
+                'name' => $owner->name,
+                'email' => $owner->email,
+                'company_name' => 'Updated agency name',
+                'settings_tab' => 'media',
+            ]);
+
+        $response->assertSee('id="settings-tab-media" role="tab" aria-controls="settings-panel-media" aria-selected="true"', false)
+            ->assertDontSee('data-settings-panel="media" class="hidden', false);
+        $this->assertSame('Updated agency name', $agency->fresh()->company_name);
     }
 
     public function test_agency_owner_photo_upload_returns_to_the_open_photo_section(): void
@@ -312,7 +337,8 @@ class PasswordSettingsTest extends TestCase
             ]);
 
         $response->assertSee(__('messages.profile_photo_updated'))
-            ->assertSee('data-agency-setting-section="photo" class="agency-panel group border p-5 sm:p-8" open', false);
+            ->assertSee('data-settings-tab="media"', false)
+            ->assertDontSee('data-settings-panel="media" class="hidden', false);
         $this->assertNotNull($owner->fresh()->profile_photo_path);
         $this->assertTrue(Storage::disk('public')->exists($owner->fresh()->profile_photo_path));
     }

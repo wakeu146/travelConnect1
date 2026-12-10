@@ -167,14 +167,16 @@ class BookingController extends Controller
             ->with('status', __('messages.booking_request_received'));
     }
 
-    public function packageShow(Package $package): View
+    public function packageShow(Package $package, BookingService $bookingService): View
     {
         $package->load(['agency', 'images', 'availabilities' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())->orderBy('departure_date')]);
         abort_unless($package->agency?->operating_status === 'active', 404);
+        $capacitySnapshots = $bookingService->capacitySnapshots($package->availabilities);
 
         return view('packages.show', [
             'package' => $package,
             'activeAvailabilities' => $package->availabilities->filter(fn ($availability) => $availability->status->value === 'active'),
+            'capacitySnapshots' => $capacitySnapshots,
         ]);
     }
 

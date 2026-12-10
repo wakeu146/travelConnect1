@@ -31,10 +31,15 @@
                                 <span class="font-semibold text-[#607985]">{{ trans_choice('messages.duration_days_label', $package->duration_days, ['count' => $package->duration_days]) }}</span>
                                 <span class="font-bold text-[#173042]">{{ __('messages.from_price_per_traveler', ['price' => number_format((float) $package->price_from, 2)]) }}</span>
                             </div>
-                            <a href="{{ route('agency.show', ['slug' => \Illuminate\Support\Str::slug($package->agency->company_name)]) }}#package-{{ $package->id }}" class="mt-5 inline-flex w-fit items-center gap-2 text-sm font-bold text-[#173042] hover:text-[#e76f51]">
-                                {{ __('messages.view_agency_profile') }}
-                                <span aria-hidden="true">→</span>
-                            </a>
+                            <div class="mt-5 flex flex-wrap gap-4">
+                                <a href="{{ route('packages.show', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="inline-flex w-fit items-center gap-2 text-sm font-bold text-[#173042] hover:text-[#e76f51]">
+                                    {{ __('messages.view_package_details') }}
+                                    <span aria-hidden="true">→</span>
+                                </a>
+                                <a href="{{ route('agency.show', ['slug' => \Illuminate\Support\Str::slug($package->agency->company_name)]) }}#package-{{ $package->id }}" class="inline-flex w-fit items-center gap-2 text-sm font-semibold text-[#607985] hover:text-[#e76f51]">
+                                    {{ __('messages.view_agency_profile') }}
+                                </a>
+                            </div>
                         </div>
                     </article>
                 @endforeach
