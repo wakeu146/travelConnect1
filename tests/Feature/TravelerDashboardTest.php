@@ -952,15 +952,17 @@ class TravelerDashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee(__('messages.overview'));
         $response->assertSee(__('messages.settings'));
-        $response->assertSee(__('messages.help_information'));
+        $response->assertDontSee(__('messages.help_information'));
         $response->assertDontSee(__('messages.create_account'));
-        $response->assertSee(route('privacy'), false)
-            ->assertSee(route('terms'), false)
-            ->assertSee(route('accessibility'), false)
-            ->assertSee(route('how-it-works'), false)
-            ->assertSee(route('for-agencies'), false);
-        $this->assertSame(1, substr_count($response->getContent(), 'href="'.route('settings', ['lang' => app()->getLocale()]).'"'));
-        $this->assertSame(1, substr_count($response->getContent(), 'action="'.route('logout').'"'));
+        $response->assertDontSee(route('faq'), false)
+            ->assertDontSee(route('contact'), false)
+            ->assertDontSee(route('privacy'), false)
+            ->assertDontSee(route('terms'), false)
+            ->assertDontSee(route('accessibility'), false)
+            ->assertDontSee(route('how-it-works'), false)
+            ->assertDontSee(route('for-agencies'), false);
+        $this->assertSame(4, substr_count($response->getContent(), 'href="'.route('settings', ['lang' => app()->getLocale()]).'"'));
+        $this->assertSame(3, substr_count($response->getContent(), 'action="'.route('logout').'"'));
     }
 
     public function test_help_and_information_pages_keep_travelers_in_their_workspace(): void
