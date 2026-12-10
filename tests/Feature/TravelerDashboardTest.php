@@ -1449,6 +1449,13 @@ class TravelerDashboardTest extends TestCase
             'subject' => 'Family trip to Japan',
             'status' => 'open',
         ]);
+        $inquiry = Inquiry::query()->where('agency_id', $agency->id)->firstOrFail();
+        $conversation = $inquiry->conversation()->firstOrFail();
+        $this->assertDatabaseHas('conversation_messages', [
+            'conversation_id' => $conversation->id,
+            'sender_id' => $traveler->id,
+            'body' => 'I would like a suggestion for a family trip to Japan with a comfortable budget and local guidance.',
+        ]);
 
         $agencyDashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
         $agencyDashboard->assertOk();
