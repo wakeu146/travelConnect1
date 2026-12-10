@@ -55,11 +55,10 @@
                                     <td class="px-4 py-4"><a href="{{ route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()]) }}" class="font-bold text-[#e76f51] hover:underline">{{ $booking->booking_reference }}</a><p class="mt-1 text-xs text-[#607985]">{{ __('messages.created') }} {{ $booking->created_at->translatedFormat('d M Y') }}</p></td>
                                     <td class="max-w-56 px-4 py-4">
                                         <div class="flex items-start gap-3">
-                                            <x-agency.traveler-avatar :traveler="$booking->traveler" :fallback="__('messages.guest')" size="h-9 w-9" />
+                                            <x-agency.traveler-avatar :traveler="$booking->traveler" :fallback="__('messages.guest')" size="h-9 w-9" :show-photo="false" />
                                             <div class="min-w-0">
                                                 <p class="font-semibold text-[#173042]">{{ $booking->traveler?->name ?? __('messages.guest') }}</p>
                                                 @if ($booking->traveler?->email)<a href="mailto:{{ $booking->traveler->email }}" class="mt-1 block break-all text-xs text-[#607985] hover:text-[#e76f51]">{{ $booking->traveler->email }}</a>@endif
-                                                @if ($booking->traveler?->phone)<a href="tel:{{ $booking->traveler->phone }}" class="mt-1 block text-xs text-[#607985] hover:text-[#e76f51]">{{ $booking->traveler->phone }}</a>@endif
                                             </div>
                                         </div>
                                     </td>

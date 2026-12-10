@@ -1129,6 +1129,7 @@ return [
     'accessibility_body' => 'We are committed to improving keyboard access, readable content, meaningful labels, and compatibility with assistive technologies.',
     'profile_photo' => 'Profile photo',
     'profile_photo_hint' => 'Use a clear image so agencies recognize you.',
+    'profile_photo_updated' => 'Profile photo updated.',
     'image_upload_size_limit' => 'Maximum file size: :size MB.',
     'image_upload_too_large' => 'This image is too large. Maximum allowed size: :size MB.',
     'choose_photo' => 'Choose a photo',

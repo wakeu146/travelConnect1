@@ -49,7 +49,9 @@ class AuthController extends Controller
             'profile_photo_path' => $request->file('profile_photo')->store('profile-photos', $disk),
         ]);
 
-        return back()->with('status', 'Profile photo updated.');
+        return back()
+            ->with('status', __('messages.profile_photo_updated'))
+            ->with('profile_photo_updated', true);
     }
 
     public function updatePassword(

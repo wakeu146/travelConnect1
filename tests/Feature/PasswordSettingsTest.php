@@ -9,8 +9,10 @@ use App\Notifications\AgencyActivityNotification;
 use App\Services\CountryCatalogueSynchronizer;
 use App\Support\PhoneCountries;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
 
@@ -259,18 +261,21 @@ class PasswordSettingsTest extends TestCase
         $settings->assertSee('name="password"', false);
         $settings->assertSee('name="password_confirmation"', false);
 
-        $response = $this->put(route('settings.password'), [
-            'password' => 'agency-new-password',
-            'password_confirmation' => 'agency-new-password',
-        ]);
+        $response = $this->from(route('agency.profile'))
+            ->actingAs($owner)
+            ->followingRedirects()
+            ->put(route('settings.password'), [
+                'password' => 'agency-new-password',
+                'password_confirmation' => 'agency-new-password',
+            ]);
 
-        $response->assertRedirect();
-        $response->assertSessionHas('password_status', __('messages.password_updated_successfully'));
+        $response->assertSee(__('messages.password_updated_successfully'))
+            ->assertSee('data-agency-setting-section="security" class="agency-panel group w-full max-w-2xl border p-6" open', false);
         $this->assertTrue(Hash::check('agency-new-password', $owner->fresh()->password));
         $this->assertSame(UserRole::AGENCY_OWNER, $owner->fresh()->role);
     }
 
-    public function test_agency_profile_settings_show_traveler_style_tabs_and_help_links(): void
+    public function test_agency_profile_settings_use_clickable_accordion_sections(): void
     {
         $agency = Agency::factory()->create();
         $owner = $agency->owner;
@@ -281,14 +286,35 @@ class PasswordSettingsTest extends TestCase
 
         $settings = $this->get(route('agency.profile'));
 
-        $settings->assertSee('data-settings-tablist role="tablist"', false)
-            ->assertSee('data-settings-tab="profile"', false)
-            ->assertSee('data-settings-tab="photo"', false)
-            ->assertSee('data-settings-tab="security"', false)
-            ->assertSee('data-settings-tab="help"', false)
+        $settings->assertSee('data-agency-setting-section="profile"', false)
+            ->assertSee('data-agency-profile-services', false)
+            ->assertSee('data-agency-setting-section="photo"', false)
+            ->assertSee('data-agency-setting-section="security"', false)
+            ->assertSee('data-agency-setting-section="help"', false)
+            ->assertSee('<summary class="flex cursor-pointer', false)
+            ->assertDontSee('data-settings-tab', false)
             ->assertSee(route('faq'), false)
             ->assertSee(route('settings.profile-photo', ['lang' => 'en']), false)
             ->assertSee('data-agency-shell', false);
+    }
+
+    public function test_agency_owner_photo_upload_returns_to_the_open_photo_section(): void
+    {
+        Storage::fake('public');
+        $agency = Agency::factory()->create();
+        $owner = $agency->owner;
+
+        $response = $this->from(route('agency.profile'))
+            ->actingAs($owner)
+            ->followingRedirects()
+            ->post(route('settings.profile-photo'), [
+                'profile_photo' => UploadedFile::fake()->image('agency-owner.jpg'),
+            ]);
+
+        $response->assertSee(__('messages.profile_photo_updated'))
+            ->assertSee('data-agency-setting-section="photo" class="agency-panel group border p-5 sm:p-8" open', false);
+        $this->assertNotNull($owner->fresh()->profile_photo_path);
+        $this->assertTrue(Storage::disk('public')->exists($owner->fresh()->profile_photo_path));
     }
 
     public function test_password_confirmation_must_match_and_preserves_the_current_password(): void

@@ -847,8 +847,55 @@ class AgencyBookingManagementTest extends TestCase
             ->assertSee(__('messages.confirmed_travelers'))
             ->assertSee(__('messages.pending_travelers'))
             ->assertSee(__('messages.completed_travelers'))
+            ->assertSee(__('messages.reserved_seats_of_capacity', ['reserved' => 5, 'capacity' => 12]))
+            ->assertSee('data-capacity-value="reserved">5</dd>', false)
+            ->assertSee('data-capacity-value="remaining">7</dd>', false)
             ->assertSee('>4</dd>', false)
             ->assertSee('42%');
+    }
+
+    public function test_agency_package_summary_counts_only_bookings_that_reserve_capacity(): void
+    {
+        $agency = Agency::factory()->create();
+        $package = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $availability = PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => today()->addMonth()->toDateString(),
+            'capacity' => 20,
+            'status' => 'active',
+        ]);
+
+        $this->createBooking($agency, $package, $availability, User::factory()->create(['role' => 'traveler']), 'TC-PACKAGE-ACTIVE', [
+            'status' => 'pending',
+            'traveler_count' => 2,
+            'expires_at' => now()->addHour(),
+        ]);
+        $this->createBooking($agency, $package, $availability, User::factory()->create(['role' => 'traveler']), 'TC-PACKAGE-CONFIRMED', [
+            'status' => 'confirmed',
+            'traveler_count' => 3,
+            'expires_at' => now()->subHour(),
+        ]);
+        $this->createBooking($agency, $package, $availability, User::factory()->create(['role' => 'traveler']), 'TC-PACKAGE-EXPIRED', [
+            'status' => 'pending',
+            'traveler_count' => 4,
+            'expires_at' => now()->subMinute(),
+        ]);
+        $this->createBooking($agency, $package, $availability, User::factory()->create(['role' => 'traveler']), 'TC-PACKAGE-CANCELLED', [
+            'status' => 'cancelled',
+            'traveler_count' => 5,
+        ]);
+        $this->createBooking($agency, $package, $availability, User::factory()->create(['role' => 'traveler']), 'TC-PACKAGE-COMPLETED', [
+            'status' => 'completed',
+            'traveler_count' => 6,
+        ]);
+
+        $response = $this->actingAs($agency->owner)->get(route('agency.packages.index'));
+
+        $response->assertSee(__('messages.package_traveler_count', ['count' => 5]))
+            ->assertDontSee(__('messages.package_traveler_count', ['count' => 20]));
     }
 
     public function test_agency_availability_page_expires_departures_that_have_reached_today(): void
