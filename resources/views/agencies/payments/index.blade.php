@@ -72,10 +72,7 @@
                         <tr>
                             <td class="px-5 py-4"><a class="agency-accent-text font-semibold" href="{{ route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()]) }}">{{ $booking->booking_reference }}</a></td>
                             <td class="px-5 py-4">
-                                <div class="flex items-center gap-3">
-                                    <x-agency.traveler-avatar :traveler="$booking->traveler" :fallback="__('messages.guest')" size="h-8 w-8" :show-photo="false" />
-                                    <span>{{ $booking->traveler?->name ?? __('messages.guest') }}</span>
-                                </div>
+                                <span>{{ $booking->traveler?->name ?? __('messages.guest') }}</span>
                             </td>
                             <td class="px-5 py-4">{{ $booking->package?->title ?? __('messages.travel_package') }}</td>
                             <td class="px-5 py-4 tabular-nums">{{ $booking->currency }} {{ number_format((float) $booking->total_amount, 2) }}</td>

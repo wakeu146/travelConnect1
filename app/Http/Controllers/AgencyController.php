@@ -238,6 +238,7 @@ class AgencyController extends Controller
         }
 
         $data = $request->validate([
+            'settings_tab' => ['nullable', Rule::in(['info', 'media'])],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email,'.$agency->owner->id],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+237\s?(?:\d[\s-]?){8}\d$/'],
@@ -410,7 +411,8 @@ class AgencyController extends Controller
         }
 
         return redirect()->route('agency.profile', ['lang' => app()->getLocale()])
-            ->with('status', __('messages.agency_profile_updated'));
+            ->with('status', __('messages.agency_profile_updated'))
+            ->with('active_settings_tab', $data['settings_tab'] ?? 'info');
     }
 
     public function storeDocument(

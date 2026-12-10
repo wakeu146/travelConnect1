@@ -180,9 +180,14 @@ class AgencyBookingController extends Controller
         $agency = request()->user()->agency;
         $booking->load(['package', 'traveler', 'availability', 'customRequest', 'customProposal']);
         $travelerPhotoPath = $booking->traveler?->profile_photo_path;
-        $travelerPhotoUrl = $travelerPhotoPath && Storage::disk('public')->exists($travelerPhotoPath)
-            ? asset('storage/'.$travelerPhotoPath)
-            : null;
+        $travelerPhotoDisk = config('filesystems.default') === 's3' ? 's3' : 'public';
+        $travelerPhotoUrl = null;
+
+        if ($travelerPhotoPath && Storage::disk($travelerPhotoDisk)->exists($travelerPhotoPath)) {
+            $travelerPhotoUrl = Storage::disk($travelerPhotoDisk)->url($travelerPhotoPath);
+        } elseif ($travelerPhotoPath && $travelerPhotoDisk === 's3' && Storage::disk('public')->exists($travelerPhotoPath)) {
+            $travelerPhotoUrl = Storage::disk('public')->url($travelerPhotoPath);
+        }
         $travelerWhatsAppUrl = null;
         $travelerWhatsAppNumber = preg_replace('/\D+/', '', $booking->traveler?->phone ?? '');
 

@@ -49,9 +49,15 @@ class AuthController extends Controller
             'profile_photo_path' => $request->file('profile_photo')->store('profile-photos', $disk),
         ]);
 
-        return back()
+        $response = back()
             ->with('status', __('messages.profile_photo_updated'))
             ->with('profile_photo_updated', true);
+
+        if ($user->isAgencyOwner()) {
+            $response->with('active_settings_tab', 'media');
+        }
+
+        return $response;
     }
 
     public function updatePassword(

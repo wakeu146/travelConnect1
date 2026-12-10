@@ -30,6 +30,10 @@
                             <span class="font-bold text-[#173042]">{{ __('messages.from_price_per_traveler', ['price' => number_format((float) $package->price_from, 2)]) }}</span>
                         </div>
 
+                        <a href="{{ route('packages.show', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="mt-4 inline-flex w-fit text-sm font-bold text-[#173042] underline underline-offset-4 hover:text-[#e76f51]">
+                            {{ __('messages.view_package_details') }}
+                        </a>
+
                         @if (auth()->user()?->isTraveler() && $package->availabilities->isNotEmpty())
                             <button type="button" data-booking-modal-open aria-haspopup="dialog" aria-controls="package-booking-{{ $package->id }}" class="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[#e76f51] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#d95f42]">{{ __('messages.book_this_package') }}</button>
                         @elseif (auth()->user()?->isTraveler())

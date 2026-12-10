@@ -73,8 +73,9 @@ class AgencyOperationsTest extends TestCase
             ->assertOk()
             ->assertSee('Agency Customer')
             ->assertDontSee($traveler->profilePhotoUrl(), false)
-            ->assertSee('aria-hidden="true">A</span>', false)
             ->assertDontSee('Other Customer');
+        preg_match_all('/<table\b[^>]*>.*?<\/table>/s', $customerList->getContent(), $customerTables);
+        $this->assertStringNotContainsString('h-9 w-9 flex shrink-0 items-center justify-center overflow-hidden rounded-full', $customerTables[0][0]);
 
         $this->actingAs($agency->owner)
             ->get(route('agency.availability.index'))
@@ -100,9 +101,10 @@ class AgencyOperationsTest extends TestCase
             ->assertDontSee('USD')
             ->assertDontSee('TC-OPS-000002')
             ->assertDontSee($traveler->profilePhotoUrl(), false)
-            ->assertSee('aria-hidden="true">A</span>', false)
             ->assertSee('Coastal Passage')
             ->assertSee('scope="col" class="px-4 py-3 text-right"', false);
+        preg_match_all('/<table\b[^>]*>.*?<\/table>/s', $payments->getContent(), $paymentTables);
+        $this->assertStringNotContainsString('h-8 w-8 flex shrink-0 items-center justify-center overflow-hidden rounded-full', $paymentTables[0][1]);
 
         $bookingList = $this->actingAs($agency->owner)->get(route('agency.bookings.index'));
         $bookingList->assertOk()
@@ -110,12 +112,13 @@ class AgencyOperationsTest extends TestCase
             ->assertSee('Coastal Passage')
             ->assertSee('Agency Customer')
             ->assertDontSee($traveler->profilePhotoUrl(), false)
-            ->assertSee('aria-hidden="true">A</span>', false)
             ->assertDontSee($traveler->phone)
             ->assertSee(__('messages.upcoming_confirmed_bookings'))
             ->assertSee(__('messages.upcoming_travelers'))
             ->assertSee('TC-OPS-000001')
             ->assertSee('2');
+        preg_match_all('/<table\b[^>]*>.*?<\/table>/s', $bookingList->getContent(), $bookingTables);
+        $this->assertStringNotContainsString('h-9 w-9 flex shrink-0 items-center justify-center overflow-hidden rounded-full', $bookingTables[0][0]);
 
         $this->actingAs($agency->owner)
             ->get(route('agency.bookings.show', ['booking' => Booking::query()->where('booking_reference', 'TC-OPS-000001')->value('id')]))

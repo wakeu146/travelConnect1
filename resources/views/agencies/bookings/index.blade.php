@@ -54,12 +54,9 @@
                                 <tr class="align-top transition hover:bg-[#fbfcfb]">
                                     <td class="px-4 py-4"><a href="{{ route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()]) }}" class="font-bold text-[#e76f51] hover:underline">{{ $booking->booking_reference }}</a><p class="mt-1 text-xs text-[#607985]">{{ __('messages.created') }} {{ $booking->created_at->translatedFormat('d M Y') }}</p></td>
                                     <td class="max-w-56 px-4 py-4">
-                                        <div class="flex items-start gap-3">
-                                            <x-agency.traveler-avatar :traveler="$booking->traveler" :fallback="__('messages.guest')" size="h-9 w-9" :show-photo="false" />
-                                            <div class="min-w-0">
-                                                <p class="font-semibold text-[#173042]">{{ $booking->traveler?->name ?? __('messages.guest') }}</p>
-                                                @if ($booking->traveler?->email)<a href="mailto:{{ $booking->traveler->email }}" class="mt-1 block break-all text-xs text-[#607985] hover:text-[#e76f51]">{{ $booking->traveler->email }}</a>@endif
-                                            </div>
+                                        <div class="min-w-0">
+                                            <p class="font-semibold text-[#173042]">{{ $booking->traveler?->name ?? __('messages.guest') }}</p>
+                                            @if ($booking->traveler?->email)<a href="mailto:{{ $booking->traveler->email }}" class="mt-1 block break-all text-xs text-[#607985] hover:text-[#e76f51]">{{ $booking->traveler->email }}</a>@endif
                                         </div>
                                     </td>
                                     <td class="max-w-52 px-4 py-4"><p class="font-semibold">{{ $booking->package?->title ?? $booking->customRequest?->title ?? __('messages.travel_package') }}</p><p class="mt-1 text-xs text-[#607985]">{{ $booking->customRequest?->destination ?? $booking->package?->destination ?? __('messages.not_available') }}@if ($booking->package) · {{ $booking->package->duration_days ? __('messages.duration_days_label', ['count' => $booking->package->duration_days]) : __('messages.flexible_duration') }}@endif</p></td>
