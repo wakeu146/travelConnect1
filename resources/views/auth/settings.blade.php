@@ -33,7 +33,7 @@
             @endif
 
             <div class="mt-7 grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-                <nav data-settings-tablist role="tablist" aria-label="{{ __('messages.settings') }}" aria-orientation="horizontal" class="grid grid-cols-3 border-b border-[#dbe3e5] bg-white lg:h-fit lg:grid-cols-1 lg:border-b-0 lg:border-l">
+                <nav data-settings-tablist role="tablist" aria-label="{{ __('messages.settings') }}" aria-orientation="horizontal" class="grid grid-cols-2 border-b border-[#dbe3e5] bg-white sm:grid-cols-4 lg:h-fit lg:grid-cols-1 lg:border-b-0 lg:border-l">
                     <button type="button" id="settings-tab-profile" role="tab" aria-controls="settings-panel-profile" aria-selected="{{ $activeSettingsTab === 'profile' ? 'true' : 'false' }}" tabindex="{{ $activeSettingsTab === 'profile' ? '0' : '-1' }}" data-settings-tab="profile" class="border-b-2 px-2 py-3 text-center text-xs font-semibold transition sm:px-4 sm:text-sm lg:border-b-0 lg:border-l-2 lg:py-4 lg:text-left {{ $activeSettingsTab === 'profile' ? 'border-[#e76f51] text-[#173042]' : 'border-transparent text-[#607985] hover:bg-[#f7f8f6]' }}">
                         {{ __('messages.profile_information') }}
                     </button>
@@ -42,6 +42,9 @@
                     </button>
                     <button type="button" id="settings-tab-security" role="tab" aria-controls="settings-panel-security" aria-selected="{{ $activeSettingsTab === 'security' ? 'true' : 'false' }}" tabindex="{{ $activeSettingsTab === 'security' ? '0' : '-1' }}" data-settings-tab="security" class="border-b-2 px-2 py-3 text-center text-xs font-semibold transition sm:px-4 sm:text-sm lg:border-b-0 lg:border-l-2 lg:py-4 lg:text-left {{ $activeSettingsTab === 'security' ? 'border-[#e76f51] text-[#173042]' : 'border-transparent text-[#607985] hover:bg-[#f7f8f6]' }}">
                         {{ __('messages.password_security') }}
+                    </button>
+                    <button type="button" id="settings-tab-help" role="tab" aria-controls="settings-panel-help" aria-selected="false" tabindex="-1" data-settings-tab="help" class="border-b-2 px-2 py-3 text-center text-xs font-semibold transition sm:px-4 sm:text-sm lg:border-b-0 lg:border-l-2 lg:py-4 lg:text-left border-transparent text-[#607985] hover:bg-[#f7f8f6]">
+                        {{ __('messages.help_information') }}
                     </button>
                 </nav>
 
@@ -190,6 +193,40 @@
                             </label>
                             <button type="submit" class="w-fit bg-[#173042] px-5 py-3 text-sm font-bold text-white">{{ __('messages.save_new_password') }}</button>
                         </form>
+                    </section>
+
+                    <section id="settings-panel-help" role="tabpanel" aria-labelledby="settings-tab-help" tabindex="0" data-settings-panel="help" class="hidden border border-[#e4e9e7] bg-white p-5 sm:p-8">
+                        <h2 class="text-lg font-bold">{{ __('messages.help_information') }}</h2>
+                        <nav aria-label="{{ __('messages.help_information') }}" class="mt-6 grid gap-3 sm:grid-cols-2">
+                            <a data-settings-help-link href="{{ route('faq') }}" class="flex items-center justify-between gap-4 border border-[#dbe3e5] bg-white px-4 py-4 text-sm font-semibold text-[#607985] transition hover:border-[#e76f51] hover:bg-[#f7f8f6] hover:text-[#173042]">
+                                <span>{{ __('messages.help_faq') }}</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                            <a data-settings-help-link href="{{ route('how-it-works') }}" class="flex items-center justify-between gap-4 border border-[#dbe3e5] bg-white px-4 py-4 text-sm font-semibold text-[#607985] transition hover:border-[#e76f51] hover:bg-[#f7f8f6] hover:text-[#173042]">
+                                <span>{{ __('messages.how_it_works') }}</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                            <a data-settings-help-link href="{{ route('contact') }}" class="flex items-center justify-between gap-4 border border-[#dbe3e5] bg-white px-4 py-4 text-sm font-semibold text-[#607985] transition hover:border-[#e76f51] hover:bg-[#f7f8f6] hover:text-[#173042]">
+                                <span>{{ __('messages.contact_us') }}</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                            <a data-settings-help-link href="{{ route('privacy') }}" class="flex items-center justify-between gap-4 border border-[#dbe3e5] bg-white px-4 py-4 text-sm font-semibold text-[#607985] transition hover:border-[#e76f51] hover:bg-[#f7f8f6] hover:text-[#173042]">
+                                <span>{{ __('messages.privacy_policy') }}</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                            <a data-settings-help-link href="{{ route('terms') }}" class="flex items-center justify-between gap-4 border border-[#dbe3e5] bg-white px-4 py-4 text-sm font-semibold text-[#607985] transition hover:border-[#e76f51] hover:bg-[#f7f8f6] hover:text-[#173042]">
+                                <span>{{ __('messages.terms_of_use') }}</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                            <a data-settings-help-link href="{{ route('accessibility') }}" class="flex items-center justify-between gap-4 border border-[#dbe3e5] bg-white px-4 py-4 text-sm font-semibold text-[#607985] transition hover:border-[#e76f51] hover:bg-[#f7f8f6] hover:text-[#173042]">
+                                <span>{{ __('messages.accessibility') }}</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                            <a data-settings-help-link href="{{ route('for-agencies') }}" class="flex items-center justify-between gap-4 border border-[#dbe3e5] bg-white px-4 py-4 text-sm font-semibold text-[#607985] transition hover:border-[#e76f51] hover:bg-[#f7f8f6] hover:text-[#173042]">
+                                <span>{{ __('messages.for_agencies') }}</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                        </nav>
                     </section>
                 </div>
             </div>
