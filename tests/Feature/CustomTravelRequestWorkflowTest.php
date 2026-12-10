@@ -249,7 +249,6 @@ class CustomTravelRequestWorkflowTest extends TestCase
         $this->actingAs($traveler)
             ->get(route('account.custom-requests.show', [
                 'travelRequest' => $travelRequest->id,
-                'lang' => 'en',
             ]))
             ->assertSee('data-booking-auto-open="true"', false)
             ->assertSee(__('messages.custom_requests.booking_creation_details', ['reference' => $booking->booking_reference]))
@@ -276,7 +275,6 @@ class CustomTravelRequestWorkflowTest extends TestCase
         $this->actingAs($traveler)
             ->get(route('account.custom-requests.show', [
                 'travelRequest' => $travelRequest->id,
-                'lang' => 'en',
             ]))
             ->assertOk()
             ->assertSee('data-booking-details-dialog', false)
