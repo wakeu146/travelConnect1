@@ -1,5 +1,11 @@
-<x-public-layout :title="$seoTitle" :description="$seoDescription">
-    <x-site-header />
+@php
+    $isTraveler = auth()->user()?->isTraveler();
+    $layoutComponent = $isTraveler ? 'account-shell' : 'public-layout';
+@endphp
+<x-dynamic-component :component="$layoutComponent" :title="$seoTitle" :description="$seoDescription">
+    @unless ($isTraveler)
+        <x-site-header />
+    @endunless
     <main class="mx-auto w-full max-w-5xl px-6 py-16 lg:px-8 lg:py-24">
         <p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">TravelConnect</p>
         <h1 class="mt-4 font-serif text-5xl tracking-tight text-[#173042]">{{ $pageTitle }}</h1>
@@ -36,5 +42,7 @@
             </div>
         @endif
     </main>
-    <x-site-footer />
-</x-public-layout>
+    @unless ($isTraveler)
+        <x-site-footer />
+    @endunless
+</x-dynamic-component>

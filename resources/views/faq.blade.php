@@ -1,5 +1,11 @@
-<x-public-layout :title="__('public_pages.faq.title')" :description="__('public_pages.faq.description')">
-    <x-site-header />
+@php
+    $isTraveler = auth()->user()?->isTraveler();
+    $layoutComponent = $isTraveler ? 'account-shell' : 'public-layout';
+@endphp
+<x-dynamic-component :component="$layoutComponent" :title="__('public_pages.faq.title')" :description="__('public_pages.faq.description')">
+    @unless ($isTraveler)
+        <x-site-header />
+    @endunless
     <main>
         <section class="border-b border-[#e7eceb] bg-[#f1f6f4]">
             <div class="mx-auto max-w-5xl px-6 py-14 lg:px-8 lg:py-20">
@@ -39,5 +45,7 @@
             </section>
         </div>
     </main>
-    <x-site-footer />
-</x-public-layout>
+    @unless ($isTraveler)
+        <x-site-footer />
+    @endunless
+</x-dynamic-component>

@@ -50,16 +50,6 @@
 
         </section>
 
-        <nav class="mx-auto max-w-7xl border-t border-[#dbe3e5] px-6 py-6 lg:px-8" aria-label="{{ __('messages.help_faq') }}">
-            <div class="flex flex-wrap gap-x-6 gap-y-3 text-sm text-[#607985]">
-                <a href="{{ route('privacy') }}" class="hover:text-[#e76f51]">{{ __('messages.privacy_policy') }}</a>
-                <a href="{{ route('terms') }}" class="hover:text-[#e76f51]">{{ __('messages.terms_of_use') }}</a>
-                <a href="{{ route('accessibility') }}" class="hover:text-[#e76f51]">{{ __('messages.accessibility') }}</a>
-                <a href="{{ route('how-it-works') }}" class="hover:text-[#e76f51]">{{ __('messages.how_it_works') }}</a>
-                <a href="{{ route('for-agencies') }}" class="hover:text-[#e76f51]">{{ __('messages.for_agencies') }}</a>
-            </div>
-        </nav>
-
     </main>
 
 </x-account-shell>
