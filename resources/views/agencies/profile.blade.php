@@ -243,7 +243,7 @@
                 </div>
                 </section>
             </form>
-                <section id="settings-panel-media" role="tabpanel" aria-labelledby="settings-tab-media" tabindex="0" data-settings-panel="media" class="{{ $activeSettingsTab === 'media' ? '' : 'hidden' }} grid min-w-0 gap-6 xl:grid-cols-2">
+                <section id="settings-panel-media" role="tabpanel" aria-labelledby="settings-tab-media" tabindex="0" data-settings-panel="media" class="{{ $activeSettingsTab === 'media' ? '' : 'hidden' }} grid min-w-0 gap-6">
                     <div class="agency-panel min-w-0 border p-6 shadow-sm">
                         <h2 class="text-lg font-bold">{{ __('messages.media') }}</h2>
                         <p class="mt-2 text-sm leading-6 text-[#607985]">{{ __('messages.agency_media_help_text') }}</p>
@@ -278,30 +278,6 @@
                         <button type="submit" form="agency-profile-update" name="settings_tab" value="media" class="mt-6 inline-flex items-center justify-center border border-[#e76f51] bg-[#e76f51] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#d95f42]">
                             {{ __('messages.save_profile') }}
                         </button>
-                    </div>
-
-                    <div class="agency-panel min-w-0 border p-6 shadow-sm">
-                        <h2 class="text-lg font-bold">{{ __('messages.profile_photo') }}</h2>
-                        <p class="agency-text-subtle mt-2 text-sm">{{ __('messages.agency_profile_photo_hint') }}</p>
-                        <div class="mt-5 flex items-center gap-4">
-                            <span class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#173042] text-xl font-bold text-white">
-                                @if (auth()->user()->profile_photo_path)
-                                    <img src="{{ auth()->user()->profilePhotoUrl() }}" alt="{{ auth()->user()->name }}" class="h-full w-full object-cover">
-                                @else
-                                    {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
-                                @endif
-                            </span>
-                        </div>
-                        <form action="{{ route('settings.profile-photo', ['lang' => app()->getLocale()]) }}" method="POST" enctype="multipart/form-data" class="mt-6 grid gap-4">
-                            @csrf
-                            <label class="text-sm font-semibold">
-                                {{ __('messages.choose_photo') }}
-                                <input type="file" name="profile_photo" accept="image/*" required data-max-file-size-bytes="5242880" data-file-size-message="{{ __('messages.image_upload_too_large', ['size' => 5]) }}" data-file-size-error-id="agency-owner-photo-size-error" aria-describedby="agency-owner-photo-size-hint agency-owner-photo-size-error" class="agency-input mt-2 block w-full border p-2 text-sm">
-                                <span id="agency-owner-photo-size-hint" class="agency-text-subtle mt-1 block text-xs">{{ __('messages.image_upload_size_limit', ['size' => 5]) }}</span>
-                                <span id="agency-owner-photo-size-error" class="mt-1 block text-sm font-medium text-red-700" role="alert" @if (! $errors->has('profile_photo')) hidden @endif>{{ $errors->first('profile_photo') }}</span>
-                            </label>
-                            <button type="submit" class="agency-button-primary w-fit border px-5 py-3 text-sm font-bold">{{ __('messages.upload_photo') }}</button>
-                        </form>
                     </div>
                 </section>
 

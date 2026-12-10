@@ -1,9 +1,9 @@
 @php
-    $isTraveler = auth()->user()?->isTraveler();
-    $layoutComponent = $isTraveler ? 'account-shell' : 'public-layout';
+    $isAccountUser = auth()->user()?->isTraveler() || auth()->user()?->isAgencyOwner();
+    $layoutComponent = $isAccountUser ? 'account-shell' : 'public-layout';
 @endphp
 <x-dynamic-component :component="$layoutComponent" :title="__('public_pages.agencies.title')" :description="__('public_pages.agencies.description')">
-    @unless ($isTraveler)
+    @unless ($isAccountUser)
         <x-site-header />
     @endunless
     <main>
@@ -118,7 +118,7 @@
             </div>
         </section>
     </main>
-    @unless ($isTraveler)
+    @unless ($isAccountUser)
         <x-site-footer />
     @endunless
 </x-dynamic-component>
