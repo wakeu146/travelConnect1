@@ -47,9 +47,10 @@
                             @endif
                         </div>
 
-                        <p class="agency-text-subtle mt-2 text-xs">
-                            {{ $traveler?->name ?? 'Traveler' }} · {{ $conversation->updated_at->translatedFormat('d M Y') }}
-                        </p>
+                        <div class="agency-text-subtle mt-2 flex items-center gap-2 text-xs">
+                            <x-agency.traveler-avatar :traveler="$traveler" fallback="Traveler" size="h-8 w-8" />
+                            <span>{{ $traveler?->name ?? 'Traveler' }} · {{ $conversation->updated_at->translatedFormat('d M Y') }}</span>
+                        </div>
 
                         @if ($latestMessage)
                             <p class="agency-text-subtle mt-4 line-clamp-3 text-sm leading-6">

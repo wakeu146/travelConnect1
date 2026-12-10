@@ -71,7 +71,12 @@
                         @php $paymentState = $booking->payment_status->value ?? $booking->payment_status; @endphp
                         <tr>
                             <td class="px-5 py-4"><a class="agency-accent-text font-semibold" href="{{ route('agency.bookings.show', ['booking' => $booking->id, 'lang' => app()->getLocale()]) }}">{{ $booking->booking_reference }}</a></td>
-                            <td class="px-5 py-4">{{ $booking->traveler?->name ?? __('messages.guest') }}</td>
+                            <td class="px-5 py-4">
+                                <div class="flex items-center gap-3">
+                                    <x-agency.traveler-avatar :traveler="$booking->traveler" :fallback="__('messages.guest')" size="h-8 w-8" />
+                                    <span>{{ $booking->traveler?->name ?? __('messages.guest') }}</span>
+                                </div>
+                            </td>
                             <td class="px-5 py-4">{{ $booking->package?->title ?? __('messages.travel_package') }}</td>
                             <td class="px-5 py-4 tabular-nums">{{ $booking->currency }} {{ number_format((float) $booking->total_amount, 2) }}</td>
                             <td class="px-5 py-4"><x-agency.status-badge :label="__('messages.payment_status_'.$paymentState)" :tone="$paymentState === 'paid' ? 'success' : ($paymentState === 'refunded' ? 'info' : 'warning')" /></td>

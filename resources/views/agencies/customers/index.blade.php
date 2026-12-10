@@ -30,8 +30,13 @@
                         @php $lastBookingAt = $customer->last_agency_booking_at ? \Illuminate\Support\Carbon::parse($customer->last_agency_booking_at) : null; @endphp
                         <tr>
                             <td class="px-5 py-4">
-                                <p class="agency-text-primary font-semibold">{{ $customer->name }}</p>
-                                <p class="agency-text-subtle mt-1 text-xs">{{ $customer->email }}</p>
+                                <div class="flex items-center gap-3">
+                                    <x-agency.traveler-avatar :traveler="$customer" size="h-9 w-9" />
+                                    <div class="min-w-0">
+                                        <p class="agency-text-primary font-semibold">{{ $customer->name }}</p>
+                                        <p class="agency-text-subtle mt-1 break-all text-xs">{{ $customer->email }}</p>
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-5 py-4 tabular-nums">{{ $customer->agency_bookings_count }}</td>
                             <td class="px-5 py-4"><div class="grid gap-1 tabular-nums">@foreach ($customerValues->get($customer->id, collect()) as $currencyValue)<span>{{ $currencyValue->currency }} {{ number_format((float) $currencyValue->booking_value, 2) }}</span>@endforeach</div></td>

@@ -1,6 +1,11 @@
 <x-agency-shell>
     @php $agency = $agency ?? auth()->user()->agency; @endphp
-    <div class="mx-auto min-w-0 w-full max-w-6xl">
+    @php
+        $activeSettingsTab = $errors->has('password') || session()->has('password_status')
+            ? 'security'
+            : ($errors->has('profile_photo') ? 'photo' : 'profile');
+    @endphp
+    <main data-account-settings class="mx-auto min-w-0 w-full max-w-6xl">
             <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.agency_profile') }}</p>
@@ -28,6 +33,22 @@
                 </div>
             @endif
 
+            <div class="mt-7 grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+                <nav data-settings-tablist role="tablist" aria-label="{{ __('messages.settings') }}" aria-orientation="horizontal" class="grid grid-cols-2 border-b border-[#dbe3e5] bg-white sm:grid-cols-4 lg:h-fit lg:grid-cols-1 lg:border-b-0 lg:border-l">
+                    @foreach ([
+                        'profile' => __('messages.profile_information'),
+                        'photo' => __('messages.profile_photo'),
+                        'security' => __('messages.password_security'),
+                        'help' => __('messages.help_information'),
+                    ] as $tab => $label)
+                        <button type="button" id="settings-tab-{{ $tab }}" role="tab" aria-controls="settings-panel-{{ $tab }}" aria-selected="{{ $activeSettingsTab === $tab ? 'true' : 'false' }}" tabindex="{{ $activeSettingsTab === $tab ? '0' : '-1' }}" data-settings-tab="{{ $tab }}" class="border-b-2 px-2 py-3 text-center text-xs font-semibold transition sm:px-4 sm:text-sm lg:border-b-0 lg:border-l-2 lg:py-4 lg:text-left {{ $activeSettingsTab === $tab ? 'border-[#e76f51] text-[#173042]' : 'border-transparent text-[#607985] hover:bg-[#f7f8f6]' }}">
+                            {{ $label }}
+                        </button>
+                    @endforeach
+                </nav>
+
+                <div class="min-w-0">
+                    <section id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" tabindex="0" data-settings-panel="profile" class="{{ $activeSettingsTab === 'profile' ? '' : 'hidden' }}">
             <form method="POST" action="{{ route('agency.settings.update', ['lang' => app()->getLocale()]) }}" enctype="multipart/form-data" class="grid min-w-0 w-full gap-8 lg:grid-cols-[1.2fr_.8fr]">
                 @csrf
                 @method('PUT')
@@ -245,22 +266,70 @@
                     </button>
                 </div>
             </form>
-            <section class="agency-panel mt-8 w-full max-w-2xl rounded-2xl border p-6 shadow-sm">
-                <h2 class="text-lg font-bold">{{ __('messages.update_password') }}</h2>
-                @if (session('password_status'))
-                    <p class="mt-3 text-sm font-semibold text-[#2f9e7a]">{{ session('password_status') }}</p>
-                @endif
-                @if ($errors->has('password'))
-                    <p class="mt-3 text-sm font-semibold text-[#b42318]">{{ $errors->first('password') }}</p>
-                @endif
-                <form method="POST" action="{{ route('settings.password', ['lang' => app()->getLocale()]) }}" class="mt-5 grid gap-5">
-                    @csrf
-                    @method('PUT')
-                    <label class="grid gap-2 text-sm font-semibold text-[#173042]" for="password">{{ __('messages.new_password') }}<input id="password" type="password" name="password" autocomplete="new-password" minlength="8" required class="w-full rounded-xl border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm font-normal outline-none focus:border-[#e76f51]"></label>
-                    <label class="grid gap-2 text-sm font-semibold text-[#173042]" for="password_confirmation">{{ __('messages.confirm_password') }}<input id="password_confirmation" type="password" name="password_confirmation" autocomplete="new-password" minlength="8" required class="w-full rounded-xl border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm font-normal outline-none focus:border-[#e76f51]"></label>
-                    <button type="submit" class="inline-flex w-fit items-center justify-center rounded-xl bg-[#173042] px-5 py-3 text-sm font-bold text-white hover:bg-[#0f2431]">{{ __('messages.save_new_password') }}</button>
-                </form>
             </section>
+                    <section id="settings-panel-photo" role="tabpanel" aria-labelledby="settings-tab-photo" tabindex="0" data-settings-panel="photo" class="{{ $activeSettingsTab === 'photo' ? '' : 'hidden' }} agency-panel border p-5 sm:p-8">
+                        <div class="flex items-center gap-4">
+                            <span class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#173042] text-xl font-bold text-white">
+                                @if (auth()->user()->profile_photo_path)
+                                    <img src="{{ auth()->user()->profilePhotoUrl() }}" alt="{{ auth()->user()->name }}" class="h-full w-full object-cover">
+                                @else
+                                    {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
+                                @endif
+                            </span>
+                            <div>
+                                <h2 class="text-lg font-bold">{{ __('messages.profile_photo') }}</h2>
+                                <p class="agency-text-subtle mt-1 text-sm">{{ __('messages.profile_photo_hint') }}</p>
+                            </div>
+                        </div>
+                        <form action="{{ route('settings.profile-photo', ['lang' => app()->getLocale()]) }}" method="POST" enctype="multipart/form-data" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
+                            @csrf
+                            <label class="flex-1 text-sm font-semibold">
+                                {{ __('messages.choose_photo') }}
+                                <input type="file" name="profile_photo" accept="image/*" required data-max-file-size-bytes="5242880" data-file-size-message="{{ __('messages.image_upload_too_large', ['size' => 5]) }}" data-file-size-error-id="agency-owner-photo-size-error" aria-describedby="agency-owner-photo-size-hint agency-owner-photo-size-error" class="agency-input mt-2 block w-full border p-2 text-sm">
+                                <span id="agency-owner-photo-size-hint" class="agency-text-subtle mt-1 block text-xs">{{ __('messages.image_upload_size_limit', ['size' => 5]) }}</span>
+                                <span id="agency-owner-photo-size-error" class="mt-1 block text-sm font-medium text-red-700" role="alert" @if (! $errors->has('profile_photo')) hidden @endif>{{ $errors->first('profile_photo') }}</span>
+                            </label>
+                            <button type="submit" class="agency-button-primary border px-5 py-3 text-sm font-bold">{{ __('messages.upload_photo') }}</button>
+                        </form>
+                    </section>
+
+                    <section id="settings-panel-security" role="tabpanel" aria-labelledby="settings-tab-security" tabindex="0" data-settings-panel="security" class="{{ $activeSettingsTab === 'security' ? '' : 'hidden' }} agency-panel w-full max-w-2xl border p-6">
+                        <h2 class="text-lg font-bold">{{ __('messages.update_password') }}</h2>
+                        @if (session('password_status'))
+                            <p class="mt-3 text-sm font-semibold text-[#2f9e7a]">{{ session('password_status') }}</p>
+                        @endif
+                        @if ($errors->has('password'))
+                            <p class="mt-3 text-sm font-semibold text-[#b42318]">{{ $errors->first('password') }}</p>
+                        @endif
+                        <form method="POST" action="{{ route('settings.password', ['lang' => app()->getLocale()]) }}" class="mt-5 grid gap-5">
+                            @csrf
+                            @method('PUT')
+                            <label class="grid gap-2 text-sm font-semibold text-[#173042]" for="password">{{ __('messages.new_password') }}<input id="password" type="password" name="password" autocomplete="new-password" minlength="8" required class="w-full rounded-xl border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm font-normal outline-none focus:border-[#e76f51]"></label>
+                            <label class="grid gap-2 text-sm font-semibold text-[#173042]" for="password_confirmation">{{ __('messages.confirm_password') }}<input id="password_confirmation" type="password" name="password_confirmation" autocomplete="new-password" minlength="8" required class="w-full rounded-xl border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm font-normal outline-none focus:border-[#e76f51]"></label>
+                            <button type="submit" class="inline-flex w-fit items-center justify-center rounded-xl bg-[#173042] px-5 py-3 text-sm font-bold text-white hover:bg-[#0f2431]">{{ __('messages.save_new_password') }}</button>
+                        </form>
+                    </section>
+                    <section id="settings-panel-help" role="tabpanel" aria-labelledby="settings-tab-help" tabindex="0" data-settings-panel="help" class="hidden agency-panel border p-5 sm:p-8">
+                        <h2 class="text-lg font-bold">{{ __('messages.help_information') }}</h2>
+                        <nav aria-label="{{ __('messages.help_information') }}" class="mt-6 grid gap-3 sm:grid-cols-2">
+                            @foreach ([
+                                'faq' => __('messages.help_faq'),
+                                'how-it-works' => __('messages.how_it_works'),
+                                'contact' => __('messages.contact_us'),
+                                'privacy' => __('messages.privacy_policy'),
+                                'terms' => __('messages.terms_of_use'),
+                                'accessibility' => __('messages.accessibility'),
+                                'for-agencies' => __('messages.for_agencies'),
+                            ] as $route => $label)
+                                <a data-settings-help-link href="{{ route($route) }}" class="agency-panel-muted flex items-center justify-between gap-4 border px-4 py-4 text-sm font-semibold agency-text-subtle transition hover:border-[#e76f51] hover:text-[#173042]">
+                                    <span>{{ $label }}</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                                </a>
+                            @endforeach
+                        </nav>
+                    </section>
+                </div>
+            </div>
             <form id="agency-document-upload" method="POST" action="{{ route('agency.documents.store', ['lang' => app()->getLocale()]) }}" enctype="multipart/form-data" class="hidden">@csrf</form>
             @if ($latestVerificationDocument ?? false)
                 <form id="agency-document-update" method="POST" action="{{ route('agency.documents.update', ['document' => $latestVerificationDocument->id, 'lang' => app()->getLocale()]) }}" enctype="multipart/form-data" class="hidden">@csrf @method('PUT')</form>
@@ -270,7 +339,7 @@
                     <form id="agency-document-delete-{{ $document->id }}" method="POST" action="{{ route('agency.documents.destroy', ['document' => $document->id, 'lang' => app()->getLocale()]) }}" onsubmit='return confirm(@json(__('messages.delete_document_confirm')))' class="hidden">@csrf @method('DELETE')</form>
                 @endif
             @endforeach
-        </div>
+        </main>
     </div>
     <script>
         (() => {

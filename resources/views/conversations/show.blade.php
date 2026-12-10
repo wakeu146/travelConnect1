@@ -79,7 +79,16 @@
                         <dl class="mt-4 grid gap-4 text-sm">
                             <div>
                                 <dt class="agency-text-subtle text-xs">{{ __('messages.conversation_thread.participant') }}</dt>
-                                <dd class="mt-1 break-words font-semibold">{{ $conversation->traveler?->name ?? __('messages.conversation_thread.participant') }}</dd>
+                                <dd class="mt-2 flex items-center gap-3">
+                                    <x-agency.traveler-avatar :traveler="$conversation->traveler" :fallback="__('messages.conversation_thread.participant')" size="h-10 w-10" />
+                                    <span class="break-words font-semibold">{{ $conversation->traveler?->name ?? __('messages.conversation_thread.participant') }}</span>
+                                </dd>
+                                @if ($conversation->traveler?->email)
+                                    <dd class="agency-text-subtle mt-2 break-all text-xs">{{ $conversation->traveler->email }}</dd>
+                                @endif
+                                @if ($conversation->traveler?->phone)
+                                    <dd class="agency-text-subtle mt-1 text-xs">{{ $conversation->traveler->phone }}</dd>
+                                @endif
                             </div>
                             <div>
                                 <dt class="agency-text-subtle text-xs">{{ __('messages.conversation_thread.started') }}</dt>

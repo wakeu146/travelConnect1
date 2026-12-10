@@ -234,9 +234,12 @@
                         <div class="mt-6 space-y-3">
                             @forelse ($recentBookings as $booking)
                                 <div class="agency-panel-muted flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div>
-                                        <p class="agency-text-primary text-sm font-bold">{{ $booking->booking_reference }}</p>
-                                        <p class="agency-text-subtle mt-1 text-xs">{{ $booking->traveler?->name ?? __('messages.traveler') }} · {{ $booking->package?->title ?? __('messages.package') }}</p>
+                                    <div class="flex min-w-0 items-center gap-3">
+                                        <x-agency.traveler-avatar :traveler="$booking->traveler" size="h-8 w-8" />
+                                        <div class="min-w-0">
+                                            <p class="agency-text-primary text-sm font-bold">{{ $booking->booking_reference }}</p>
+                                            <p class="agency-text-subtle mt-1 text-xs">{{ $booking->traveler?->name ?? __('messages.traveler') }} · {{ $booking->package?->title ?? __('messages.package') }}</p>
+                                        </div>
                                     </div>
                                     <div class="flex items-center gap-3">
                                         @php $bookingStatus = $booking->status->value ?? $booking->status; @endphp

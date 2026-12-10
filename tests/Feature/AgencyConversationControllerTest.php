@@ -19,6 +19,7 @@ class AgencyConversationControllerTest extends TestCase
         $traveler = User::factory()->create([
             'name' => 'Amina Traveler',
             'role' => UserRole::TRAVELER,
+            'profile_photo_path' => 'profile-photos/amina-traveler.jpg',
         ]);
         $agency = Agency::factory()->create(['company_name' => 'Atlas Horizon Voyages']);
         $conversation = Conversation::query()->create([
@@ -68,6 +69,7 @@ class AgencyConversationControllerTest extends TestCase
             ->assertSee(__('messages.conversation_thread.open'))
             ->assertSee(__('messages.conversation_thread.reply_to', ['name' => $traveler->name]))
             ->assertSee(__('messages.conversation_thread.reply_placeholder'))
+            ->assertSee($traveler->profilePhotoUrl(), false)
             ->assertSee('Family trip to Japan')
             ->assertSee('We are planning a family trip and would like your advice.')
             ->assertSee('We can help you plan a comfortable itinerary.')

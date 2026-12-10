@@ -38,7 +38,10 @@
                 <x-agency.panel>
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div class="min-w-0">
-                            <p class="agency-text-primary font-semibold">{{ $review->user?->name ?? __('messages.traveler') }}</p>
+                            <div class="flex items-center gap-3">
+                                <x-agency.traveler-avatar :traveler="$review->user" size="h-9 w-9" />
+                                <p class="agency-text-primary font-semibold">{{ $review->user?->name ?? __('messages.traveler') }}</p>
+                            </div>
                             <p class="agency-text-subtle mt-1 text-xs">{{ $review->created_at->translatedFormat('d M Y') }}</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-3">
