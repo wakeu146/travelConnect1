@@ -19,7 +19,7 @@
         $routeName === 'agency.reviews.index' => __('messages.review_management'),
         $routeName === 'agency.payments.index' => __('messages.booking_payments'),
         $routeName === 'agency.analytics.index' => __('messages.business_analytics'),
-        $routeName === 'agency.profile' || $routeName === 'agency.settings.update' => __('messages.agency_profile'),
+        $routeName === 'agency.profile' || $routeName === 'agency.settings.update' => __('messages.settings'),
         default => __('messages.agency_dashboard'),
     };
     $agency = $agency ?? auth()->user()?->agency;
@@ -44,7 +44,12 @@
         ['route' => 'agency.payments.index', 'label' => __('messages.payments'), 'icon' => '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path>'],
         ['route' => 'agency.analytics.index', 'label' => __('messages.analytics'), 'icon' => '<path d="M4 19V5M4 19h17M8 15l3-4 3 2 5-7"></path>'],
         ['route' => 'agency.profile', 'active' => 'agency.profile', 'label' => __('messages.profile'), 'icon' => '<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.8 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 8.92 4.8a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.25.6.84 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>'],
+        ['route' => 'settings', 'active' => 'settings', 'label' => __('messages.settings'), 'icon' => '<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06A1.65 1.65 0 0 0 4.8 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 8.92 4.8a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06.06A1.65 1.65 0 0 0 19.4 9c.25.6.84 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>'],
     ];
+    $navItems = array_values(array_filter(
+        $navItems,
+        fn (array $item): bool => $item['route'] !== 'settings',
+    ));
 @endphp
 
 <x-auth-layout :title="$pageTitle . ' | TravelConnect'">

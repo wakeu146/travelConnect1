@@ -37,7 +37,12 @@ class AgencyOperationsTest extends TestCase
     {
         $agency = Agency::factory()->create();
         $otherAgency = Agency::factory()->create();
-        $traveler = User::factory()->create(['name' => 'Agency Customer', 'email' => 'customer@example.test', 'role' => 'traveler']);
+        $traveler = User::factory()->create([
+            'name' => 'Agency Customer',
+            'email' => 'customer@example.test',
+            'role' => 'traveler',
+            'profile_photo_path' => 'profile-photos/agency-customer.jpg',
+        ]);
         $otherTraveler = User::factory()->create(['name' => 'Other Customer', 'email' => 'other@example.test', 'role' => 'traveler']);
         $package = Package::factory()->create(['agency_id' => $agency->id, 'title' => 'Coastal Passage', 'status' => PackageStatus::PUBLISHED]);
         $otherPackage = Package::factory()->create(['agency_id' => $otherAgency->id, 'title' => 'Private Other Tour', 'status' => PackageStatus::PUBLISHED]);
@@ -59,10 +64,11 @@ class AgencyOperationsTest extends TestCase
         Review::create(['agency_id' => $agency->id, 'user_id' => $traveler->id, 'rating' => 5, 'comment' => 'Excellent local planning', 'status' => 'published']);
         Review::create(['agency_id' => $otherAgency->id, 'user_id' => $otherTraveler->id, 'rating' => 1, 'comment' => 'Other agency private review', 'status' => 'published']);
 
-        $this->actingAs($agency->owner)
-            ->get(route('agency.customers.index'))
+        $customerList = $this->actingAs($agency->owner)->get(route('agency.customers.index'));
+        $customerList
             ->assertOk()
             ->assertSee('Agency Customer')
+            ->assertSee($traveler->profilePhotoUrl(), false)
             ->assertDontSee('Other Customer');
 
         $this->actingAs($agency->owner)
@@ -96,6 +102,7 @@ class AgencyOperationsTest extends TestCase
             ->assertSee('min-w-[1180px]', false)
             ->assertSee('Coastal Passage')
             ->assertSee('Agency Customer')
+            ->assertSee($traveler->profilePhotoUrl(), false)
             ->assertSee(__('messages.upcoming_confirmed_bookings'))
             ->assertSee(__('messages.upcoming_travelers'))
             ->assertSee('TC-OPS-000001')

@@ -135,6 +135,27 @@ class AgencyBookingManagementTest extends TestCase
         );
     }
 
+    public function test_new_package_bookings_keep_capacity_for_three_hours(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $agency = Agency::factory()->create();
+        $package = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $availability = PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => now()->addMonths(2)->toDateString(),
+            'capacity' => 10,
+            'status' => 'active',
+        ]);
+        $traveler = User::factory()->create(['role' => 'traveler']);
+
+        $booking = (new BookingService)->createBooking($traveler, $package, $availability, 1);
+
+        $this->assertSame(now()->addHours(3)->timestamp, $booking->expires_at->timestamp);
+    }
+
     public function test_over_capacity_booking_is_rejected_and_price_is_snapshotted(): void
     {
         Mail::fake();

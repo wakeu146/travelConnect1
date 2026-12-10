@@ -57,7 +57,7 @@ class AgencyOperationsController extends Controller
         $validStatuses = ['open', 'responded', 'closed'];
 
         $inquiries = $agency->inquiries()
-            ->with('user:id,name')
+            ->with('user:id,name,profile_photo_path')
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
                 $query->where('subject', 'like', "%{$search}%")
                     ->orWhere('message', 'like', "%{$search}%")
@@ -166,7 +166,7 @@ class AgencyOperationsController extends Controller
         $agency = $this->currentAgency();
         $search = trim((string) $request->query('search', ''));
         $status = $request->query('payment_status');
-        $query = $agency->bookings()->with(['package:id,title', 'traveler:id,name', 'availability:id,departure_date']);
+        $query = $agency->bookings()->with(['package:id,title', 'traveler:id,name,profile_photo_path', 'availability:id,departure_date']);
 
         if ($search !== '') {
             $query->where(function ($bookingQuery) use ($search): void {

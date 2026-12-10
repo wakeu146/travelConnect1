@@ -6,15 +6,26 @@ use App\Enums\UserRole;
 use App\Models\Agency;
 use App\Models\User;
 use App\Notifications\AgencyActivityNotification;
+use App\Services\CountryCatalogueSynchronizer;
 use App\Support\PhoneCountries;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Mockery;
 use Tests\TestCase;
 
 class PasswordSettingsTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $countryCatalogue = Mockery::mock(CountryCatalogueSynchronizer::class);
+        $countryCatalogue->shouldReceive('synchronize')->zeroOrMoreTimes()->andReturn(false);
+        $this->app->instance(CountryCatalogueSynchronizer::class, $countryCatalogue);
+    }
 
     public function test_traveler_settings_provide_selectable_sections_and_account_header_popovers(): void
     {
@@ -257,6 +268,27 @@ class PasswordSettingsTest extends TestCase
         $response->assertSessionHas('password_status', __('messages.password_updated_successfully'));
         $this->assertTrue(Hash::check('agency-new-password', $owner->fresh()->password));
         $this->assertSame(UserRole::AGENCY_OWNER, $owner->fresh()->role);
+    }
+
+    public function test_agency_profile_settings_show_traveler_style_tabs_and_help_links(): void
+    {
+        $agency = Agency::factory()->create();
+        $owner = $agency->owner;
+
+        $this->actingAs($owner)
+            ->get(route('agency.dashboard'))
+            ->assertSee(route('agency.profile', ['lang' => 'en']), false);
+
+        $settings = $this->get(route('agency.profile'));
+
+        $settings->assertSee('data-settings-tablist role="tablist"', false)
+            ->assertSee('data-settings-tab="profile"', false)
+            ->assertSee('data-settings-tab="photo"', false)
+            ->assertSee('data-settings-tab="security"', false)
+            ->assertSee('data-settings-tab="help"', false)
+            ->assertSee(route('faq'), false)
+            ->assertSee(route('settings.profile-photo', ['lang' => 'en']), false)
+            ->assertSee('data-agency-shell', false);
     }
 
     public function test_password_confirmation_must_match_and_preserves_the_current_password(): void
