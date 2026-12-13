@@ -80,6 +80,9 @@ class AgencyGoogleSignupTest extends TestCase
         $form->assertDontSee('name="google_id"', false);
         $form->assertDontSee('name="email"', false);
         $form->assertDontSee('name="name"', false);
+        $form->assertDontSee('name="address"', false)
+            ->assertDontSee('name="latitude"', false)
+            ->assertDontSee('name="longitude"', false);
     }
 
     public function test_completed_google_agency_signup_creates_owner_and_supports_password_and_google_login(): void

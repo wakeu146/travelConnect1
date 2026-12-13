@@ -80,6 +80,12 @@
         @case('globe')
             <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
             @break
+        @case('languages')
+            <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6" />
+            @break
+        @case('trash')
+            <path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3" />
+            @break
         @case('search')
             <circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" />
             @break

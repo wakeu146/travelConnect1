@@ -23,8 +23,10 @@ use App\Services\ConversationService;
 use App\Services\CountryCatalogueSynchronizer;
 use App\Services\UserLoginSecurityService;
 use App\Services\UserSecurityNotificationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -60,13 +62,7 @@ class AgencyController extends Controller
     public function dashboard(BookingService $bookingService): View
     {
         $agency = $this->currentAgency();
-        $departureItems = $agency->packages()
-            ->with(['availabilities' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())->orderBy('departure_date')->limit(5)])
-            ->get()
-            ->flatMap(fn ($package) => $package->availabilities->map(fn ($availability) => [
-                'package' => $package,
-                'availability' => $availability,
-            ]))->sortBy('availability.departure_date')->take(5)->values();
+        $departureItems = $this->upcomingDepartureItems($agency);
         $capacitySnapshots = $bookingService->capacitySnapshots($departureItems->pluck('availability'));
         $upcomingDepartures = $departureItems->map(function (array $item) use ($capacitySnapshots): array {
             $snapshot = $capacitySnapshots->get($item['availability']->id);
@@ -107,6 +103,42 @@ class AgencyController extends Controller
             'recentInquiries' => $recentInquiries,
             'notificationCount' => $agency->owner->unreadNotifications()->count(),
         ]);
+    }
+
+    public function dashboardCapacity(BookingService $bookingService): JsonResponse
+    {
+        $departureItems = $this->upcomingDepartureItems($this->currentAgency());
+        $capacitySnapshots = $bookingService->capacitySnapshots($departureItems->pluck('availability'));
+        $departures = $departureItems->map(function (array $item) use ($capacitySnapshots): array {
+            $availability = $item['availability'];
+            $snapshot = $capacitySnapshots->get($availability->id);
+
+            return [
+                'availability_id' => $availability->id,
+                'remaining_capacity' => $snapshot['remaining_capacity'],
+                'seats_left_label' => __('messages.seats_left', ['count' => $snapshot['remaining_capacity']]),
+                'reserved_travelers' => $snapshot['reserved_travelers'],
+                'reserved_seats_label' => __('messages.reserved_seats_of_capacity', [
+                    'reserved' => $snapshot['reserved_travelers'],
+                    'capacity' => $snapshot['capacity'],
+                ]),
+                'occupancy_percent' => $snapshot['occupancy_percent'],
+                'booking_count' => $snapshot['booking_count'],
+            ];
+        })->values();
+
+        return response()->json(['departures' => $departures]);
+    }
+
+    private function upcomingDepartureItems(Agency $agency): Collection
+    {
+        return $agency->packages()
+            ->with(['availabilities' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())->orderBy('departure_date')->limit(5)])
+            ->get()
+            ->flatMap(fn ($package) => $package->availabilities->map(fn ($availability) => [
+                'package' => $package,
+                'availability' => $availability,
+            ]))->sortBy('availability.departure_date')->take(5)->values();
     }
 
     public function profile(CountryCatalogueSynchronizer $countryCatalogue): View

@@ -13,6 +13,7 @@ use App\Models\TravelRequestProposal;
 use App\Models\User;
 use App\Notifications\AdminCustomRequestReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 

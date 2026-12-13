@@ -4,7 +4,7 @@
             <div class="flex flex-col justify-between gap-4 border-b border-[#e4e9e7] pb-7 sm:flex-row sm:items-end"><div><p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.your_collection') }}</p><h1 class="mt-2 font-serif text-4xl tracking-tight">{{ __('messages.saved_for_later') }}</h1><p class="mt-3 text-sm text-[#607985]">{{ __('messages.no_saved_agencies_hint') }}</p></div><a href="{{ route('discover', ['lang' => app()->getLocale()]) }}" class="inline-flex rounded-xl bg-[#e76f51] px-4 py-3 text-sm font-bold text-white">{{ __('messages.discover_agencies') }}</a></div>
             <div class="mt-8 grid gap-5 md:grid-cols-3">
                 @forelse ($savedAgencies as $agency)
-                    <article data-saved-card class="dashboard-panel group relative overflow-hidden border-[#e7eceb] bg-white transition hover:-translate-y-1 hover:shadow-lg">
+                    <article data-saved-card data-favorite-url="{{ route('favorites.toggle', ['slug' => \Illuminate\Support\Str::slug($agency->company_name), 'lang' => app()->getLocale()]) }}" class="dashboard-panel group relative overflow-hidden border-[#e7eceb] bg-white transition hover:-translate-y-1 hover:shadow-lg">
                         <a href="{{ route('agency.show', ['slug' => \Illuminate\Support\Str::slug($agency->company_name), 'lang' => app()->getLocale()]) }}" class="block">
                             <div class="relative flex h-44 items-center justify-center overflow-hidden bg-[#173042]">
                                 @php($agencyImage = $agency->coverImageUrl() ?: $agency->logoUrl())

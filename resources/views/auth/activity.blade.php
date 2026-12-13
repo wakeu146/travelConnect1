@@ -26,7 +26,7 @@
                                 <form action="{{ route('account.notifications.destroy', ['notification' => $notification->id, 'lang' => app()->getLocale()]) }}" method="POST" class="shrink-0">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" data-notification-delete-icon class="flex h-9 w-9 items-center justify-center rounded-lg text-[#607985] transition hover:bg-[#fdf0ee] hover:text-[#c9483b]" aria-label="{{ __('messages.delete_notification') }}" title="{{ __('messages.delete_notification') }}">
+                                    <button type="submit" data-notification-delete-icon class="delete-icon-button" aria-label="{{ __('messages.delete_notification') }}" title="{{ __('messages.delete_notification') }}">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
                                     </button>
                                 </form>

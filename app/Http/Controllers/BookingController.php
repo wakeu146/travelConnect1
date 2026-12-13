@@ -53,6 +53,29 @@ class BookingController extends Controller
             'agency_id' => ['nullable', 'integer'],
             'package_id' => ['nullable', 'integer'],
         ]);
+        if (isset($filters['package_id'])) {
+            $requestedPackage = Package::query()
+                ->where('status', PackageStatus::PUBLISHED->value)
+                ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
+                ->whereHas('availabilities', fn (Builder|Relation $query): Builder|Relation => $query
+                    ->where('status', PackageAvailabilityStatus::ACTIVE->value)
+                    ->whereDate('departure_date', '>', today()->toDateString()))
+                ->with('agency.countries')
+                ->findOrFail($filters['package_id']);
+            $destinationCountry = Country::query()
+                ->active()
+                ->where('name', $requestedPackage->destination)
+                ->firstOrFail();
+
+            abort_unless(
+                $requestedPackage->agency->countries->contains('id', $destinationCountry->id),
+                404,
+            );
+
+            $filters['country_id'] = $destinationCountry->id;
+            $filters['agency_id'] = $requestedPackage->agency_id;
+        }
+
         $selectedCountryId = $filters['country_id'] ?? null;
         $selectedAgencyId = $filters['agency_id'] ?? null;
         $selectedPackageId = $filters['package_id'] ?? null;
@@ -94,6 +117,7 @@ class BookingController extends Controller
             'countries' => $countries,
             'bookableAgencies' => $bookableAgencies,
             'selectedCountry' => $selectedCountry,
+            'selectedCountryId' => $selectedCountryId,
             'selectedAgency' => $selectedAgency,
             'selectedPackage' => $selectedPackage,
             'selectedAgencyId' => $selectedAgencyId,

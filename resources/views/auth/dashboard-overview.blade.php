@@ -23,7 +23,7 @@
             </div>
             <div class="mt-5 grid gap-4 sm:grid-cols-3">
                 @forelse ($savedAgencies as $agency)
-                    <article data-saved-card class="dashboard-panel group relative border-[#e7eceb] bg-white p-5 transition hover:border-[#e76f51]">
+                    <article data-saved-card data-favorite-url="{{ route('favorites.toggle', ['slug' => \Illuminate\Support\Str::slug($agency->company_name), 'lang' => app()->getLocale()]) }}" class="dashboard-panel group relative border-[#e7eceb] bg-white p-5 transition hover:border-[#e76f51]">
                         <a href="{{ route('agency.show', ['slug' => \Illuminate\Support\Str::slug($agency->company_name), 'lang' => app()->getLocale()]) }}" class="block pr-9">
                             <h3 class="font-bold">{{ $agency->company_name }}</h3>
                             <p class="mt-2 text-sm text-[#607985]">{{ $agency->countries->first()?->name ?? __('messages.travel_agency') }}</p>

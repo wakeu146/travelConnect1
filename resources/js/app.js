@@ -412,7 +412,9 @@ document.addEventListener('click', async (event) => {
 	if (toggle.disabled) return;
 	toggle.disabled = true;
 	try {
-		const response = await fetch('/agencies/' + toggle.dataset.agencySlug + '/favorite', {
+		const favoriteUrl = toggle.dataset.favoriteUrl || toggle.closest('[data-favorite-url]')?.dataset.favoriteUrl;
+		if (!favoriteUrl) throw new Error('Favorite endpoint is missing');
+		const response = await fetch(favoriteUrl, {
 			method: 'POST',
 			headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', Accept: 'application/json' },
 		});

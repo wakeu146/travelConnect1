@@ -25,9 +25,17 @@
                     </form>
 
                     <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-                        <div data-account-language-switcher class="account-language-switch flex h-9 items-center gap-0.5 rounded-lg border p-0.5" role="group" aria-label="{{ __('messages.admin_nav.select_language') }}">
-                            <button type="button" lang="en" aria-label="{{ __('messages.admin_nav.switch_language_to_english') }}" aria-pressed="{{ app()->getLocale() === 'en' ? 'true' : 'false' }}" data-lang-button data-account-locale="en" class="account-language-button inline-flex h-7 min-w-10 items-center justify-center gap-1 rounded-md px-1.5 text-xs font-bold"><x-language-flag locale="en" />EN</button>
-                            <button type="button" lang="fr" aria-label="{{ __('messages.admin_nav.switch_language_to_french') }}" aria-pressed="{{ app()->getLocale() === 'fr' ? 'true' : 'false' }}" data-lang-button data-account-locale="fr" class="account-language-button inline-flex h-7 min-w-10 items-center justify-center gap-1 rounded-md px-1.5 text-xs font-bold"><x-language-flag locale="fr" />FR</button>
+                        <div class="relative">
+                            <button type="button" class="account-header-control flex h-9 w-9 items-center justify-center text-[#607985]" aria-label="{{ __('messages.admin_nav.select_language') }}" aria-controls="account-language-menu" aria-haspopup="true" aria-expanded="false" data-account-popover-toggle="account-language-menu">
+                                <x-admin.icon name="languages" class="h-5 w-5" />
+                            </button>
+                            <section id="account-language-menu" class="absolute right-0 top-full z-50 mt-2 hidden w-52 border border-[#dbe3e5] bg-white p-2 shadow-xl" aria-label="{{ __('messages.language') }}" data-account-popover>
+                                <p class="px-3 py-2 text-xs font-bold uppercase tracking-[.12em] text-[#607985]">{{ __('messages.language') }}</p>
+                                <div class="grid gap-1" role="group" aria-label="{{ __('messages.admin_nav.select_language') }}">
+                                    <button type="button" lang="en" aria-label="{{ __('messages.admin_nav.switch_language_to_english') }}" aria-pressed="{{ app()->getLocale() === 'en' ? 'true' : 'false' }}" data-lang-button data-account-locale="en" class="account-language-button flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold"><x-language-flag locale="en" /><span>English</span></button>
+                                    <button type="button" lang="fr" aria-label="{{ __('messages.admin_nav.switch_language_to_french') }}" aria-pressed="{{ app()->getLocale() === 'fr' ? 'true' : 'false' }}" data-lang-button data-account-locale="fr" class="account-language-button flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold"><x-language-flag locale="fr" /><span>Français</span></button>
+                                </div>
+                            </section>
                         </div>
                         <button type="button" data-account-theme class="account-header-control flex h-9 w-9 items-center justify-center rounded-lg text-[#607985]" aria-label="{{ __('messages.toggle_theme') }}" aria-pressed="false">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4.5 w-4.5" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"/></svg>

@@ -377,6 +377,7 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonPath('packages.0.name', 'Andes Explorer')
             ->assertJsonPath('packages.0.url', $packageUrl)
             ->assertJsonMissing(['name' => 'Draft Peru Journey'])
+            ->assertJsonMissing(['name' => 'No Departure Peru Journey'])
             ->assertJsonMissing(['name' => 'Pending Peru Tours']);
 
         $this->assertStringContainsString('data-search-group="packages"', $response->json('cards_html'));
@@ -931,12 +932,13 @@ class TravelerDashboardTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
 
         $selectedPackageResponse = $this->actingAs($traveler)->get(route('account.bookings', [
-            'country_id' => $japan->id,
-            'agency_id' => $japanAgency->id,
             'package_id' => $japanPackage->id,
         ]));
 
         $selectedPackageResponse->assertOk()
+            ->assertSee('value="'.$japan->id.'" selected', false)
+            ->assertSee($japanAgency->company_name)
+            ->assertSee($japanPackage->title)
             ->assertSee('name="country_id" value="'.$japan->id.'"', false)
             ->assertSee('name="package_id" value="'.$japanPackage->id.'"', false)
             ->assertSee('name="agency_id" value="'.$japanAgency->id.'"', false)
@@ -1413,7 +1415,14 @@ class TravelerDashboardTest extends TestCase
     public function test_a_traveler_can_save_and_unsave_an_agency(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
-        $agency = Agency::factory()->create(['company_name' => 'Atlas Horizon Voyages']);
+        $agency = $this->createVerifiedAgency('Atlas Horizon Voyages', 80);
+
+        $this->actingAs($traveler)
+            ->get(route('account.discover'))
+            ->assertSee('data-favorite-url="'.route('favorites.toggle', [
+                'slug' => 'atlas-horizon-voyages',
+                'lang' => 'en',
+            ]).'"', false);
 
         $this->actingAs($traveler)
             ->get(route('agency.show', ['slug' => 'atlas-horizon-voyages']))
@@ -1424,10 +1433,12 @@ class TravelerDashboardTest extends TestCase
         $save = $this->actingAs($traveler)->postJson(route('favorites.toggle', ['slug' => 'atlas-horizon-voyages']));
         $save->assertOk()->assertJson(['saved' => true]);
         $this->assertDatabaseHas('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
+        $this->get(route('account.saved'))->assertSee($agency->company_name);
 
         $remove = $this->actingAs($traveler)->postJson(route('favorites.toggle', ['slug' => 'atlas-horizon-voyages']));
         $remove->assertOk()->assertJson(['saved' => false]);
         $this->assertDatabaseMissing('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
+        $this->get(route('account.saved'))->assertDontSee($agency->company_name);
     }
 
     public function test_a_traveler_can_save_and_unsave_an_agency_with_accented_punctuation_in_its_name(): void
