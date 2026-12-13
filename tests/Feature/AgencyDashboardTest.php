@@ -71,6 +71,35 @@ class AgencyDashboardTest extends TestCase
             ->assertSee(__('messages.view_all'));
     }
 
+    public function test_legacy_conversation_notification_keys_are_translated_in_agency_views(): void
+    {
+        $agency = Agency::factory()->create();
+        $agency->owner->notify(new AgencyActivityNotification(
+            'message.new_conversation_notification_title',
+            'messages.new_inquiry_message_notification',
+            'conversation',
+            route('agency.conversations.index', ['lang' => 'en']),
+        ));
+        $notification = $agency->owner->notifications()->firstOrFail();
+
+        $dashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
+        $inbox = $this->get(route('agency.notifications.index'));
+
+        $dashboard->assertSee(__('messages.new_conversation_notification_title'))
+            ->assertSee(__('messages.legacy_conversation_notification_message'))
+            ->assertDontSee('message.new_conversation_notification_title')
+            ->assertDontSee('messages.new_inquiry_message_notification');
+        $inbox->assertSee(__('messages.new_conversation_notification_title'))
+            ->assertSee(__('messages.legacy_conversation_notification_message'))
+            ->assertSee(route('agency.notifications.open', [
+                'notification' => $notification->id,
+                'lang' => 'en',
+            ]), false)
+            ->assertSee(__('messages.conversation_thread.open_conversation'))
+            ->assertDontSee('message.new_conversation_notification_title')
+            ->assertDontSee('messages.new_inquiry_message_notification');
+    }
+
     public function test_agency_notification_bell_shows_only_the_five_latest_unread_notifications(): void
     {
         $agency = Agency::factory()->create();
@@ -929,8 +958,6 @@ class AgencyDashboardTest extends TestCase
             'description' => 'Journeys planned around thoughtful local knowledge.',
             'license_number' => $agency->license_number,
             'address' => 'Douala',
-            'latitude' => '4.0511',
-            'longitude' => '9.7679',
             'agency_phone' => '+237 699 000 000',
             'agency_email' => 'hello@summit.test',
             'website' => 'https://summit.test',
@@ -943,10 +970,6 @@ class AgencyDashboardTest extends TestCase
         $response->assertRedirect();
         $agency->refresh();
         $this->assertSame('Journeys planned around thoughtful local knowledge.', $agency->description);
-        $this->assertSame(4.0511, $agency->latitude);
-        $this->assertSame(9.7679, $agency->longitude);
-        $this->assertArrayNotHasKey('latitude', $agency->toArray());
-        $this->assertArrayNotHasKey('longitude', $agency->toArray());
         $this->assertNotNull($agency->logo_path);
         $this->assertNotNull($agency->cover_image_path);
         $this->assertTrue(Storage::disk('public')->exists($agency->logo_path));
@@ -957,14 +980,7 @@ class AgencyDashboardTest extends TestCase
         $this->assertStringStartsWith(Storage::disk('public')->url($agency->cover_image_path).'?v=', $coverUrl);
 
         $profile = $this->actingAs($agency->owner)->get(route('agency.profile'));
-        $profile->assertOk()
-            ->assertSee('src="'.$logoUrl.'"', false)
-            ->assertSee('src="'.$coverUrl.'"', false)
-            ->assertSee('<details data-agency-services-picker class="group">', false)
-            ->assertDontSee('<details data-agency-services-picker class="group" open', false)
-            ->assertSee('name="services[]" value="'.$service->id.'" checked', false)
-            ->assertSee('data-location-button', false)
-            ->assertSee('name="latitude"', false);
+        $profile->assertOk()->assertSee('src="'.$logoUrl.'"', false)->assertSee('src="'.$coverUrl.'"', false);
 
         $public = $this->actingAs($agency->owner)->get(route('agency.show', ['slug' => 'summit-sea-travel']));
         $public->assertOk()->assertSee('Journeys planned around thoughtful local knowledge.');

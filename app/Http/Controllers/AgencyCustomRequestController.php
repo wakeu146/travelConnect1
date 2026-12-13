@@ -35,6 +35,7 @@ class AgencyCustomRequestController extends Controller
             })
             ->with([
                 'services',
+                'traveler:id,name,profile_photo_path',
                 'recipients' => fn ($recipientQuery) => $recipientQuery->where('agency_id', $agency->id),
             ])
             ->withCount(['proposals as agency_proposals_count' => fn ($proposalQuery) => $proposalQuery
@@ -80,7 +81,7 @@ class AgencyCustomRequestController extends Controller
         if ($recipient->status === 'active' && $travelRequest->status === 'open') {
             $customRequests->markViewed($recipient);
         }
-        $travelRequest->load(['services', 'traveler:id,name', 'booking'])->loadCount('recipients');
+        $travelRequest->load(['services', 'traveler:id,name,profile_photo_path', 'booking'])->loadCount('recipients');
         $proposal = $travelRequest->proposals()->where('agency_id', $agency->id)->first();
 
         return view('agencies.custom-requests.show', compact('travelRequest', 'recipient', 'proposal'));

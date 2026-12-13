@@ -35,6 +35,12 @@ class AgencyNotificationController extends Controller
 
         $agencyNotification->markAsRead();
 
+        if (($data['type'] ?? null) === 'conversation') {
+            return redirect()->route('agency.inquiries.index', [
+                'lang' => app()->getLocale(),
+            ]);
+        }
+
         $url = $data['url'] ?? null;
         $path = is_string($url) ? parse_url($url, PHP_URL_PATH) : null;
 

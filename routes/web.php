@@ -20,13 +20,15 @@ use App\Http\Controllers\ReviewReportController;
 use App\Http\Controllers\TravelerConversationController;
 use App\Http\Controllers\TravelerCustomRequestController;
 use App\Http\Controllers\TravelerIssueController;
-use App\Http\Controllers\TravelerPackageController;
+use App\Http\Controllers\TravelerNotificationController;
 use App\Http\Controllers\UserLoginConfirmationController;
 use App\Http\Middleware\PreventAuthenticatedWorkspaceCaching;
 use App\Models\Agency;
 use App\Models\Package;
 use App\Models\User;
 use App\Support\CanonicalUrl;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -110,14 +112,105 @@ Route::get('/', function () {
         return redirect()->route('dashboard', ['lang' => app()->getLocale()]);
     }
 
+    $destinationCounts = Package::query()
+        ->select('destination')
+        ->selectRaw('COUNT(*) as packages_count')
+        ->where('status', PackageStatus::PUBLISHED->value)
+        ->whereNotNull('destination')
+        ->where('destination', '!=', '')
+        ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
+        ->groupBy('destination')
+        ->orderByDesc('packages_count')
+        ->orderBy('destination')
+        ->limit(6)
+        ->get();
+
+    $packageIdsWithImages = Package::query()
+        ->select('destination')
+        ->selectRaw('MAX(id) as package_id')
+        ->whereIn('destination', $destinationCounts->pluck('destination'))
+        ->where('status', PackageStatus::PUBLISHED->value)
+        ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
+        ->whereHas('images')
+        ->groupBy('destination')
+        ->pluck('package_id', 'destination');
+
+    $destinationsWithoutImages = $destinationCounts->pluck('destination')->diff($packageIdsWithImages->keys());
+    $fallbackPackageIds = Package::query()
+        ->select('destination')
+        ->selectRaw('MAX(id) as package_id')
+        ->whereIn('destination', $destinationsWithoutImages)
+        ->where('status', PackageStatus::PUBLISHED->value)
+        ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
+        ->groupBy('destination')
+        ->pluck('package_id', 'destination');
+
+    $destinationPackages = Package::query()
+        ->with(['images', 'agency:id,company_name'])
+        ->whereIn('id', $packageIdsWithImages->merge($fallbackPackageIds)->values())
+        ->get(['id', 'agency_id', 'destination'])
+        ->keyBy('destination');
+
+    $localDestinationImages = [
+        'bali' => 'bali.jpg',
+        'kyoto' => 'kyoto.jpg',
+        'marrakesh' => 'marrakesh.jpg',
+        'new-york' => 'new-york.jpg',
+        'paris' => 'paris.jpg',
+        'santorini' => 'santorini.jpg',
+    ];
+
+    $destinations = $destinationCounts->map(function (Package $destinationCount) use ($destinationPackages, $localDestinationImages): array {
+        $destinationName = (string) $destinationCount->destination;
+        $package = $destinationPackages->get($destinationName);
+        $packageImage = $package?->images->firstWhere('is_primary', true) ?? $package?->images->first();
+        $imageUrl = $packageImage?->publicUrl();
+        $localImage = $localDestinationImages[Str::slug($destinationName)] ?? null;
+
+        return [
+            'name' => $destinationName,
+            'package_count' => (int) $destinationCount->packages_count,
+            'image_url' => $imageUrl ?? ($localImage ? asset('images/destinations/'.$localImage) : null),
+            'image_alt' => $packageImage?->caption ?: __('messages.home_destination_image_alt', ['destination' => $destinationName]),
+        ];
+    })->values();
+
     return view('public-home', [
+        'destinations' => $destinations,
         'featuredAgencies' => Agency::verified()
-            ->with('services:id,name')
-            ->latest('updated_at')
+            ->with(['countries:id,name', 'services:id,name'])
+            ->withCount(['reviews as published_reviews_count' => fn (Builder $query): Builder => $query
+                ->where('status', 'published')
+                ->where('is_hidden', false)])
+            ->withAvg(['reviews as published_rating' => fn (Builder $query): Builder => $query
+                ->where('status', 'published')
+                ->where('is_hidden', false)], 'rating')
+            ->orderByDesc('trust_score')
+            ->orderBy('company_name')
+            ->orderBy('id')
             ->limit(6)
-            ->get(['id', 'company_name', 'description', 'updated_at']),
+            ->get(['id', 'company_name', 'description', 'address', 'trust_score', 'logo_path', 'cover_image_path', 'updated_at']),
     ]);
 })->middleware(PreventAuthenticatedWorkspaceCaching::class)->name('home');
+
+Route::get('/destinations/{destination}', function (string $destination) {
+    $packages = Package::query()
+        ->where('destination', $destination)
+        ->where('status', PackageStatus::PUBLISHED->value)
+        ->whereHas('agency', fn (Builder $query): Builder => $query->verified());
+
+    abort_unless($packages->exists(), 404);
+
+    return view('destinations.show', [
+        'destination' => $destination,
+        'packages' => $packages
+            ->with(['agency:id,company_name', 'images'])
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->paginate(12)
+            ->withQueryString(),
+    ]);
+})->name('destinations.show');
 
 Route::get('/discover/search', [AgencyDiscoveryController::class, 'search'])
     ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
@@ -149,7 +242,17 @@ Route::get('/agencies/{slug}', function (string $slug) {
     ];
 
     $agencyQuery = Agency::query()
-        ->with(['countries', 'services', 'experiences' => fn ($query) => $query->latest('published_at')]);
+        ->with([
+            'countries',
+            'services',
+            'experiences' => function (HasMany $query) use ($user): HasMany {
+                if (! $user) {
+                    $query->whereNotNull('published_at');
+                }
+
+                return $query->latest('published_at');
+            },
+        ]);
 
     if ($user) {
         $agencyQuery->where('operating_status', 'active');
@@ -185,11 +288,16 @@ Route::get('/agencies/{slug}', function (string $slug) {
             ])]);
     }
 
+    $agencyServices = $agencyModel
+        ? $agencyModel->services->pluck('name')->sort()->values()->all()
+        : [];
+
     $agencyData = $agencyModel
         ? [
             'name' => $agencyModel->company_name,
             'country' => $agencyModel->countries->first()?->name ?? 'Worldwide',
-            'service' => $agencyModel->services->first()?->name ?? 'Travel planning',
+            'service' => $agencyServices[0] ?? 'Travel planning',
+            'services' => $agencyServices,
             'rating' => (string) number_format((float) ($agencyModel->reviews()->where('status', 'published')->where('is_hidden', false)->avg('rating') ?? 0), 1),
             'reviews' => (string) ($agencyModel->reviews()->where('status', 'published')->where('is_hidden', false)->count() ?? 0),
             'description' => $agencyModel->description ?: 'Travel planning with local expertise.',
@@ -198,33 +306,28 @@ Route::get('/agencies/{slug}', function (string $slug) {
         ]
         : $fallbackAgencies[$slug];
 
+    if (! array_key_exists('services', $agencyData)) {
+        $agencyData['services'] = array_values(array_filter([$agencyData['service'] ?? null]));
+    }
+
     $agencyData['countries'] = $agencyModel ? $agencyData['countries'] : ($agencyCountries[$slug] ?? [$agencyData['country']]);
 
-    if (! $user) {
-        $profileUrl = CanonicalUrl::absolute('/agencies/'.$slug);
-        $seoTitle = Str::limit(__('messages.seo.agency.title', ['name' => $agencyData['name']]), 65);
-        $seoDescription = Str::limit(__('messages.seo.agency.description', [
-            'name' => $agencyData['name'],
-            'service' => $agencyData['service'],
-            'destinations' => implode(', ', $agencyData['countries']),
-            'description' => $agencyData['description'],
-        ]), 160);
-
-        return view('public-agency-show', [
-            'agency' => $agencyData,
-            'packages' => $agencyModel?->packages ?? collect(),
-            'seoTitle' => $seoTitle,
-            'seoDescription' => $seoDescription,
-            'schema' => [[
-                '@type' => 'Organization',
-                '@id' => $profileUrl.'#agency',
-                'name' => $agencyData['name'],
-                'url' => $profileUrl,
-                'description' => $agencyData['description'],
-                'image' => asset($agencyData['cover']),
-            ]],
-        ]);
-    }
+    $profileUrl = CanonicalUrl::absolute('/agencies/'.$slug);
+    $seoTitle = Str::limit(__('messages.seo.agency.title', ['name' => $agencyData['name']]), 65);
+    $seoDescription = Str::limit(__('messages.seo.agency.description', [
+        'name' => $agencyData['name'],
+        'service' => $agencyData['service'],
+        'destinations' => implode(', ', $agencyData['countries']),
+        'description' => $agencyData['description'],
+    ]), 160);
+    $schema = [[
+        '@type' => 'Organization',
+        '@id' => $profileUrl.'#agency',
+        'name' => $agencyData['name'],
+        'url' => $profileUrl,
+        'description' => $agencyData['description'],
+        'image' => $agencyData['cover'],
+    ]];
 
     $publishedReviewCount = $agencyModel?->reviews()->where('status', 'published')->where('is_hidden', false)->count() ?? 0;
     $publishedReviews = $agencyModel?->reviews()->with('user')->where('status', 'published')->where('is_hidden', false)->orderByDesc('rating')->orderByDesc('created_at')->limit(5)->get() ?? collect();
@@ -233,8 +336,10 @@ Route::get('/agencies/{slug}', function (string $slug) {
         ? number_format((float) $agencyModel->reviews()->where('status', 'published')->where('is_hidden', false)->avg('rating'), 1)
         : '0.0';
     $ratingCounts = $agencyModel && $publishedReviewCount ? $agencyModel->reviews()->where('status', 'published')->where('is_hidden', false)->get()->groupBy('rating')->map->count() : collect();
-    $pendingReview = $agencyModel?->reviews()->where('user_id', $user->id)->where('status', 'pending')->latest()->first();
-    $eligibleReviewBookings = $agencyModel && $user->isTraveler()
+    $pendingReview = $agencyModel && $user
+        ? $agencyModel->reviews()->where('user_id', $user->id)->where('status', 'pending')->latest()->first()
+        : null;
+    $eligibleReviewBookings = $agencyModel && $user?->isTraveler()
         ? $user->bookings()
             ->where('agency_id', $agencyModel->id)
             ->where('status', 'completed')
@@ -243,7 +348,22 @@ Route::get('/agencies/{slug}', function (string $slug) {
             ->get(['id', 'package_id', 'booking_reference', 'completed_at'])
         : collect();
 
-    return view('agency-show', ['agency' => $agencyData, 'agencyModel' => $agencyModel, 'packages' => $agencyModel?->packages ?? collect(), 'isSaved' => $agencyModel && $user->favoriteAgencies()->whereKey($agencyModel->id)->exists(), 'publishedReviews' => $publishedReviews, 'publishedReviewCount' => $publishedReviewCount, 'visibleReviewCount' => $visibleReviewCount, 'visibleRating' => $visibleRating, 'ratingCounts' => $ratingCounts, 'pendingReview' => $pendingReview, 'eligibleReviewBookings' => $eligibleReviewBookings]);
+    return view('agency-show', [
+        'agency' => $agencyData,
+        'agencyModel' => $agencyModel,
+        'packages' => $agencyModel?->packages ?? collect(),
+        'isSaved' => $agencyModel && $user?->favoriteAgencies()->whereKey($agencyModel->id)->exists(),
+        'publishedReviews' => $publishedReviews,
+        'publishedReviewCount' => $publishedReviewCount,
+        'visibleReviewCount' => $visibleReviewCount,
+        'visibleRating' => $visibleRating,
+        'ratingCounts' => $ratingCounts,
+        'pendingReview' => $pendingReview,
+        'eligibleReviewBookings' => $eligibleReviewBookings,
+        'seoTitle' => $seoTitle,
+        'seoDescription' => $seoDescription,
+        'schema' => $schema,
+    ]);
 })->middleware(PreventAuthenticatedWorkspaceCaching::class)->name('agency.show');
 Route::post('/agencies/{slug}/inquiries', [InquiryController::class, 'store'])
     ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
@@ -338,9 +458,6 @@ Route::post('/register/agency', [AuthController::class, 'registerAgency'])->midd
 Route::post('/register/agency/google', [GoogleAuthController::class, 'completeAgencyRegistration'])->middleware('throttle:register')->name('google.agency.complete');
 Route::view('/register/traveler', 'auth.traveler-register')->name('register.traveler');
 Route::post('/register/traveler', [AuthController::class, 'registerTraveler'])->middleware('throttle:register')->name('register.traveler.store');
-Route::post('/account/location', [AuthController::class, 'storeLocation'])
-    ->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])
-    ->name('account.location.store');
 Route::view('/forgot-password', 'auth.forgot-password')->name('password.request');
 Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:password.email')->name('password.email');
 Route::get('/verify-reset-code', [AuthController::class, 'showCodeForm'])->name('password.code');
@@ -461,7 +578,6 @@ Route::get('/dashboard', function () {
             ->with(['countries:id,name', 'services:id,name'])
             ->withCount(['reviews as published_reviews_count' => fn ($query) => $query->where('status', 'published')])
             ->withAvg(['reviews as published_rating' => fn ($query) => $query->where('status', 'published')], 'rating')
-            ->orderByProximity($user->latitude, $user->longitude, $user->location)
             ->orderByDesc('trust_score')
             ->orderBy('company_name')
             ->orderBy('id')
@@ -521,8 +637,6 @@ Route::get('/account/activity', function () {
     /** @var User $user */
     $user = Auth::user();
 
-    $user->unreadNotifications()->update(['read_at' => now()]);
-
     return view('auth.activity', [
         'user' => $user,
         'notifications' => $user->notifications()->latest()->limit(20)->get(),
@@ -531,6 +645,9 @@ Route::get('/account/activity', function () {
         'reviews' => $user->reviews()->with('agency')->latest()->get(),
     ]);
 })->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])->name('account.activity');
+Route::get('/account/notifications/{notification}/open', [TravelerNotificationController::class, 'open'])
+    ->middleware(['auth', 'traveler', PreventAuthenticatedWorkspaceCaching::class])
+    ->name('account.notifications.open');
 Route::delete('/account/notifications/{notification}', function (string $notification) {
     /** @var User $user */
     $user = Auth::user();

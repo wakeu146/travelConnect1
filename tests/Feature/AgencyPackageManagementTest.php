@@ -40,6 +40,8 @@ class AgencyPackageManagementTest extends TestCase
         $response->assertOk();
         $response->assertSee('Owned package');
         $response->assertDontSee('Other package');
+        $response->assertSee('data-package-card=', false);
+        $response->assertSee('data-package-cover', false);
         $response->assertSee('space-y-4', false);
         $response->assertSee('data-agency-search', false);
         $response->assertSee('order-last flex w-full min-w-0', false);

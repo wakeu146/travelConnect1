@@ -45,7 +45,10 @@
                             <p class="agency-text-primary text-base font-bold">{{ $inquiry->subject }}</p>
                             <span class="agency-pill {{ $inquiryBadgeClass }} w-fit rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em]">{{ __('messages.inquiry_status_'.$inquiryStatus) }}</span>
                         </div>
-                        <p class="agency-text-subtle mt-2 text-xs">{{ $inquiry->user?->name ?? __('messages.traveler') }} · {{ $inquiry->created_at->translatedFormat('d M Y') }}</p>
+                        <div class="agency-text-subtle mt-2 flex items-center gap-2 text-xs">
+                            <x-agency.traveler-avatar :traveler="$inquiry->user" size="h-8 w-8" />
+                            <span>{{ $inquiry->user?->name ?? __('messages.traveler') }} · {{ $inquiry->created_at->translatedFormat('d M Y') }}</span>
+                        </div>
                         <p class="agency-text-subtle mt-4 whitespace-pre-line text-sm leading-6">{{ $inquiry->message }}</p>
 
                         @if ($inquiry->hasReply())

@@ -2,9 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PackageStatus;
 use App\Enums\VerificationStatus;
 use App\Models\Agency;
+use App\Models\AgencyExperience;
+use App\Models\Country;
+use App\Models\Package;
+use App\Models\PackageAvailability;
+use App\Models\PackageImage;
+use App\Models\Review;
+use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SeoMetadataTest extends TestCase
@@ -114,7 +123,7 @@ class SeoMetadataTest extends TestCase
             'phone' => '+237 600 000 111',
         ]);
 
-        $response = $this->get(route('agency.show', ['slug' => 'cameroon-trips', 'lang' => 'en']));
+        $response = $this->get(route('agency.show', ['slug' => 'cameroon-trips']));
 
         $response->assertOk()
             ->assertSee('<title>Cameroon Trips | Travel agency in Cameroon | TravelConnect</title>', false)
@@ -138,11 +147,277 @@ class SeoMetadataTest extends TestCase
         $agency = Agency::factory()->create([
             'company_name' => 'Cameroon Trips',
             'verification_status' => VerificationStatus::VERIFIED,
+            'description' => 'Small-group journeys led by local experts.',
+            'address' => 'Douala, Cameroon',
+            'trust_score' => 88,
+        ]);
+        $agency->countries()->attach(Country::factory()->create(['name' => 'Cameroon']));
+        $agency->services()->attach(Service::factory()->create(['name' => 'Guided tours']));
+        Review::factory()->create([
+            'agency_id' => $agency->id,
+            'rating' => 5,
+            'status' => 'published',
+            'is_hidden' => false,
         ]);
 
         $this->get('/')
             ->assertOk()
-            ->assertSee(route('agency.show', ['slug' => 'cameroon-trips', 'lang' => 'en']), false)
-            ->assertSee($agency->company_name);
+            ->assertSee(route('agency.show', ['slug' => 'cameroon-trips']), false)
+            ->assertSee($agency->company_name)
+            ->assertSee($agency->description)
+            ->assertSee($agency->address)
+            ->assertSee('Cameroon')
+            ->assertSee('Guided tours')
+            ->assertSee(__('messages.trust_score').': 88')
+            ->assertSee(__('messages.view_agency_profile'))
+            ->assertSee('data-favorite-toggle', false);
+    }
+
+    public function test_homepage_features_the_top_six_agencies_and_links_to_more_discovery(): void
+    {
+        $agencyNames = [];
+
+        foreach (range(1, 7) as $rank) {
+            $agencyNames[$rank] = sprintf('Ranked Agency %02d', $rank);
+
+            Agency::factory()->create([
+                'company_name' => $agencyNames[$rank],
+                'verification_status' => VerificationStatus::VERIFIED,
+                'trust_score' => $rank * 10,
+            ]);
+        }
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('data-carousel-mobile-only', false)
+            ->assertSee('data-carousel-track', false)
+            ->assertSee('data-carousel-prev', false)
+            ->assertSee('data-carousel-next', false)
+            ->assertSeeInOrder([
+                $agencyNames[7],
+                $agencyNames[6],
+                $agencyNames[5],
+                $agencyNames[4],
+                $agencyNames[3],
+                $agencyNames[2],
+            ])
+            ->assertDontSee($agencyNames[1])
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertSee('href="'.route('register.traveler').'"', false);
+    }
+
+    public function test_homepage_shows_the_top_six_published_destinations_with_relevant_images_and_agency_links(): void
+    {
+        Storage::fake('public');
+
+        $agency = Agency::factory()->create([
+            'company_name' => 'Limbe Coast Travel',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $limbePackage = Package::factory()->for($agency)->create([
+            'destination' => 'Limbe',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+        Package::factory()->for($agency)->create([
+            'destination' => 'Limbe',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        foreach (['Buea', 'Dschang', 'Douala', 'Kribi', 'Paris', 'Yaounde'] as $destination) {
+            Package::factory()->for($agency)->create([
+                'destination' => $destination,
+                'status' => PackageStatus::PUBLISHED,
+                'published_at' => now(),
+            ]);
+        }
+
+        Package::factory()->for($agency)->create([
+            'destination' => 'Draft Destination',
+            'status' => PackageStatus::DRAFT,
+        ]);
+        Package::factory()->create([
+            'destination' => 'Unverified Destination',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        $imagePath = 'destination-images/limbe.jpg';
+        Storage::disk('public')->put($imagePath, 'package image');
+        PackageImage::create([
+            'package_id' => $limbePackage->id,
+            'path' => $imagePath,
+            'caption' => 'Limbe coastline',
+            'is_primary' => true,
+            'sort_order' => 0,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeInOrder([
+                '2 trips available',
+                'Limbe',
+                '1 trip available',
+                'Buea',
+                '1 trip available',
+                'Douala',
+                '1 trip available',
+                'Dschang',
+                '1 trip available',
+                'Kribi',
+                '1 trip available',
+                'Paris',
+            ])
+            ->assertSee('href="#destinations"', false)
+            ->assertSee('href="'.route('destinations.show', ['destination' => 'Limbe']).'"', false)
+            ->assertSee('storage/'.$imagePath, false)
+            ->assertSee(asset('images/destinations/paris.jpg'), false)
+            ->assertSee('data-destination-image-fallback="true"', false)
+            ->assertDontSee('Yaounde')
+            ->assertDontSee('Draft Destination')
+            ->assertDontSee('Unverified Destination');
+
+        $this->get(route('destinations.show', ['destination' => 'Limbe']))
+            ->assertOk()
+            ->assertSee($agency->company_name)
+            ->assertSee($limbePackage->title);
+    }
+
+    public function test_destination_page_lists_published_trips_from_all_verified_agencies(): void
+    {
+        $firstAgency = Agency::factory()->create([
+            'company_name' => 'China Discovery Travel',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $secondAgency = Agency::factory()->create([
+            'company_name' => 'Great Wall Journeys',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $firstPackage = Package::factory()->for($firstAgency)->create([
+            'title' => 'Beijing City Highlights',
+            'destination' => 'China',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+        $secondPackage = Package::factory()->for($secondAgency)->create([
+            'title' => 'Great Wall Adventure',
+            'destination' => 'China',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+        Package::factory()->for($firstAgency)->create([
+            'title' => 'Unpublished China Draft',
+            'destination' => 'China',
+            'status' => PackageStatus::DRAFT,
+        ]);
+        Package::factory()->create([
+            'title' => 'Unverified China Offer',
+            'destination' => 'China',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        $this->get(route('destinations.show', ['destination' => 'China']))
+            ->assertOk()
+            ->assertSee('rel="canonical" href="'.route('destinations.show', ['destination' => 'China']).'"', false)
+            ->assertSee('Trips in China')
+            ->assertSee($firstPackage->title)
+            ->assertSee($secondPackage->title)
+            ->assertSee($firstAgency->company_name)
+            ->assertSee($secondAgency->company_name)
+            ->assertSee('2 trips available')
+            ->assertSee('href="'.route('agency.show', ['slug' => 'china-discovery-travel']).'#package-'.$firstPackage->id.'"', false)
+            ->assertSee('href="'.route('agency.show', ['slug' => 'great-wall-journeys']).'#package-'.$secondPackage->id.'"', false)
+            ->assertDontSee('Unpublished China Draft')
+            ->assertDontSee('Unverified China Offer');
+    }
+
+    public function test_destination_page_returns_not_found_without_published_trips_from_verified_agencies(): void
+    {
+        $this->get(route('destinations.show', ['destination' => 'Atlantis']))
+            ->assertNotFound();
+    }
+
+    public function test_homepage_hides_destinations_when_no_verified_agency_has_published_trips(): void
+    {
+        $verifiedAgency = Agency::factory()->create([
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        Package::factory()->for($verifiedAgency)->create([
+            'destination' => 'Draft Destination',
+            'status' => PackageStatus::DRAFT,
+        ]);
+        Package::factory()->create([
+            'destination' => 'Unverified Destination',
+            'status' => PackageStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('id="destinations"', false)
+            ->assertSee('href="'.route('login').'" class="mt-9 inline-flex bg-[#e76f51] px-6 py-3.5 text-sm font-bold text-white"', false);
+    }
+
+    public function test_public_agency_profile_shows_traveler_details_and_gates_account_actions(): void
+    {
+        $agency = Agency::factory()->create([
+            'company_name' => 'Cameroon Trips',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $publishedPackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Coastal Cameroon Escape',
+            'status' => 'published',
+        ]);
+        PackageAvailability::create([
+            'package_id' => $publishedPackage->id,
+            'departure_date' => today()->addDays(30),
+            'capacity' => 8,
+            'status' => 'active',
+        ]);
+        AgencyExperience::create([
+            'agency_id' => $agency->id,
+            'image_path' => 'experiences/limbe-coast.jpg',
+            'destination' => 'Limbe',
+            'caption' => 'A day along the coast.',
+            'alt_text' => 'Cameroon coastline',
+            'published_at' => now(),
+        ]);
+        AgencyExperience::create([
+            'agency_id' => $agency->id,
+            'image_path' => 'experiences/draft.jpg',
+            'destination' => 'Private destination',
+            'caption' => 'Unpublished agency experience.',
+            'alt_text' => 'Unpublished trip',
+            'published_at' => null,
+        ]);
+        Review::factory()->create([
+            'agency_id' => $agency->id,
+            'rating' => 5,
+            'comment' => 'A published traveler review.',
+            'status' => 'published',
+            'is_hidden' => false,
+        ]);
+        Review::factory()->create([
+            'agency_id' => $agency->id,
+            'comment' => 'An unpublished traveler review.',
+            'status' => 'pending',
+        ]);
+
+        $this->get(route('agency.show', ['slug' => 'cameroon-trips']))
+            ->assertOk()
+            ->assertSee('data-agency-show', false)
+            ->assertSee('Coastal Cameroon Escape')
+            ->assertSee('Limbe')
+            ->assertSee('A day along the coast.')
+            ->assertSee('A published traveler review.')
+            ->assertSee(route('login', ['lang' => 'en']), false)
+            ->assertSee('data-authenticated="false"', false)
+            ->assertDontSee('Unpublished agency experience.')
+            ->assertDontSee('An unpublished traveler review.')
+            ->assertDontSee('data-agency-review-form', false)
+            ->assertDontSee('data-booking-modal-open aria-haspopup="dialog"', false);
     }
 }

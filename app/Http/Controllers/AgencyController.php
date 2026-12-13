@@ -74,7 +74,7 @@ class AgencyController extends Controller
         });
         $recentPackages = $agency->packages()
             ->withCount(['images', 'bookings', 'availabilities as upcoming_departures_count' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())])
-            ->withSum('bookings as travelers_booked', 'traveler_count')
+            ->withSum(['bookings as travelers_booked' => fn ($query) => $query->reservesCapacity()], 'traveler_count')
             ->latest()
             ->take(5)
             ->get();
@@ -270,6 +270,7 @@ class AgencyController extends Controller
         }
 
         $data = $request->validate([
+            'settings_tab' => ['nullable', Rule::in(['info', 'media'])],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email,'.$agency->owner->id],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+237\s?(?:\d[\s-]?){8}\d$/'],
@@ -277,8 +278,6 @@ class AgencyController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
             'license_number' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'agency_phone' => ['nullable', 'string', 'max:30', 'regex:/^\+237\s?(?:\d[\s-]?){8}\d$/'],
             'agency_email' => ['nullable', 'email', 'max:191'],
             'website' => ['nullable', 'url', 'max:255'],
@@ -330,11 +329,6 @@ class AgencyController extends Controller
             'email' => $data['agency_email'] ?? $agency->email,
             'website' => $data['website'] ?? $agency->website,
         ];
-
-        if (array_key_exists('latitude', $data) || array_key_exists('longitude', $data)) {
-            $agencyUpdates['latitude'] = $data['latitude'] ?? null;
-            $agencyUpdates['longitude'] = $data['longitude'] ?? null;
-        }
 
         foreach ([
             'logo' => ['directory' => 'agency-logos', 'column' => 'logo_path', 'remove' => 'remove_logo'],
@@ -449,7 +443,8 @@ class AgencyController extends Controller
         }
 
         return redirect()->route('agency.profile', ['lang' => app()->getLocale()])
-            ->with('status', __('messages.agency_profile_updated'));
+            ->with('status', __('messages.agency_profile_updated'))
+            ->with('active_settings_tab', $data['settings_tab'] ?? 'info');
     }
 
     public function storeDocument(
@@ -737,7 +732,7 @@ class AgencyController extends Controller
             'destinations' => $destinations->unique()->sort()->values(),
             'package' => $package->load(['images'])
                 ->loadCount(['bookings', 'availabilities as upcoming_departures_count' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())])
-                ->loadSum('bookings as travelers_booked', 'traveler_count'),
+                ->loadSum(['bookings as travelers_booked' => fn ($query) => $query->reservesCapacity()], 'traveler_count'),
             'canCreatePackage' => $agency->verification_status === VerificationStatus::VERIFIED
                 && $agency->operating_status === 'active',
         ]);
@@ -901,7 +896,7 @@ class AgencyController extends Controller
             })
             ->with('images')
             ->withCount(['images', 'bookings', 'availabilities as upcoming_departures_count' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())])
-            ->withSum('bookings as travelers_booked', 'traveler_count')
+            ->withSum(['bookings as travelers_booked' => fn ($query) => $query->reservesCapacity()], 'traveler_count')
             ->orderByDesc('updated_at')
             ->paginate(10)
             ->appends($request->query());

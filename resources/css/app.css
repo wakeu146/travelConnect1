@@ -61,6 +61,55 @@ body.dashboard-dark [data-custom-request-page] label:has(> input.sr-only:focus-v
     outline-color: #f29a83;
 }
 
+body.dashboard-dark [data-custom-request-page] [class~="bg-white"] {
+    background-color: var(--account-surface) !important;
+    color: var(--account-text) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="bg-[#f7faf9]"] {
+    background-color: var(--account-surface-soft) !important;
+    color: var(--account-text) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="text-[#173042]"] {
+    color: var(--account-text) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="text-[#607985]"] {
+    color: var(--account-text-secondary) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="border-[#dce5e2]"],
+body.dashboard-dark [data-custom-request-page] [class~="border-[#e7eceb]"] {
+    border-color: var(--account-border) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="bg-emerald-50"] {
+    background-color: var(--account-success-soft) !important;
+    color: var(--account-success) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="border-emerald-200"] {
+    border-color: var(--account-success) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="text-emerald-800"] {
+    color: var(--account-success) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="bg-rose-50"] {
+    background-color: var(--account-danger-soft) !important;
+    color: var(--account-danger) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="border-rose-200"] {
+    border-color: var(--account-danger) !important;
+}
+
+body.dashboard-dark [data-custom-request-page] [class~="text-rose-800"] {
+    color: var(--account-danger) !important;
+}
+
 :root {
     --app-scrollbar-thumb: #9aadb2;
     --app-scrollbar-track: #edf3f1;
@@ -716,6 +765,39 @@ body.dashboard-dark [data-account-shell] {
     background-color: var(--agency-action-neutral-hover) !important;
 }
 
+[data-agency-shell] [data-conversation-bubble="sent"] {
+    background-color: #173042;
+    color: #ffffff;
+}
+
+[data-agency-shell] [data-conversation-bubble="received"] {
+    background-color: #f7f8f6;
+    color: #173042;
+}
+
+[data-agency-shell] [data-conversation-meta="sent"] {
+    color: #dfe8ef;
+}
+
+[data-agency-shell] [data-conversation-meta="received"] {
+    color: #607985;
+}
+
+.dashboard-dark [data-agency-shell] [data-conversation-bubble="sent"] {
+    background-color: #31515d;
+    color: #edf3f5;
+}
+
+.dashboard-dark [data-agency-shell] [data-conversation-bubble="received"] {
+    background-color: #1d2d3d;
+    color: #edf3f5;
+}
+
+.dashboard-dark [data-agency-shell] [data-conversation-meta="sent"],
+.dashboard-dark [data-agency-shell] [data-conversation-meta="received"] {
+    color: #bfd0d3;
+}
+
 [data-agency-shell] .agency-button-secondary {
     border-color: var(--agency-border-strong) !important;
     background-color: var(--agency-surface) !important;
@@ -1334,7 +1416,8 @@ input:not([type='checkbox']):not([type='radio']) {
     border-color: #31515d;
 }
 
-.dashboard-dark .dashboard-panel {
+.dashboard-dark .dashboard-panel,
+.dashboard-dark [data-profile-dropdown] {
     background: #173042;
     border-color: #31515d;
 }
@@ -1377,8 +1460,7 @@ input:not([type='checkbox']):not([type='radio']) {
     color: #9fb1b5;
 }
 
-.dashboard-dark .dashboard-panel,
-.dashboard-dark [data-profile-dropdown] {
+.dashboard-dark .dashboard-panel {
     background-color: #173042;
 }
 
@@ -1408,6 +1490,17 @@ input:not([type='checkbox']):not([type='radio']) {
 .dashboard-dark [data-account-settings] [data-settings-tab][aria-selected="true"] {
     border-color: #f29a83;
     color: #f5f7f5;
+}
+
+.dashboard-dark [data-account-settings] [data-settings-help-link] {
+    background-color: #102936;
+    border-color: #31515d;
+    color: #f5f7f5;
+}
+
+.dashboard-dark [data-account-settings] [data-settings-help-link]:hover {
+    background-color: #1d3a4a;
+    border-color: #f29a83;
 }
 
 .dashboard-dark main {
@@ -1529,6 +1622,7 @@ body.dashboard-dark [data-scroll-to-top]:hover,
     .account-collapsed [data-account-sidebar] .account-logout [data-account-label] {
         display: none;
     }
+
 }
 
 @media (max-width: 1023px) {

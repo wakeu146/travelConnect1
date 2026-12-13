@@ -21,59 +21,6 @@ class CustomTravelRequestWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_traveler_service_selection_is_collapsed_by_default_on_custom_request_form(): void
-    {
-        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
-        $service = Service::factory()->create(['name' => 'Airport transfer']);
-
-        $this->actingAs($traveler)
-            ->get(route('account.custom-requests.create'))
-            ->assertOk()
-            ->assertSee('<details data-traveler-services-picker class="group sm:col-span-2">', false)
-            ->assertDontSee('<details data-traveler-services-picker class="group sm:col-span-2" open', false)
-            ->assertSee(__('messages.custom_requests.required_services'))
-            ->assertSee($service->name)
-            ->assertSee('name="service_ids[]" value="'.$service->id.'"', false);
-    }
-
-    public function test_agencies_are_rendered_inside_the_specific_agencies_option_with_their_logos(): void
-    {
-        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
-        $agency = $this->verifiedAgency();
-        $logoPath = 'agency-logos/custom-request/logo.png';
-
-        Storage::fake('public');
-        Storage::disk('public')->put($logoPath, 'agency logo');
-        $agency->update(['logo_path' => $logoPath]);
-
-        $this->actingAs($traveler)
-            ->get(route('account.custom-requests.create'))
-            ->assertSeeInOrder([
-                'data-specific-agencies-option',
-                'name="sharing_mode" value="selected"',
-                'data-agency-options',
-                'name="agency_ids[]" value="'.$agency->id.'"',
-                'src="'.Storage::disk('public')->url($logoPath),
-                'alt="'.__('messages.agency_logo_alt', ['name' => $agency->company_name]).'"',
-            ], false);
-    }
-
-    public function test_agency_custom_request_navigation_stays_active_on_request_details(): void
-    {
-        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
-        $agency = $this->verifiedAgency();
-        $travelRequest = $this->publishedRequest($traveler, $agency);
-
-        $this->actingAs($agency->owner)
-            ->get(route('agency.custom-requests.show', ['travelRequest' => $travelRequest->id]))
-            ->assertOk()
-            ->assertSeeInOrder([
-                'href="'.route('agency.custom-requests.index', ['lang' => 'en']).'"',
-                'agency-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition is-active',
-                'aria-current="page"',
-            ], false);
-    }
-
     public function test_traveler_publishes_to_selected_eligible_agencies_only(): void
     {
         $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
@@ -303,7 +250,6 @@ class CustomTravelRequestWorkflowTest extends TestCase
         $this->actingAs($traveler)
             ->get(route('account.custom-requests.show', [
                 'travelRequest' => $travelRequest->id,
-                'lang' => 'en',
             ]))
             ->assertSee('data-booking-auto-open="true"', false)
             ->assertSee(__('messages.custom_requests.booking_creation_details', ['reference' => $booking->booking_reference]))
@@ -330,7 +276,6 @@ class CustomTravelRequestWorkflowTest extends TestCase
         $this->actingAs($traveler)
             ->get(route('account.custom-requests.show', [
                 'travelRequest' => $travelRequest->id,
-                'lang' => 'en',
             ]))
             ->assertOk()
             ->assertSee('data-booking-details-dialog', false)

@@ -47,45 +47,55 @@
                         $formattedPrice = config('travelconnect.currency').' '.number_format((float) $package->price_from, 2);
                         $packageStatus = $package->status->value ?? $package->status;
                         $readinessPercent = $package->images_count > 0 ? 100 : 0;
+                        $coverImage = $package->images->firstWhere('is_primary', true)?->publicUrl()
+                            ?? $package->images->first()?->publicUrl();
                     @endphp
-                    <article class="agency-panel rounded-2xl border p-5 shadow-sm">
-                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ $package->destination }}</p>
-                                <h2 class="mt-2 text-2xl font-bold">{{ $package->title }}</h2>
-                                <p class="mt-2 text-sm text-[#607985]">{{ $package->summary }}</p>
+                    <article data-package-card="{{ $package->id }}" class="agency-panel overflow-hidden border shadow-sm">
+                        <div class="grid lg:grid-cols-[18rem_minmax(0,1fr)]">
+                            <div data-package-cover class="aspect-[16/10] bg-[#e7eceb] lg:aspect-auto">
+                                @if ($coverImage)
+                                    <img src="{{ $coverImage }}" alt="{{ $package->title }}" class="h-full w-full object-cover" loading="lazy">
+                                @else
+                                    <div class="flex h-full min-h-48 items-center justify-center px-6 text-center text-sm font-semibold text-[#607985]">{{ __('messages.no_cover_uploaded') }}</div>
+                                @endif
                             </div>
-                            <div class="flex items-center gap-2">
-                                <x-agency.status-badge :label="__('messages.'.$packageStatus)" :tone="$packageStatus === 'published' ? 'success' : ($packageStatus === 'archived' ? 'neutral' : 'warning')" />
-                                <a href="{{ route('agency.packages.edit', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="inline-flex items-center justify-center rounded-xl border border-[#dbe3e5] px-3 py-2 text-sm font-semibold text-[#173042] hover:border-[#e76f51] hover:text-[#e76f51]">{{ __('messages.edit') }}</a>
-                                <form method="POST" action="{{ route('agency.packages.destroy', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" onsubmit='return confirm(@json(__('messages.delete_package_confirm')))' class="m-0">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" data-package-delete-icon class="delete-icon-button" aria-label="{{ __('messages.delete_package_action') }}" title="{{ __('messages.delete_package_action') }}">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
-                                    </button>
-                                </form>
+                            <div class="min-w-0 p-5 sm:p-6">
+                                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ $package->destination }}</p>
+                                        <h2 class="mt-2 text-2xl font-bold">{{ $package->title }}</h2>
+                                        <p class="mt-2 text-sm leading-6 text-[#607985]">{{ $package->summary }}</p>
+                                    </div>
+                                    <div class="flex shrink-0 items-center gap-2">
+                                        <x-agency.status-badge :label="__('messages.'.$packageStatus)" :tone="$packageStatus === 'published' ? 'success' : ($packageStatus === 'archived' ? 'neutral' : 'warning')" />
+                                        <a href="{{ route('agency.packages.edit', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="inline-flex items-center justify-center border border-[#dbe3e5] px-3 py-2 text-sm font-semibold text-[#173042] hover:border-[#e76f51] hover:text-[#e76f51]">{{ __('messages.edit') }}</a>
+                                        <form method="POST" action="{{ route('agency.packages.destroy', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" onsubmit='return confirm(@json(__('messages.delete_package_confirm')))' class="m-0">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" data-package-delete-icon class="delete-icon-button" aria-label="{{ __('messages.delete_package_action') }}" title="{{ __('messages.delete_package_action') }}">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <div class="mt-5 flex flex-wrap gap-3 border-y agency-divider py-3 text-sm">
+                                    <span class="font-semibold">{{ $package->duration_days ? __('messages.duration_days_label', ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</span>
+                                    <span class="agency-text-subtle">{{ __('messages.from_price_amount', ['amount' => $formattedPrice]) }}</span>
+                                </div>
+                                <div class="mt-5 grid gap-4 sm:grid-cols-3">
+                                    <div class="agency-panel-muted border border-[#e7eceb] p-3"><p class="agency-text-subtle text-xs">{{ __('messages.upcoming_departures') }}</p><p class="agency-text-primary mt-1 text-lg font-bold tabular-nums">{{ $package->upcoming_departures_count }}</p></div>
+                                    <div class="agency-panel-muted border border-[#e7eceb] p-3"><p class="agency-text-subtle text-xs">{{ __('messages.bookings') }}</p><p class="agency-text-primary mt-1 text-lg font-bold tabular-nums">{{ $package->bookings_count }}</p></div>
+                                    <div class="agency-panel-muted border border-[#e7eceb] p-3"><p class="agency-text-subtle text-xs">{{ __('messages.images') }}</p><p class="agency-text-primary mt-1 text-lg font-bold tabular-nums">{{ $package->images_count }}</p></div>
+                                </div>
+                                <div class="mt-5">
+                                    <x-agency.progress :value="$readinessPercent" :label="__('messages.package_readiness')" />
+                                    <p class="agency-text-subtle mt-2 text-xs">{{ $readinessPercent === 100 ? __('messages.package_ready') : __('messages.package_needs_work') }}</p>
+                                </div>
+                                <div class="mt-5 flex flex-wrap items-center gap-3 border-t agency-divider pt-4">
+                                    <a href="{{ route('agency.availability.index', ['package_id' => $package->id, 'lang' => app()->getLocale()]) }}" class="agency-button-secondary border px-3 py-2 text-sm font-semibold">{{ __('messages.manage_departures') }}</a>
+                                    <span class="agency-text-subtle text-xs">{{ __('messages.package_traveler_count', ['count' => (int) $package->travelers_booked]) }}</span>
+                                </div>
                             </div>
-                        </div>
-                        <div class="mt-5 flex flex-wrap gap-3 text-sm text-[#607985]">
-                            <span>{{ $package->duration_days ? __('messages.duration_days_label', ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</span>
-                            <span>•</span>
-                            <span>{{ __('messages.from_price_amount', ['amount' => $formattedPrice]) }}</span>
-                        </div>
-                        <div class="mt-5 grid gap-4 border-t agency-divider pt-4 sm:grid-cols-[minmax(180px,.7fr)_1.3fr]">
-                            <div class="grid grid-cols-2 gap-3 text-xs">
-                                <div><p class="agency-text-subtle">{{ __('messages.upcoming_departures') }}</p><p class="agency-text-primary mt-1 font-bold tabular-nums">{{ $package->upcoming_departures_count }}</p></div>
-                                <div><p class="agency-text-subtle">{{ __('messages.bookings') }}</p><p class="agency-text-primary mt-1 font-bold tabular-nums">{{ $package->bookings_count }}</p></div>
-                                <div><p class="agency-text-subtle">{{ __('messages.images') }}</p><p class="agency-text-primary mt-1 font-bold tabular-nums">{{ $package->images_count }}</p></div>
-                            </div>
-                            <div>
-                                <x-agency.progress :value="$readinessPercent" :label="__('messages.package_readiness')" />
-                                <p class="agency-text-subtle mt-2 text-xs">{{ $readinessPercent === 100 ? __('messages.package_ready') : __('messages.package_needs_work') }}</p>
-                            </div>
-                        </div>
-                        <div class="mt-4 flex flex-wrap gap-2">
-                            <a href="{{ route('agency.availability.index', ['package_id' => $package->id, 'lang' => app()->getLocale()]) }}" class="agency-button-secondary rounded-lg border px-3 py-2 text-xs font-semibold">{{ __('messages.manage_departures') }}</a>
-                            <span class="agency-text-subtle self-center text-xs">{{ __('messages.package_traveler_count', ['count' => (int) $package->travelers_booked]) }}</span>
                         </div>
                     </article>
                 @empty

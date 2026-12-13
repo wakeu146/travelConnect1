@@ -11,6 +11,7 @@ class PublicHelpPagesTest extends TestCase
         $response = $this->get(route('how-it-works'));
 
         $response->assertOk()
+            ->assertDontSee('data-account-shell', false)
             ->assertSee('Write down your destination or the kind of experience you want')
             ->assertSee('Search by an agency name, destination, country, service')
             ->assertSee('An inquiry starts a conversation; it is not itself a confirmed booking')

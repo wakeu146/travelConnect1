@@ -18,17 +18,14 @@
             </fieldset>
             <fieldset class="grid gap-4 rounded-2xl border border-[#e7eceb] bg-white p-5 sm:grid-cols-2">
                 <legend class="px-2 text-lg font-bold">{{ __('messages.custom_requests.services_budget') }}</legend>
-                <details data-traveler-services-picker class="group sm:col-span-2">
-                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-                        <span>{{ __('messages.custom_requests.required_services') }}</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </summary>
-                    <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-2 sm:col-span-2">
+                    <p class="text-sm font-semibold">{{ __('messages.custom_requests.required_services') }}</p>
+                    <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach ($services as $service)
                             <label class="flex cursor-pointer select-none items-center gap-3 border border-[#e7eceb] bg-white p-3 text-sm transition"><input class="sr-only" type="checkbox" name="service_ids[]" value="{{ $service->id }}" @checked(in_array($service->id, old('service_ids', [])))>{{ $service->name }}</label>
                         @endforeach
                     </div>
-                </details>
+                </div>
                 <label class="grid gap-1 text-sm font-semibold">{{ __('messages.custom_requests.minimum_budget') }}<input type="number" min="0" step="0.01" name="budget_min" value="{{ old('budget_min') }}" class="rounded-lg border border-[#dce5e2] p-3"></label>
                 <label class="grid gap-1 text-sm font-semibold">{{ __('messages.custom_requests.maximum_budget') }}<input type="number" min="0" step="0.01" name="budget_max" value="{{ old('budget_max') }}" class="rounded-lg border border-[#dce5e2] p-3"></label>
                 <label class="grid gap-1 text-sm font-semibold">{{ __('messages.custom_requests.currency') }}<input required name="budget_currency" value="{{ old('budget_currency', config('travelconnect.currency')) }}" minlength="3" maxlength="3" pattern="[A-Z]{3}" class="rounded-lg border border-[#dce5e2] p-3"></label>
@@ -42,14 +39,14 @@
             <fieldset class="grid gap-4 border border-[#e7eceb] bg-white p-5">
                 <legend class="px-2 text-lg font-bold">{{ __('messages.custom_requests.sharing') }}</legend>
                 <div data-sharing-options class="grid gap-3">
-                <label class="flex cursor-pointer select-none items-start gap-3 border border-[#dbe3e5] bg-white p-4 transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]"><input class="sr-only" required type="radio" name="sharing_mode" value="all" @checked(old('sharing_mode') === 'all')><span><strong class="block">{{ __('messages.custom_requests.share_all') }}</strong><span class="text-sm text-[#607985]">{{ __('messages.custom_requests.share_all_hint', ['count' => $eligibleAgencyCount]) }}</span></span></label>
+                    <label class="flex cursor-pointer select-none items-start gap-3 border border-[#dbe3e5] bg-white p-4 transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]"><input class="sr-only" required type="radio" name="sharing_mode" value="all" @checked(old('sharing_mode') === 'all')><span><strong class="block">{{ __('messages.custom_requests.share_all') }}</strong><span class="text-sm text-[#607985]">{{ __('messages.custom_requests.share_all_hint', ['count' => $eligibleAgencyCount]) }}</span></span></label>
                     <div data-specific-agencies-option class="grid gap-3">
                         <label class="flex cursor-pointer select-none items-start gap-3 border border-[#dbe3e5] bg-white p-4 transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]"><input class="sr-only" required type="radio" name="sharing_mode" value="selected" @checked(old('sharing_mode', 'selected') === 'selected')><span><strong class="block">{{ __('messages.custom_requests.select_agencies') }}</strong><span class="text-sm text-[#607985]">{{ __('messages.custom_requests.select_agencies_hint') }}</span></span></label>
                         <div data-agency-options class="grid gap-3">
                             <div class="grid gap-2 sm:grid-cols-2">
                                 @foreach ($agencies as $agency)
                                     @php($agencyLogo = $agency->logoUrl())
-                                    <label class="flex cursor-pointer select-none items-start gap-3 border border-[#e7eceb] bg-white p-3 transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]">
+                                    <label class="flex cursor-pointer select-none items-start gap-3 border border-[#e7eceb] bg-white p-3 text-sm transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]">
                                         <input class="sr-only" type="checkbox" name="agency_ids[]" value="{{ $agency->id }}" @checked(in_array($agency->id, old('agency_ids', [])))>
                                         <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border border-[#e7eceb] bg-[#f7f8f6] text-lg font-bold text-[#173042]">
                                             @if ($agencyLogo)

@@ -51,7 +51,15 @@ class AuthController extends Controller
             'profile_photo_path' => $request->file('profile_photo')->store('profile-photos', $disk),
         ]);
 
-        return back()->with('status', 'Profile photo updated.');
+        $response = back()
+            ->with('status', __('messages.profile_photo_updated'))
+            ->with('profile_photo_updated', true);
+
+        if ($user->isAgencyOwner()) {
+            $response->with('active_settings_tab', 'media');
+        }
+
+        return $response;
     }
 
     public function updatePassword(
@@ -224,7 +232,6 @@ class AuthController extends Controller
         $user->forceFill([
             'role' => UserRole::TRAVELER,
             'email_verification_required' => true,
-            'location_prompt_pending' => true,
         ])->save();
         $request->session()->put('pending_email_verification_user_id', $user->id);
         $sent = $securityNotifications->sendVerificationLink($user);
@@ -246,9 +253,6 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'terms' => ['accepted'],
         ], [
             'email.unique' => 'An account with this email already exists. Please use another email or log in.',
@@ -273,9 +277,6 @@ class AuthController extends Controller
                 'description' => '',
                 'license_number' => '',
                 'email' => $data['email'],
-                'address' => $data['address'] ?? null,
-                'latitude' => $data['latitude'] ?? null,
-                'longitude' => $data['longitude'] ?? null,
             ]);
 
             DB::afterCommit(fn () => $adminNotifications->agencyRegistered($agency));
@@ -289,37 +290,6 @@ class AuthController extends Controller
         return redirect()->route('verification.notice')->with('status', $sent
             ? __('messages.email_verification_sent')
             : __('messages.email_verification_send_failed'));
-    }
-
-    public function storeLocation(Request $request): RedirectResponse|JsonResponse
-    {
-        $user = $request->user();
-        abort_unless($user->isTraveler(), 403);
-
-        $data = $request->validate([
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-        ]);
-
-        $saved = $user->forceFill([
-            'location' => null,
-            'latitude' => $data['latitude'],
-            'longitude' => $data['longitude'],
-            'location_prompt_pending' => false,
-        ])->save();
-
-        if (! $saved) {
-            throw new RuntimeException('Unable to save the traveler location.');
-        }
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'saved' => true,
-                'message' => __('messages.location_saved'),
-            ]);
-        }
-
-        return redirect()->route('dashboard')->with('status', __('messages.location_saved'));
     }
 
     public function login(

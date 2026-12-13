@@ -14,7 +14,23 @@
                 @php($recipient = $travelRequest->recipients->first())
                 @php($proposal = $travelRequest->agency_proposals_count > 0)
                 <article class="grid gap-4 rounded-2xl border border-[#e7eceb] bg-white p-5 shadow-sm sm:grid-cols-[1fr_auto] sm:items-center">
-                    <div class="grid gap-2"><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-[#e76f51]">{{ $travelRequest->reference }}</span><span class="rounded-full bg-[#f1f6f4] px-3 py-1 text-xs font-semibold">{{ __('messages.custom_requests.statuses.'.$travelRequest->status) }}</span><span class="text-xs text-[#607985]">{{ $recipient?->read_at ? __('messages.custom_requests.read') : __('messages.custom_requests.unread') }}</span>@if ($proposal)<span class="text-xs text-[#607985]">{{ __('messages.custom_requests.applied') }}</span>@endif</div><h2 class="text-lg font-bold">{{ $travelRequest->title }}</h2><p class="text-sm text-[#607985]">{{ $travelRequest->origin }} → {{ $travelRequest->destination }} · {{ $travelRequest->travel_date?->format('M j, Y') }} · {{ trans_choice('messages.custom_requests.travelers', $travelRequest->traveler_count, ['count' => $travelRequest->traveler_count]) }}</p><p class="text-xs text-[#607985]">{{ $travelRequest->services->pluck('name')->join(', ') }} · {{ __('messages.custom_requests.budget') }}: {{ $travelRequest->budget_max ? number_format((float) $travelRequest->budget_max, 2).' '.$travelRequest->budget_currency : __('messages.custom_requests.not_specified') }}</p></div>
+                    <div class="grid gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-[#e76f51]">{{ $travelRequest->reference }}</span>
+                            <span class="rounded-full bg-[#f1f6f4] px-3 py-1 text-xs font-semibold">{{ __('messages.custom_requests.statuses.'.$travelRequest->status) }}</span>
+                            <span class="text-xs text-[#607985]">{{ $recipient?->read_at ? __('messages.custom_requests.read') : __('messages.custom_requests.unread') }}</span>
+                            @if ($proposal)
+                                <span class="text-xs text-[#607985]">{{ __('messages.custom_requests.applied') }}</span>
+                            @endif
+                        </div>
+                        <h2 class="text-lg font-bold">{{ $travelRequest->title }}</h2>
+                        <div class="flex items-center gap-2 text-xs text-[#607985]">
+                            <x-agency.traveler-avatar :traveler="$travelRequest->traveler" size="h-8 w-8" />
+                            <span>{{ $travelRequest->traveler?->name ?? __('messages.traveler') }}</span>
+                        </div>
+                        <p class="text-sm text-[#607985]">{{ $travelRequest->origin }} → {{ $travelRequest->destination }} · {{ $travelRequest->travel_date?->format('M j, Y') }} · {{ trans_choice('messages.custom_requests.travelers', $travelRequest->traveler_count, ['count' => $travelRequest->traveler_count]) }}</p>
+                        <p class="text-xs text-[#607985]">{{ $travelRequest->services->pluck('name')->join(', ') }} · {{ __('messages.custom_requests.budget') }}: {{ $travelRequest->budget_max ? number_format((float) $travelRequest->budget_max, 2).' '.$travelRequest->budget_currency : __('messages.custom_requests.not_specified') }}</p>
+                    </div>
                     <a href="{{ route('agency.custom-requests.show', ['travelRequest' => $travelRequest->id, 'lang' => app()->getLocale()]) }}" class="inline-flex justify-center rounded-lg border border-[#dce5e2] px-4 py-2 text-sm font-bold">{{ __('messages.custom_requests.view_details') }}</a>
                 </article>
             @empty

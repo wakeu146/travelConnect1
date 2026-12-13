@@ -1,16 +1,5 @@
 <x-account-shell title="{{ __('messages.dashboard') }} | TravelConnect">
     <main id="overview" class="mx-auto max-w-7xl overflow-x-hidden px-5 py-8 text-[#173042] sm:px-8 lg:px-10 lg:py-10">
-        @if (session('status'))
-            <p class="mb-6 border border-[#b8d7cc] bg-[#f1f8f5] px-4 py-3 text-sm text-[#315b4a]" role="status">{{ session('status') }}</p>
-        @endif
-        @if ($user->location_prompt_pending)
-            <form action="{{ route('account.location.store') }}" method="POST" data-location-consent-request data-location-requesting-message="{{ __('messages.location_requesting') }}" data-location-permission-denied-message="{{ __('messages.account_location_permission_denied') }}" data-location-unavailable-message="{{ __('messages.account_location_unavailable') }}" data-location-secure-context-message="{{ __('messages.location_secure_context_required') }}" data-location-save-failed-message="{{ __('messages.location_save_failed') }}" class="hidden">
-                @csrf
-                <input type="hidden" name="latitude" data-consent-latitude>
-                <input type="hidden" name="longitude" data-consent-longitude>
-            </form>
-            <p data-location-consent-status class="mb-6 border border-[#dbe3e5] bg-white px-4 py-3 text-sm text-[#607985]" role="status" aria-live="polite" hidden></p>
-        @endif
         <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"><div><p class="text-xs font-bold uppercase tracking-[.2em] text-[#e76f51]">{{ __('messages.traveler_workspace') }}</p><h1 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">{{ __('messages.good_to_see_you', ['name' => $user->name]) }}</h1><p class="mt-3 max-w-xl text-sm leading-6 text-[#607985]">{{ __('messages.dashboard_intro') }}</p></div><a href="{{ route('account.discover', ['lang' => app()->getLocale()]) }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e76f51] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#d95f42]">{{ __('messages.explore_agencies') }} <span aria-hidden="true">&rarr;</span></a></div>
         <div class="mt-9 flex flex-wrap gap-3"><a href="{{ route('account.custom-requests.index', ['lang' => app()->getLocale()]) }}" class="rounded-xl border border-[#e7eceb] bg-white px-4 py-3 text-sm font-bold text-[#173042]">{{ __('messages.custom_requests.my_requests') }}</a><a href="{{ route('account.custom-requests.create', ['lang' => app()->getLocale()]) }}" class="rounded-xl bg-[#e76f51] px-4 py-3 text-sm font-bold text-white">{{ __('messages.custom_requests.create') }}</a></div>
         <div class="mt-9 grid gap-4 sm:grid-cols-3">
@@ -55,7 +44,7 @@
         <section class="mt-10 border-t border-[#e4e9e7] pt-10">
             <div>
                 <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ __('messages.discover_agencies') }}</p>
-                <h2 class="mt-2 font-serif text-3xl tracking-tight">{{ filled($user->location) || ($user->latitude !== null && $user->longitude !== null) ? __('messages.nearby_agencies') : __('messages.top_agencies_by_trust_score') }}</h2>
+                <h2 class="mt-2 font-serif text-3xl tracking-tight">{{ __('messages.top_agencies_by_trust_score') }}</h2>
             </div>
             <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @forelse ($recommendedAgencies as $agency)

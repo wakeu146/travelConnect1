@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PackageAvailabilityStatus;
 use App\Enums\PackageStatus;
 use App\Enums\PaymentStatus;
 use App\Mail\BookingRequestReceivedMail;
@@ -35,120 +36,6 @@ class TravelerDashboardTest extends TestCase
         $countryCatalogue = Mockery::mock(CountryCatalogueSynchronizer::class);
         $countryCatalogue->shouldReceive('synchronize')->zeroOrMoreTimes()->andReturn(false);
         $this->app->instance(CountryCatalogueSynchronizer::class, $countryCatalogue);
-    }
-
-    public function test_nearby_agencies_are_prioritized_on_the_dashboard_discovery_and_search(): void
-    {
-        $traveler = User::factory()->create(['location' => 'Douala, Cameroon']);
-        $traveler->forceFill(['latitude' => 4.0511, 'longitude' => 9.7679])->save();
-
-        $nearbyAgency = $this->createVerifiedAgency('Nearby Agency', 20, [
-            'address' => 'Douala, Cameroon',
-            'latitude' => 4.06,
-            'longitude' => 9.76,
-        ]);
-        $distantAgency = $this->createVerifiedAgency('Highly Rated Agency', 98, [
-            'address' => 'Yaounde, Cameroon',
-            'latitude' => 3.848,
-            'longitude' => 11.5021,
-        ]);
-
-        $dashboard = $this->actingAs($traveler)->get(route('dashboard'));
-        $discovery = $this->get(route('discover'));
-        $search = $this->getJson(route('discover.search', [
-            'search' => 'Agency',
-            'type' => 'agencies',
-        ]));
-
-        $this->assertSame(
-            [$nearbyAgency->id, $distantAgency->id],
-            array_slice($dashboard->viewData('recommendedAgencies')->modelKeys(), 0, 2),
-        );
-        $this->assertSame(
-            [$nearbyAgency->id, $distantAgency->id],
-            array_slice($discovery->viewData('agencies')->getCollection()->modelKeys(), 0, 2),
-        );
-        $search->assertJsonPath('agencies.0.name', 'Nearby Agency');
-    }
-
-    public function test_manual_traveler_location_prioritizes_matching_agency_locations(): void
-    {
-        $traveler = User::factory()->create(['location' => 'Douala']);
-        $matchingAgency = $this->createVerifiedAgency('Douala Agency', 20, [
-            'address' => 'Douala, Cameroon',
-        ]);
-        $higherRatedAgency = $this->createVerifiedAgency('Yaounde Agency', 98, [
-            'address' => 'Yaounde, Cameroon',
-        ]);
-
-        $response = $this->actingAs($traveler)->get(route('discover'));
-
-        $this->assertSame(
-            [$matchingAgency->id, $higherRatedAgency->id],
-            array_slice($response->viewData('agencies')->getCollection()->modelKeys(), 0, 2),
-        );
-    }
-
-    public function test_traveler_can_save_the_browser_provided_location_for_nearby_recommendations(): void
-    {
-        $traveler = User::factory()->create();
-        $traveler->forceFill(['location_prompt_pending' => true])->save();
-
-        $this->actingAs($traveler)->postJson(route('account.location.store'), [
-            'latitude' => '3.848',
-            'longitude' => '11.5021',
-        ])->assertOk()
-            ->assertJsonPath('saved', true)
-            ->assertJsonPath('message', __('messages.location_saved'));
-
-        $traveler->refresh();
-        $this->assertNull($traveler->location);
-        $this->assertSame(3.848, $traveler->latitude);
-        $this->assertSame(11.5021, $traveler->longitude);
-        $this->assertFalse($traveler->location_prompt_pending);
-    }
-
-    public function test_accepting_location_without_browser_coordinates_keeps_the_prompt_pending(): void
-    {
-        $traveler = User::factory()->create();
-        $traveler->forceFill(['location_prompt_pending' => true])->save();
-
-        $this->actingAs($traveler)->from(route('dashboard'))->post(route('account.location.store'), [])
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHasErrors(['latitude', 'longitude']);
-
-        $this->assertTrue($traveler->fresh()->location_prompt_pending);
-        $this->assertNull($traveler->fresh()->latitude);
-        $this->assertNull($traveler->fresh()->longitude);
-    }
-
-    public function test_current_location_submission_rejects_coordinates_outside_geographic_bounds(): void
-    {
-        $traveler = User::factory()->create();
-        $traveler->forceFill(['location_prompt_pending' => true])->save();
-
-        $this->actingAs($traveler)->from(route('dashboard'))->post(route('account.location.store'), [
-            'latitude' => '91',
-            'longitude' => '9.7679',
-        ])->assertRedirect(route('dashboard'))
-            ->assertSessionHasErrors('latitude');
-
-        $this->assertNull($traveler->fresh()->latitude);
-        $this->assertNull($traveler->fresh()->longitude);
-        $this->assertTrue($traveler->fresh()->location_prompt_pending);
-    }
-
-    public function test_non_travelers_cannot_save_a_current_location(): void
-    {
-        $agencyOwner = User::factory()->create(['role' => 'agency_owner']);
-
-        $this->actingAs($agencyOwner)->post(route('account.location.store'), [
-            'latitude' => '4.0511',
-            'longitude' => '9.7679',
-        ])->assertForbidden();
-
-        $this->assertNull($agencyOwner->fresh()->latitude);
-        $this->assertNull($agencyOwner->fresh()->longitude);
     }
 
     public function test_a_traveler_sees_their_dashboard_data(): void
@@ -393,28 +280,71 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonMissing(['name' => 'Japan Pending Agency']);
     }
 
+    public function test_agency_search_shows_multiple_services_from_the_database(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = $this->createVerifiedAgency('Sky Escape', 80);
+        $serviceNames = ['Flight booking', 'Hotels', 'Study abroad', 'Visa services'];
+        $services = collect($serviceNames)
+            ->map(fn (string $name): Service => Service::factory()->create(['name' => $name]));
+        $agency->services()->attach($services->pluck('id')->all());
+
+        $searchPage = $this->actingAs($traveler)->get(route('account.discover', [
+            'search' => 'Sky Escape',
+            'type' => 'agencies',
+        ]));
+        $searchData = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'search' => 'Sky Escape',
+            'type' => 'agencies',
+        ]));
+
+        $searchPage->assertOk()
+            ->assertSee('Flight booking')
+            ->assertSee('Hotels')
+            ->assertSee('Study abroad')
+            ->assertSee('+1');
+        $searchData->assertOk()
+            ->assertJsonPath('data.0.services', $serviceNames)
+            ->assertJsonPath('data.0.service', 'Flight booking');
+    }
+
+    public function test_agency_profile_shows_all_services_from_the_database(): void
+    {
+        $agency = $this->createVerifiedAgency('Sky Escape', 80);
+        $serviceNames = ['Flight booking', 'Hotels', 'Study abroad', 'Visa services'];
+        $services = collect($serviceNames)
+            ->map(fn (string $name): Service => Service::factory()->create(['name' => $name]));
+        $agency->services()->attach($services->pluck('id')->all());
+
+        $guestProfile = $this->get(route('agency.show', ['slug' => 'sky-escape']));
+        $travelerProfile = $this->actingAs(User::factory()->create(['role' => 'traveler']))
+            ->get(route('agency.show', ['slug' => 'sky-escape']));
+
+        foreach ([$guestProfile, $travelerProfile] as $profile) {
+            $profile->assertOk()
+                ->assertSee(__('messages.services'))
+                ->assertDontSee('messages.travel_services');
+            foreach ($serviceNames as $serviceName) {
+                $profile->assertSee($serviceName);
+            }
+        }
+    }
+
     public function test_global_search_returns_matching_published_packages_and_their_verified_agencies(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $agency = $this->createVerifiedAgency('Highland Routes', 80);
-        $package = Package::factory()->create([
+        $matchingPackage = Package::factory()->create([
             'agency_id' => $agency->id,
             'title' => 'Andes Explorer',
             'destination' => 'Peru',
             'status' => PackageStatus::PUBLISHED,
         ]);
-        PackageAvailability::create([
-            'package_id' => $package->id,
-            'departure_date' => today()->addMonth()->toDateString(),
-            'capacity' => 12,
-            'status' => 'active',
-        ]);
-        Package::factory()->create([
-            'agency_id' => $agency->id,
-            'title' => 'No Departure Peru Journey',
-            'destination' => 'Peru',
-            'status' => PackageStatus::PUBLISHED,
-        ]);
+        $this->createPackageAvailability(
+            $matchingPackage,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
         Package::factory()->create([
             'agency_id' => $agency->id,
             'title' => 'Draft Peru Journey',
@@ -437,18 +367,137 @@ class TravelerDashboardTest extends TestCase
             'search' => 'Peru',
         ]));
 
+        $packageUrl = route('agency.show', ['slug' => 'highland-routes', 'lang' => 'en']).'#package-'.$matchingPackage->id;
+
         $response->assertOk()
             ->assertJsonPath('count', 2)
             ->assertJsonCount(1, 'agencies')
             ->assertJsonPath('agencies.0.name', 'Highland Routes')
             ->assertJsonCount(1, 'packages')
             ->assertJsonPath('packages.0.name', 'Andes Explorer')
+            ->assertJsonPath('packages.0.url', $packageUrl)
             ->assertJsonMissing(['name' => 'Draft Peru Journey'])
             ->assertJsonMissing(['name' => 'No Departure Peru Journey'])
             ->assertJsonMissing(['name' => 'Pending Peru Tours']);
 
         $this->assertStringContainsString('data-search-group="packages"', $response->json('cards_html'));
         $this->assertStringContainsString('data-search-group="agencies"', $response->json('cards_html'));
+        $this->assertStringContainsString($packageUrl, $response->json('cards_html'));
+    }
+
+    public function test_country_search_returns_matching_agencies_and_available_packages_from_live_search(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $japan = Country::factory()->create(['name' => 'Japan']);
+        $countryAgency = $this->createVerifiedAgency('Kyoto Local Travel', 90);
+        $countryAgency->countries()->attach($japan);
+        $packageAgency = $this->createVerifiedAgency('Tokyo Experiences', 80);
+        $otherAgency = $this->createVerifiedAgency('Peru Adventures', 70);
+        $peru = Country::factory()->create(['name' => 'Peru']);
+        $otherAgency->countries()->attach($peru);
+
+        $package = Package::factory()->create([
+            'agency_id' => $packageAgency->id,
+            'title' => 'Spring Blossoms Escape',
+            'destination' => 'Japan',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $package,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
+
+        $response = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'lang' => 'en',
+            'search' => 'Japan',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('count', 3)
+            ->assertJsonCount(2, 'agencies')
+            ->assertJsonPath('agencies.0.name', 'Kyoto Local Travel')
+            ->assertJsonPath('agencies.1.name', 'Tokyo Experiences')
+            ->assertJsonCount(1, 'packages')
+            ->assertJsonPath('packages.0.name', 'Spring Blossoms Escape')
+            ->assertJsonPath('packages.0.destination', 'Japan')
+            ->assertJsonMissing(['name' => 'Peru Adventures']);
+    }
+
+    public function test_package_search_only_returns_packages_with_an_active_future_departure(): void
+    {
+        $this->travelTo('2026-12-08 12:00:00');
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = $this->createVerifiedAgency('Highland Routes', 80);
+
+        $upcomingPackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Upcoming Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $upcomingPackage,
+            today()->addDay()->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
+
+        $todayPackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Today Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $todayPackage,
+            today()->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
+
+        $inactivePackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Inactive Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $inactivePackage,
+            today()->addDay()->toDateString(),
+            PackageAvailabilityStatus::INACTIVE,
+        );
+
+        $pastPackage = Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Past Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        $this->createPackageAvailability(
+            $pastPackage,
+            today()->subDay()->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
+
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Unscheduled Peru Journey',
+            'destination' => 'Peru',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+
+        $response = $this->actingAs($traveler)->getJson(route('discover.search', [
+            'lang' => 'en',
+            'search' => 'Peru',
+            'type' => 'packages',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'packages')
+            ->assertJsonPath('packages.0.name', 'Upcoming Peru Journey')
+            ->assertJsonMissing(['name' => 'Today Peru Journey'])
+            ->assertJsonMissing(['name' => 'Inactive Peru Journey'])
+            ->assertJsonMissing(['name' => 'Past Peru Journey'])
+            ->assertJsonMissing(['name' => 'Unscheduled Peru Journey']);
     }
 
     public function test_agency_search_filter_includes_an_agency_with_a_matching_published_package(): void
@@ -461,12 +510,11 @@ class TravelerDashboardTest extends TestCase
             'destination' => 'Peru',
             'status' => PackageStatus::PUBLISHED,
         ]);
-        PackageAvailability::create([
-            'package_id' => $package->id,
-            'departure_date' => today()->addMonth()->toDateString(),
-            'capacity' => 12,
-            'status' => 'active',
-        ]);
+        $this->createPackageAvailability(
+            $package,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
 
         $response = $this->actingAs($traveler)->getJson(route('discover.search', [
             'lang' => 'en',
@@ -490,12 +538,11 @@ class TravelerDashboardTest extends TestCase
             'destination' => 'Japan',
             'status' => PackageStatus::PUBLISHED,
         ]);
-        PackageAvailability::create([
-            'package_id' => $package->id,
-            'departure_date' => today()->addMonth()->toDateString(),
-            'capacity' => 12,
-            'status' => 'active',
-        ]);
+        $this->createPackageAvailability(
+            $package,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
 
         $response = $this->actingAs($traveler)->getJson(route('discover.search', [
             'lang' => 'en',
@@ -508,10 +555,10 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonCount(1, 'packages')
             ->assertJsonPath('packages.0.name', 'Kyoto Spring Escape')
             ->assertJsonPath('packages.0.agency', 'Japan Journeys')
-            ->assertJsonPath('packages.0.url', route('agency.show', [
-                'slug' => 'japan-journeys',
-                'lang' => 'en',
-            ]).'#package-'.$package->id);
+            ->assertJsonPath(
+                'packages.0.url',
+                route('agency.show', ['slug' => 'japan-journeys', 'lang' => 'en']).'#package-'.$package->id,
+            );
     }
 
     public function test_package_filter_renders_global_search_results_on_the_discovery_page(): void
@@ -524,12 +571,11 @@ class TravelerDashboardTest extends TestCase
             'destination' => 'Japan',
             'status' => PackageStatus::PUBLISHED,
         ]);
-        PackageAvailability::create([
-            'package_id' => $package->id,
-            'departure_date' => today()->addMonth()->toDateString(),
-            'capacity' => 12,
-            'status' => 'active',
-        ]);
+        $this->createPackageAvailability(
+            $package,
+            today()->addDays(30)->toDateString(),
+            PackageAvailabilityStatus::ACTIVE,
+        );
 
         $response = $this->actingAs($traveler)->get(route('account.discover', [
             'search' => 'Japan',
@@ -543,8 +589,8 @@ class TravelerDashboardTest extends TestCase
             ->assertSee('data-search-group="packages"', false)
             ->assertDontSee('data-search-group="agencies"', false);
 
-        $this->actingAs($traveler)
-            ->get(route('agency.show', ['slug' => 'japan-journeys']))
+        $this->followingRedirects()
+            ->get(route('agency.show', ['slug' => 'japan-journeys', 'lang' => 'en']))
             ->assertSee('id="package-'.$package->id.'"', false);
     }
 
@@ -572,7 +618,7 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonValidationErrors('search');
     }
 
-    public function test_agency_search_returns_all_case_insensitive_partial_name_matches(): void
+    public function test_agency_search_returns_partial_name_and_destination_matches(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
 
@@ -580,8 +626,8 @@ class TravelerDashboardTest extends TestCase
             $this->createVerifiedAgency(sprintf('Cascadia Travel %02d', $number), 50);
         }
 
-        $destinationOnlyMatch = $this->createVerifiedAgency('Alpine Routes', 40);
-        $destinationOnlyMatch->countries()->attach(Country::factory()->create(['name' => 'Canada']));
+        $countryMatch = $this->createVerifiedAgency('Alpine Routes', 40);
+        $countryMatch->countries()->attach(Country::factory()->create(['name' => 'Canada']));
 
         $response = $this->actingAs($traveler)->getJson(route('discover.search', [
             'lang' => 'en',
@@ -589,13 +635,13 @@ class TravelerDashboardTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertJsonCount(7, 'data')
-            ->assertJsonPath('count', 7)
+            ->assertJsonCount(8, 'data')
+            ->assertJsonPath('count', 8)
             ->assertJsonPath('data.0.name', 'Cascadia Travel 01')
             ->assertJsonPath('data.0.category', null)
-            ->assertJsonMissing(['name' => 'Alpine Routes']);
+            ->assertJsonPath('data.7.name', 'Alpine Routes');
 
-        $this->assertSame(7, substr_count($response->json('cards_html'), 'data-favorite-toggle'));
+        $this->assertSame(8, substr_count($response->json('cards_html'), 'data-favorite-toggle'));
         $this->assertStringContainsString('data-verified-badge', $response->json('cards_html'));
     }
 
@@ -908,7 +954,31 @@ class TravelerDashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee(__('messages.overview'));
         $response->assertSee(__('messages.settings'));
+        $response->assertDontSee(__('messages.help_information'));
         $response->assertDontSee(__('messages.create_account'));
+        $response->assertDontSee(route('faq'), false)
+            ->assertDontSee(route('contact'), false)
+            ->assertDontSee(route('privacy'), false)
+            ->assertDontSee(route('terms'), false)
+            ->assertDontSee(route('accessibility'), false)
+            ->assertDontSee(route('how-it-works'), false)
+            ->assertDontSee(route('for-agencies'), false);
+        $this->assertSame(4, substr_count($response->getContent(), 'href="'.route('settings', ['lang' => app()->getLocale()]).'"'));
+        $this->assertSame(3, substr_count($response->getContent(), 'action="'.route('logout').'"'));
+    }
+
+    public function test_help_and_information_pages_keep_travelers_in_their_workspace(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+
+        foreach (['faq', 'how-it-works', 'contact', 'privacy', 'terms', 'accessibility', 'for-agencies'] as $routeName) {
+            $response = $this->actingAs($traveler)->get(route($routeName));
+
+            $response->assertOk()
+                ->assertSee('data-account-shell', false)
+                ->assertSee(__('messages.overview'))
+                ->assertDontSee('<footer', false);
+        }
     }
 
     public function test_agency_discovery_filters_by_destination(): void
@@ -1354,6 +1424,12 @@ class TravelerDashboardTest extends TestCase
                 'lang' => 'en',
             ]).'"', false);
 
+        $this->actingAs($traveler)
+            ->get(route('agency.show', ['slug' => 'atlas-horizon-voyages']))
+            ->assertOk()
+            ->assertSee('name="csrf-token" content="', false)
+            ->assertSee('data-favorite-toggle', false);
+
         $save = $this->actingAs($traveler)->postJson(route('favorites.toggle', ['slug' => 'atlas-horizon-voyages']));
         $save->assertOk()->assertJson(['saved' => true]);
         $this->assertDatabaseHas('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
@@ -1363,6 +1439,26 @@ class TravelerDashboardTest extends TestCase
         $remove->assertOk()->assertJson(['saved' => false]);
         $this->assertDatabaseMissing('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
         $this->get(route('account.saved'))->assertDontSee($agency->company_name);
+    }
+
+    public function test_a_traveler_can_save_and_unsave_an_agency_with_accented_punctuation_in_its_name(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = Agency::factory()->create(['company_name' => "Étoile d'Afrique Voyages"]);
+        $slug = 'etoile-dafrique-voyages';
+
+        $this->actingAs($traveler)
+            ->get(route('agency.show', ['slug' => $slug]))
+            ->assertOk()
+            ->assertSee('data-agency-slug="'.$slug.'"', false);
+
+        $save = $this->postJson(route('favorites.toggle', ['slug' => $slug]));
+        $save->assertOk()->assertJson(['saved' => true]);
+        $this->assertDatabaseHas('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
+
+        $remove = $this->postJson(route('favorites.toggle', ['slug' => $slug]));
+        $remove->assertOk()->assertJson(['saved' => false]);
+        $this->assertDatabaseMissing('favorites', ['user_id' => $traveler->id, 'agency_id' => $agency->id]);
     }
 
     public function test_a_traveler_can_submit_an_inquiry_to_an_agency(): void
@@ -1383,6 +1479,26 @@ class TravelerDashboardTest extends TestCase
             'subject' => 'Family trip to Japan',
             'status' => 'open',
         ]);
+        $inquiry = Inquiry::query()->where('agency_id', $agency->id)->firstOrFail();
+        $conversation = $inquiry->conversation()->firstOrFail();
+        $notification = $agency->owner->notifications()->firstOrFail();
+        $this->assertDatabaseHas('conversation_messages', [
+            'conversation_id' => $conversation->id,
+            'sender_id' => $traveler->id,
+            'body' => 'I would like a suggestion for a family trip to Japan with a comfortable budget and local guidance.',
+        ]);
+        $this->assertSame(__('messages.new_conversation_notification_title'), $notification->data['title']);
+        $this->assertSame(
+            __('messages.new_inquiry_message_notification', [
+                'name' => $traveler->name,
+                'subject' => 'Family trip to Japan',
+            ]),
+            $notification->data['message'],
+        );
+        $this->assertSame(
+            route('agency.conversations.show', ['conversation' => $conversation->id, 'lang' => 'en']),
+            $notification->data['url'],
+        );
 
         $agencyDashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
         $agencyDashboard->assertOk();
@@ -1562,7 +1678,7 @@ class TravelerDashboardTest extends TestCase
         $this->assertSame('closed', $inquiry->fresh()->status->value);
     }
 
-    public function test_booking_notifications_link_to_the_travelers_all_bookings_page(): void
+    public function test_opening_a_booking_notification_redirects_to_the_travelers_all_bookings_page(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $bookingDetailsUrl = route('bookings.show', ['booking' => 10, 'lang' => 'en']);
@@ -1572,15 +1688,26 @@ class TravelerDashboardTest extends TestCase
             'booking',
             $bookingDetailsUrl,
         ));
+        $notification = $traveler->notifications()->firstOrFail();
+        $openUrl = route('account.notifications.open', [
+            'notification' => $notification->id,
+        ]);
 
         $response = $this->actingAs($traveler)->get(route('account.activity'));
 
         $response->assertOk()
-            ->assertSee(
-                'href="'.route('account.bookings', ['lang' => 'en']).'" class="mt-3 inline-flex text-sm font-bold text-[#e76f51] hover:text-[#b94d35]">'.__('messages.view_all').'</a>',
-                false,
-            )
+            ->assertSee('href="'.$openUrl.'"', false)
             ->assertDontSee('href="'.$bookingDetailsUrl.'"', false);
+        $this->assertDatabaseHas('notifications', [
+            'id' => $notification->id,
+            'read_at' => null,
+        ]);
+
+        $this->get($openUrl)->assertRedirect('/account/bookings?lang=en');
+        $this->assertDatabaseMissing('notifications', [
+            'id' => $notification->id,
+            'read_at' => null,
+        ]);
     }
 
     public function test_traveler_sees_the_agency_reply_in_their_activity_feed(): void
@@ -1599,6 +1726,21 @@ class TravelerDashboardTest extends TestCase
         $this->actingAs($agency->owner)->post(route('agency.inquiries.reply', ['inquiry' => $inquiry->id]), [
             'reply_message' => 'Yes, we can prepare a family-friendly itinerary for you with local guidance and a flexible budget.',
         ]);
+
+        $conversation = $inquiry->conversation()->firstOrFail();
+        $notification = $traveler->notifications()->firstOrFail();
+        $this->assertSame(__('messages.new_conversation_notification_title'), $notification->data['title']);
+        $this->assertSame(
+            __('messages.new_conversation_message_notification', [
+                'name' => $agency->owner->name,
+                'subject' => 'Travel planning question',
+            ]),
+            $notification->data['message'],
+        );
+        $this->assertSame(
+            route('account.conversations.show', ['conversation' => $conversation->id, 'lang' => 'en']),
+            $notification->data['url'],
+        );
 
         $response = $this->actingAs($traveler)->get(route('account.activity'));
 
@@ -1626,6 +1768,19 @@ class TravelerDashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee('storage/agency-covers/lumiere-cover.jpg');
         $response->assertSee('data-remove-saved-agency', false);
+    }
+
+    private function createPackageAvailability(
+        Package $package,
+        string $departureDate,
+        PackageAvailabilityStatus $status,
+    ): PackageAvailability {
+        return PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => $departureDate,
+            'capacity' => 8,
+            'status' => $status->value,
+        ]);
     }
 
     private function createCompletedReviewBooking(Agency $agency, User $traveler): Booking

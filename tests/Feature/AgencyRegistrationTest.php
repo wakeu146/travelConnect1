@@ -26,9 +26,6 @@ class AgencyRegistrationTest extends TestCase
             'email' => 'Alex@Example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-            'address' => 'Douala, Cameroon',
-            'latitude' => '4.0511',
-            'longitude' => '9.7679',
             'terms' => '1',
         ]);
 
@@ -44,11 +41,8 @@ class AgencyRegistrationTest extends TestCase
             'user_id' => $user->id,
             'company_name' => 'North Star Travel',
             'email' => 'alex@example.com',
-            'address' => 'Douala, Cameroon',
             'verification_status' => 'pending',
         ]);
-        $this->assertSame(4.0511, $user->agency->latitude);
-        $this->assertSame(9.7679, $user->agency->longitude);
         $this->assertInstanceOf(Agency::class, $user->fresh()->agency);
         Mail::assertSent(VerifyAccountMail::class, fn (VerifyAccountMail $mail): bool => $mail->hasTo('alex@example.com'));
 

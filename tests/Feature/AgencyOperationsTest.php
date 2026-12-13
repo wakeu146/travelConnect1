@@ -11,6 +11,7 @@ use App\Models\PackageAvailability;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AgencyOperationsTest extends TestCase
@@ -37,7 +38,15 @@ class AgencyOperationsTest extends TestCase
     {
         $agency = Agency::factory()->create();
         $otherAgency = Agency::factory()->create();
-        $traveler = User::factory()->create(['name' => 'Agency Customer', 'email' => 'customer@example.test', 'role' => 'traveler']);
+        $traveler = User::factory()->create([
+            'name' => 'Agency Customer',
+            'email' => 'customer@example.test',
+            'phone' => '+237 600 000 001',
+            'role' => 'traveler',
+            'profile_photo_path' => 'profile-photos/agency-customer.jpg',
+        ]);
+        Storage::fake('public');
+        Storage::disk('public')->put($traveler->profile_photo_path, 'photo content');
         $otherTraveler = User::factory()->create(['name' => 'Other Customer', 'email' => 'other@example.test', 'role' => 'traveler']);
         $package = Package::factory()->create(['agency_id' => $agency->id, 'title' => 'Coastal Passage', 'status' => PackageStatus::PUBLISHED]);
         $otherPackage = Package::factory()->create(['agency_id' => $otherAgency->id, 'title' => 'Private Other Tour', 'status' => PackageStatus::PUBLISHED]);
@@ -59,11 +68,14 @@ class AgencyOperationsTest extends TestCase
         Review::create(['agency_id' => $agency->id, 'user_id' => $traveler->id, 'rating' => 5, 'comment' => 'Excellent local planning', 'status' => 'published']);
         Review::create(['agency_id' => $otherAgency->id, 'user_id' => $otherTraveler->id, 'rating' => 1, 'comment' => 'Other agency private review', 'status' => 'published']);
 
-        $this->actingAs($agency->owner)
-            ->get(route('agency.customers.index'))
+        $customerList = $this->actingAs($agency->owner)->get(route('agency.customers.index'));
+        $customerList
             ->assertOk()
             ->assertSee('Agency Customer')
+            ->assertDontSee($traveler->profilePhotoUrl(), false)
             ->assertDontSee('Other Customer');
+        preg_match_all('/<table\b[^>]*>.*?<\/table>/s', $customerList->getContent(), $customerTables);
+        $this->assertStringNotContainsString('h-9 w-9 flex shrink-0 items-center justify-center overflow-hidden rounded-full', $customerTables[0][0]);
 
         $this->actingAs($agency->owner)
             ->get(route('agency.availability.index'))
@@ -88,18 +100,31 @@ class AgencyOperationsTest extends TestCase
             ->assertSee('XAF')
             ->assertDontSee('USD')
             ->assertDontSee('TC-OPS-000002')
+            ->assertDontSee($traveler->profilePhotoUrl(), false)
             ->assertSee('Coastal Passage')
             ->assertSee('scope="col" class="px-4 py-3 text-right"', false);
+        preg_match_all('/<table\b[^>]*>.*?<\/table>/s', $payments->getContent(), $paymentTables);
+        $this->assertStringNotContainsString('h-8 w-8 flex shrink-0 items-center justify-center overflow-hidden rounded-full', $paymentTables[0][1]);
 
         $bookingList = $this->actingAs($agency->owner)->get(route('agency.bookings.index'));
         $bookingList->assertOk()
             ->assertSee('min-w-[1180px]', false)
             ->assertSee('Coastal Passage')
             ->assertSee('Agency Customer')
+            ->assertDontSee($traveler->profilePhotoUrl(), false)
+            ->assertDontSee($traveler->phone)
             ->assertSee(__('messages.upcoming_confirmed_bookings'))
             ->assertSee(__('messages.upcoming_travelers'))
             ->assertSee('TC-OPS-000001')
             ->assertSee('2');
+        preg_match_all('/<table\b[^>]*>.*?<\/table>/s', $bookingList->getContent(), $bookingTables);
+        $this->assertStringNotContainsString('h-9 w-9 flex shrink-0 items-center justify-center overflow-hidden rounded-full', $bookingTables[0][0]);
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.bookings.show', ['booking' => Booking::query()->where('booking_reference', 'TC-OPS-000001')->value('id')]))
+            ->assertOk()
+            ->assertSee($traveler->profilePhotoUrl(), false)
+            ->assertSee($traveler->phone);
 
         $this->actingAs($agency->owner)
             ->get(route('agency.analytics.index'))

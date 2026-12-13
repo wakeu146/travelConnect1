@@ -12,6 +12,13 @@
             </div>
         </header>
         @if (session('status'))<p role="status" class="border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{{ session('status') }}</p>@endif
+        <section class="flex items-center gap-3 border border-[#e7eceb] bg-white p-4" aria-label="{{ __('messages.traveler') }}">
+            <x-agency.traveler-avatar :traveler="$travelRequest->traveler" size="h-11 w-11" />
+            <div>
+                <p class="text-xs font-semibold text-[#607985]">{{ __('messages.traveler') }}</p>
+                <p class="mt-1 font-semibold">{{ $travelRequest->traveler?->name ?? __('messages.traveler') }}</p>
+            </div>
+        </section>
         <section class="grid gap-5 border border-[#e7eceb] bg-white p-5 sm:p-6">
             <div class="grid gap-4 border-b border-[#e7eceb] pb-5 sm:grid-cols-2 lg:grid-cols-4">
                 <div><p class="text-xs font-semibold text-[#607985]">{{ __('messages.custom_requests.origin') }}</p><p class="mt-1 font-semibold">{{ $travelRequest->origin }}</p></div>

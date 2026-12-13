@@ -28,23 +28,50 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
 	const track = carousel.querySelector('[data-carousel-track]');
 	if (!track) return;
 	const slides = Array.from(track.children);
+	const mobileOnly = carousel.hasAttribute('data-carousel-mobile-only');
 	const next = carousel.querySelector('[data-carousel-next]');
 	const previous = carousel.querySelector('[data-carousel-prev]');
 	const dots = carousel.querySelector('[data-carousel-dots]');
 	let current = 0;
 	let timer;
+	let touchStart = null;
 
-	const visibleSlides = () => window.innerWidth >= 1024 ? 3 : window.innerWidth >= 768 ? 2 : 1;
+	const visibleSlides = () => mobileOnly && window.innerWidth >= 768
+		? slides.length
+		: window.innerWidth >= 1024 ? 3 : window.innerWidth >= 768 ? 2 : 1;
 	const maxIndex = () => Math.max(0, slides.length - visibleSlides());
 
-	const render = () => {
-		current = Math.min(current, maxIndex());
-		track.style.transform = `translateX(-${current * (100 / visibleSlides())}%)`;
-		dots?.querySelectorAll('button').forEach((dot, index) => {
+	const renderDots = () => {
+		if (!dots) return;
+
+		const dotCount = maxIndex() + 1;
+		if (dots.childElementCount !== dotCount) {
+			dots.replaceChildren();
+
+			for (let index = 0; index < dotCount; index += 1) {
+				const dot = document.createElement('button');
+				dot.type = 'button';
+				dot.className = 'h-2 w-2 border-0 transition';
+				dot.setAttribute(
+					'aria-label',
+					(carousel.dataset.carouselDotLabel || 'Show agency group :number').replace(':number', String(index + 1)),
+				);
+				dot.addEventListener('click', () => { current = index; render(); });
+				dots.append(dot);
+			}
+		}
+
+		dots.querySelectorAll('button').forEach((dot, index) => {
 			dot.classList.toggle('bg-[#e76f51]', index === current);
 			dot.classList.toggle('bg-[#cbd9d8]', index !== current);
 			dot.setAttribute('aria-current', index === current ? 'true' : 'false');
 		});
+	};
+
+	const render = () => {
+		current = Math.min(current, maxIndex());
+		track.style.transform = `translateX(-${current * (100 / visibleSlides())}%)`;
+		renderDots();
 	};
 
 	const move = (direction) => {
@@ -54,18 +81,37 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
 		render();
 	};
 
-	for (let index = 0; index <= maxIndex(); index += 1) {
-		if (!dots) break;
-		const dot = document.createElement('button');
-		dot.type = 'button';
-		dot.className = 'h-2 w-2 rounded-full transition';
-		dot.setAttribute('aria-label', `Show agency group ${index + 1}`);
-		dot.addEventListener('click', () => { current = index; render(); });
-		dots.append(dot);
-	}
-
-	const start = () => { timer = window.setInterval(() => move(1), 5000); };
 	const stop = () => window.clearInterval(timer);
+	const start = () => {
+		stop();
+		if (mobileOnly && window.innerWidth >= 768) return;
+		timer = window.setInterval(() => move(1), 5000);
+	};
+	const onTouchStart = (event) => {
+		const touch = event.changedTouches[0];
+		if (!touch) return;
+
+		touchStart = { x: touch.screenX, y: touch.screenY };
+		stop();
+	};
+	const onTouchEnd = (event) => {
+		if (!touchStart) return;
+
+		const touch = event.changedTouches[0];
+		const startPosition = touchStart;
+		touchStart = null;
+
+		if (touch) {
+			const deltaX = startPosition.x - touch.screenX;
+			const deltaY = startPosition.y - touch.screenY;
+			if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+				move(deltaX > 0 ? 1 : -1);
+				event.preventDefault();
+			}
+		}
+
+		start();
+	};
 
 	next?.addEventListener('click', () => move(1));
 	previous?.addEventListener('click', () => move(-1));
@@ -73,7 +119,13 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
 	carousel.addEventListener('mouseleave', start);
 	carousel.addEventListener('focusin', stop);
 	carousel.addEventListener('focusout', start);
-	window.addEventListener('resize', render);
+	carousel.addEventListener('touchstart', onTouchStart, { passive: true });
+	carousel.addEventListener('touchend', onTouchEnd);
+	carousel.addEventListener('touchcancel', onTouchEnd);
+	window.addEventListener('resize', () => {
+		render();
+		start();
+	});
 	render();
 	start();
 });
@@ -110,114 +162,6 @@ const applyLocaleToLinks = () => {
 
 applyLocaleToLinks();
 document.addEventListener('DOMContentLoaded', applyLocaleToLinks);
-
-const requestBrowserLocationForAccount = () => {
-	const form = document.querySelector('[data-location-consent-request]');
-	const status = document.querySelector('[data-location-consent-status]');
-	if (!(form instanceof HTMLFormElement) || !(status instanceof HTMLElement)) return;
-
-	const latitudeInput = form.querySelector('[data-consent-latitude]');
-	const longitudeInput = form.querySelector('[data-consent-longitude]');
-	if (!(latitudeInput instanceof HTMLInputElement) || !(longitudeInput instanceof HTMLInputElement)) return;
-
-	const showStatus = (message) => {
-		status.textContent = message;
-		status.hidden = false;
-	};
-
-	if (!window.isSecureContext) {
-		showStatus(form.dataset.locationSecureContextMessage || '');
-		return;
-	}
-
-	if (!navigator.geolocation) {
-		showStatus(form.dataset.locationUnavailableMessage || '');
-		return;
-	}
-
-	showStatus(form.dataset.locationRequestingMessage || '');
-	navigator.geolocation.getCurrentPosition(
-		async (position) => {
-			latitudeInput.value = String(position.coords.latitude);
-			longitudeInput.value = String(position.coords.longitude);
-
-			try {
-				const response = await fetch(form.action, {
-					method: 'POST',
-					headers: {
-						Accept: 'application/json',
-						'X-Requested-With': 'XMLHttpRequest',
-					},
-					body: new FormData(form),
-				});
-				if (!response.ok || response.redirected) throw new Error(`Location save failed with status ${response.status}`);
-				const result = await response.json();
-				if (result.saved !== true || typeof result.message !== 'string') {
-					throw new Error('The server did not confirm that the location was saved.');
-				}
-				showStatus(result.message);
-			} catch (error) {
-				console.error('Unable to save the browser-provided location.', error);
-				showStatus(form.dataset.locationSaveFailedMessage || '');
-			}
-		},
-		(error) => {
-			showStatus(error.code === error.PERMISSION_DENIED
-				? form.dataset.locationPermissionDeniedMessage || ''
-				: form.dataset.locationUnavailableMessage || '');
-		},
-		{ enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
-	);
-};
-
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', requestBrowserLocationForAccount, { once: true });
-} else {
-	requestBrowserLocationForAccount();
-}
-
-document.addEventListener('click', (event) => {
-	if (!(event.target instanceof Element)) return;
-	const button = event.target.closest('[data-location-button]');
-	if (!(button instanceof HTMLButtonElement)) return;
-
-	const picker = button.closest('[data-location-picker]');
-	const latitudeInput = picker?.querySelector('[data-location-latitude]');
-	const longitudeInput = picker?.querySelector('[data-location-longitude]');
-	const status = picker?.querySelector('[data-location-status]');
-	if (!latitudeInput || !longitudeInput || !status) return;
-
-	const setStatus = (message) => {
-		status.textContent = message;
-	};
-
-	if (!window.isSecureContext) {
-		setStatus(button.dataset.locationSecureContextMessage);
-		return;
-	}
-
-	if (!navigator.geolocation) {
-		setStatus(button.dataset.locationUnavailableMessage);
-		return;
-	}
-
-	button.disabled = true;
-	navigator.geolocation.getCurrentPosition(
-		(position) => {
-			latitudeInput.value = String(position.coords.latitude);
-			longitudeInput.value = String(position.coords.longitude);
-			setStatus(button.dataset.locationCapturedMessage);
-			button.disabled = false;
-		},
-		(error) => {
-			setStatus(error.code === error.PERMISSION_DENIED
-				? button.dataset.locationDeniedMessage
-				: button.dataset.locationUnavailableMessage);
-			button.disabled = false;
-		},
-		{ enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
-	);
-});
 
 const scrollToTopButtons = document.querySelectorAll('[data-scroll-to-top]');
 if (scrollToTopButtons.length > 0) {
@@ -740,9 +684,13 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 					name.textContent = itemData.name;
 					details.append(name);
 
+					const services = Array.isArray(itemData.services) ? itemData.services : [];
+					const serviceSummary = services.length > 0
+						? `${services.slice(0, 3).join(' · ')}${services.length > 3 ? ` +${services.length - 3}` : ''}`
+						: itemData.category || itemData.service;
 					const metadata = type === 'packages'
 						? [itemData.destination, itemData.agency]
-						: [itemData.location, itemData.category || itemData.service];
+						: [itemData.location, serviceSummary];
 					const description = document.createElement('span');
 					description.className = 'truncate text-[13px] leading-4 text-[#607985] dark:text-white/70';
 					description.textContent = metadata.filter(Boolean).join(' · ');
@@ -1158,9 +1106,13 @@ document.querySelectorAll('[data-agency-search]').forEach((form) => {
 				name.textContent = itemData.name;
 				details.append(name);
 
+				const services = Array.isArray(itemData.services) ? itemData.services : [];
+				const serviceSummary = services.length > 0
+					? `${services.slice(0, 3).join(' · ')}${services.length > 3 ? ` +${services.length - 3}` : ''}`
+					: itemData.category || itemData.service;
 				const metadata = type === 'packages'
 					? [itemData.destination, itemData.agency]
-					: [itemData.location, itemData.category || itemData.service];
+					: [itemData.location, serviceSummary];
 				const description = document.createElement('span');
 				description.className = 'truncate text-[13px] leading-4 text-[#607985] dark:text-white/70';
 				description.textContent = metadata.filter(Boolean).join(' · ');
@@ -1594,66 +1546,82 @@ document.querySelectorAll('[data-admin-shell]').forEach((shell) => {
 	});
 });
 
-document.querySelectorAll('[data-account-settings]').forEach((settings) => {
-	const tablist = settings.querySelector('[data-settings-tablist]');
+const updateSettingsTablistOrientation = (tablist) => {
+	tablist.setAttribute('aria-orientation', window.matchMedia('(min-width: 1024px)').matches ? 'vertical' : 'horizontal');
+};
+
+const activateSettingsTab = (settings, activeTab) => {
 	const tabs = Array.from(settings.querySelectorAll('[data-settings-tab]'));
 	const panels = Array.from(settings.querySelectorAll('[data-settings-panel]'));
-	if (!tablist || tabs.length === 0 || panels.length === 0) return;
-
-	const updateOrientation = () => {
-		tablist.setAttribute('aria-orientation', window.matchMedia('(min-width: 1024px)').matches ? 'vertical' : 'horizontal');
-	};
-
-	const activateTab = (activeTab) => {
-		tabs.forEach((tab) => {
-			const isActive = tab === activeTab;
-			tab.setAttribute('aria-selected', String(isActive));
-			tab.tabIndex = isActive ? 0 : -1;
-			tab.classList.toggle('border-[#e76f51]', isActive);
-			tab.classList.toggle('text-[#173042]', isActive);
-			tab.classList.toggle('border-transparent', !isActive);
-			tab.classList.toggle('text-[#607985]', !isActive);
-		});
-
-		panels.forEach((panel) => {
-			const isActive = panel.dataset.settingsPanel === activeTab.dataset.settingsTab;
-			panel.classList.toggle('hidden', !isActive);
-		});
-	};
 
 	tabs.forEach((tab) => {
-		tab.addEventListener('click', () => activateTab(tab));
-		tab.addEventListener('keydown', (event) => {
-			const currentIndex = tabs.indexOf(tab);
-			const isVertical = tablist.getAttribute('aria-orientation') === 'vertical';
-			let nextIndex = currentIndex;
-
-			if (event.key === 'Home') {
-				nextIndex = 0;
-			} else if (event.key === 'End') {
-				nextIndex = tabs.length - 1;
-			} else if (isVertical && event.key === 'ArrowDown') {
-				nextIndex = (currentIndex + 1) % tabs.length;
-			} else if (isVertical && event.key === 'ArrowUp') {
-				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-			} else if (!isVertical && event.key === 'ArrowRight') {
-				nextIndex = (currentIndex + 1) % tabs.length;
-			} else if (!isVertical && event.key === 'ArrowLeft') {
-				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-			} else {
-				return;
-			}
-
-			event.preventDefault();
-			const nextTab = tabs[nextIndex];
-			activateTab(nextTab);
-			nextTab.focus();
-		});
+		const isActive = tab === activeTab;
+		tab.setAttribute('aria-selected', String(isActive));
+		tab.tabIndex = isActive ? 0 : -1;
+		tab.classList.toggle('border-[#e76f51]', isActive);
+		tab.classList.toggle('text-[#173042]', isActive);
+		tab.classList.toggle('border-transparent', !isActive);
+		tab.classList.toggle('text-[#607985]', !isActive);
 	});
 
-	updateOrientation();
-	window.addEventListener('resize', updateOrientation);
+	panels.forEach((panel) => {
+		const isActive = panel.dataset.settingsPanel === activeTab.dataset.settingsTab;
+		panel.classList.toggle('hidden', !isActive);
+	});
+};
+
+document.addEventListener('click', (event) => {
+	if (!(event.target instanceof Element)) return;
+	const activeTab = event.target.closest('[data-settings-tab]');
+	const settings = activeTab?.closest('[data-account-settings]');
+	const tablist = settings?.querySelector('[data-settings-tablist]');
+	if (!activeTab || !settings || !tablist) return;
+
+	updateSettingsTablistOrientation(tablist);
+	activateSettingsTab(settings, activeTab);
 });
+
+document.addEventListener('keydown', (event) => {
+	if (!(event.target instanceof Element)) return;
+	const tab = event.target.closest('[data-settings-tab]');
+	const settings = tab?.closest('[data-account-settings]');
+	const tablist = settings?.querySelector('[data-settings-tablist]');
+	if (!tab || !settings || !tablist) return;
+
+	updateSettingsTablistOrientation(tablist);
+	const tabs = Array.from(settings.querySelectorAll('[data-settings-tab]'));
+	const currentIndex = tabs.indexOf(tab);
+	const isVertical = tablist.getAttribute('aria-orientation') === 'vertical';
+	let nextIndex = currentIndex;
+
+	if (event.key === 'Home') {
+		nextIndex = 0;
+	} else if (event.key === 'End') {
+		nextIndex = tabs.length - 1;
+	} else if (isVertical && event.key === 'ArrowDown') {
+		nextIndex = (currentIndex + 1) % tabs.length;
+	} else if (isVertical && event.key === 'ArrowUp') {
+		nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+	} else if (!isVertical && event.key === 'ArrowRight') {
+		nextIndex = (currentIndex + 1) % tabs.length;
+	} else if (!isVertical && event.key === 'ArrowLeft') {
+		nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+	} else {
+		return;
+	}
+
+	event.preventDefault();
+	const nextTab = tabs[nextIndex];
+	activateSettingsTab(settings, nextTab);
+	nextTab.focus();
+});
+
+const updateSettingsTablistOrientations = () => {
+	document.querySelectorAll('[data-settings-tablist]').forEach(updateSettingsTablistOrientation);
+};
+
+updateSettingsTablistOrientations();
+window.addEventListener('resize', updateSettingsTablistOrientations);
 
 document.querySelectorAll('[data-phone-country]').forEach((countrySelect) => {
 	const numberInput = document.querySelector('[data-phone-number]');
