@@ -33,7 +33,7 @@
                                 <a href="{{ route('account.packages.show', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="hover:text-[#e76f51] hover:underline">{{ $package->title }}</a>
                             </h2>
                             <p class="mt-2 text-sm leading-6 text-[#607985]">{{ $package->summary ?: $package->description }}</p>
-                            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e7eceb] pt-4 text-sm">
+                            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
                                 <span class="font-semibold text-[#607985]">{{ $package->duration_days ? trans_choice('messages.duration_days_label', $package->duration_days, ['count' => $package->duration_days]) : __('messages.flexible_duration') }}</span>
                                 <span class="font-bold text-[#173042]">{{ __('messages.from_price_per_traveler', ['price' => number_format((float) $package->price_from, 2)]) }}</span>
                             </div>

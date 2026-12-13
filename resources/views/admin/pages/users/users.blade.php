@@ -241,8 +241,8 @@
                                             @foreach ($filters as $filterName => $filterValue)
                                                 <input type="hidden" name="{{ $filterName }}" value="{{ $filterValue }}">
                                             @endforeach
-                                            <button type="submit" class="inline-flex min-h-9 items-center justify-center border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-rose-200">
-                                                {{ __('messages.admin_users.delete_user') }}
+                                            <button type="submit" class="admin-icon-button flex h-9 w-9 items-center justify-center border border-rose-500/40 bg-rose-500/10 text-rose-800 transition hover:border-rose-600 hover:bg-rose-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-rose-200" aria-label="{{ __('messages.admin_users.delete_user') }}" title="{{ __('messages.admin_users.delete_user') }}">
+                                                <x-admin.icon name="trash" class="h-4 w-4" />
                                             </button>
                                         </form>
                                     @endif

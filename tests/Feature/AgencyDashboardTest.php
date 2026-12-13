@@ -660,6 +660,7 @@ class AgencyDashboardTest extends TestCase
         $response->assertOk();
         $response->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
         $response->assertSee('North Star Travel');
+        $response->assertSee('data-agency-capacity-url="'.route('agency.dashboard.capacity', ['lang' => 'en']).'"', false);
         $response->assertSee(__('messages.agency_dashboard_intro'));
         $response->assertSee('Open inquiries');
         $response->assertSee('1');
@@ -881,6 +882,15 @@ class AgencyDashboardTest extends TestCase
         $traveler = User::factory()->create(['role' => 'traveler']);
 
         $response = $this->actingAs($traveler)->get(route('agency.dashboard'));
+
+        $response->assertRedirect(route('dashboard', ['lang' => 'en']));
+    }
+
+    public function test_a_traveler_is_redirected_away_from_the_agency_dashboard_capacity_endpoint(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+
+        $response = $this->actingAs($traveler)->get(route('agency.dashboard.capacity'));
 
         $response->assertRedirect(route('dashboard', ['lang' => 'en']));
     }

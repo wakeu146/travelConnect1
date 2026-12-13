@@ -302,8 +302,8 @@
                 @csrf
                 @method('DELETE')
                 <p class="max-w-2xl text-sm admin-muted">{{ __('messages.admin_agencies.delete_help') }}</p>
-                <button type="submit" class="inline-flex min-h-10 shrink-0 items-center justify-center border border-rose-500/50 bg-rose-500/5 px-4 py-2 text-sm font-semibold text-rose-800 transition hover:border-rose-600 hover:bg-rose-500/15 hover:text-rose-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 dark:border-rose-400/50 dark:text-rose-200 dark:hover:border-rose-300 dark:hover:bg-rose-400/20 dark:hover:text-rose-100 dark:focus-visible:outline-rose-300">
-                    {{ __('messages.admin_agencies.permanently_delete') }}
+                <button type="submit" class="admin-icon-button flex h-9 w-9 shrink-0 items-center justify-center border border-rose-500/50 bg-rose-500/5 text-rose-800 transition hover:border-rose-600 hover:bg-rose-500/15 hover:text-rose-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 dark:border-rose-400/50 dark:text-rose-200 dark:hover:border-rose-300 dark:hover:bg-rose-400/20 dark:hover:text-rose-100 dark:focus-visible:outline-rose-300" aria-label="{{ __('messages.admin_agencies.permanently_delete') }}" title="{{ __('messages.admin_agencies.permanently_delete') }}">
+                    <x-admin.icon name="trash" class="h-4 w-4" />
                 </button>
             </form>
         </section>

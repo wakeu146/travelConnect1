@@ -35,7 +35,9 @@
                 </div>
                 <form method="POST" action="{{ route('admin.catalogue.countries.destroy', ['country' => $country->id, 'lang' => app()->getLocale()]) }}">
                     @csrf @method('DELETE')
-                    <button class="inline-flex min-h-10 items-center border border-rose-500/50 px-4 py-2 text-sm font-semibold text-rose-800 dark:text-rose-200">{{ __('messages.admin_travel.remove_country') }}</button>
+                    <button type="submit" class="admin-icon-button flex h-9 w-9 items-center justify-center border border-rose-500/50 text-rose-800 transition hover:border-rose-600 hover:bg-rose-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-rose-200" aria-label="{{ __('messages.admin_travel.remove_country') }}" title="{{ __('messages.admin_travel.remove_country') }}">
+                        <x-admin.icon name="trash" class="h-4 w-4" />
+                    </button>
                 </form>
             </article>
         @empty

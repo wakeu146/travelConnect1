@@ -145,9 +145,17 @@
                 <button type="button" data-agency-theme-top class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#dbe3e5] text-[#607985] hover:border-[#e76f51] hover:text-[#e76f51]" aria-label="{{ __('messages.toggle_theme') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"></path></svg>
                 </button>
-                <div data-agency-language-switcher class="flex shrink-0 items-center rounded-lg border border-[#dbe3e5] p-1" aria-label="{{ __('messages.language') }}">
-                    <a data-lang-button href="{{ request()->fullUrlWithQuery(['lang' => 'en']) }}" class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold {{ app()->getLocale() === 'en' ? 'bg-[#173042] text-white' : 'agency-text-subtle' }}"><x-language-flag locale="en" />EN</a>
-                    <a data-lang-button href="{{ request()->fullUrlWithQuery(['lang' => 'fr']) }}" class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold {{ app()->getLocale() === 'fr' ? 'bg-[#173042] text-white' : 'agency-text-subtle' }}"><x-language-flag locale="fr" />FR</a>
+                <div class="relative">
+                    <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center border border-[#dbe3e5] text-[#607985] transition hover:border-[#e76f51] hover:text-[#e76f51]" aria-label="{{ __('messages.admin_nav.select_language') }}" aria-controls="agency-language-menu" aria-haspopup="true" aria-expanded="false" data-agency-popover-toggle="agency-language-menu">
+                        <x-admin.icon name="languages" class="h-5 w-5" />
+                    </button>
+                    <section id="agency-language-menu" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-52 border p-2 shadow-xl" aria-label="{{ __('messages.language') }}" data-agency-popover>
+                        <p class="agency-text-subtle px-3 py-2 text-xs font-bold uppercase tracking-[.12em]">{{ __('messages.language') }}</p>
+                        <div class="grid gap-1" role="group" aria-label="{{ __('messages.admin_nav.select_language') }}">
+                            <a data-lang-button lang="en" href="{{ request()->fullUrlWithQuery(['lang' => 'en']) }}" aria-label="{{ __('messages.admin_nav.switch_language_to_english') }}" aria-current="{{ app()->getLocale() === 'en' ? 'true' : 'false' }}" class="inline-flex items-center gap-3 px-3 py-2.5 text-sm {{ app()->getLocale() === 'en' ? 'agency-text-primary font-bold' : 'agency-text-subtle font-semibold hover:bg-[#f7f8f6] hover:text-[#173042]' }}"><x-language-flag locale="en" /><span>English</span>@if (app()->getLocale() === 'en')<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="agency-accent-text ml-auto h-4 w-4" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>@endif</a>
+                            <a data-lang-button lang="fr" href="{{ request()->fullUrlWithQuery(['lang' => 'fr']) }}" aria-label="{{ __('messages.admin_nav.switch_language_to_french') }}" aria-current="{{ app()->getLocale() === 'fr' ? 'true' : 'false' }}" class="inline-flex items-center gap-3 px-3 py-2.5 text-sm {{ app()->getLocale() === 'fr' ? 'agency-text-primary font-bold' : 'agency-text-subtle font-semibold hover:bg-[#f7f8f6] hover:text-[#173042]' }}"><x-language-flag locale="fr" /><span>Français</span>@if (app()->getLocale() === 'fr')<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="agency-accent-text ml-auto h-4 w-4" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>@endif</a>
+                        </div>
+                    </section>
                 </div>
                 <div class="relative">
                     <button type="button" aria-label="{{ __('messages.notifications') }}" aria-controls="agency-notifications" aria-expanded="false" data-agency-popover-toggle="agency-notifications" class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#dbe3e5] bg-white text-[#607985] transition hover:border-[#e76f51] hover:text-[#e76f51]">
@@ -303,26 +311,90 @@
             link.addEventListener('click', () => setSidebar(false));
         });
         document.querySelector('[data-agency-search]')?.addEventListener('submit', () => setPageLoading(true));
-        const agencyPopoverToggle = document.querySelector('[data-agency-popover-toggle]');
-        const agencyPopover = document.getElementById(agencyPopoverToggle?.dataset.agencyPopoverToggle ?? '');
-        const closeAgencyNotifications = () => {
-            agencyPopover?.classList.add('hidden');
-            agencyPopoverToggle?.setAttribute('aria-expanded', 'false');
+        const capacityPanel = document.querySelector('[data-agency-capacity-url]');
+        let isRefreshingCapacity = false;
+        const refreshAgencyCapacity = async () => {
+            if (!capacityPanel || isRefreshingCapacity || document.visibilityState === 'hidden') return;
+
+            isRefreshingCapacity = true;
+
+            try {
+                const response = await fetch(capacityPanel.dataset.agencyCapacityUrl, {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Capacity refresh failed with status ${response.status}.`);
+                }
+
+                const payload = await response.json();
+                if (!Array.isArray(payload.departures)) {
+                    throw new TypeError('Capacity refresh response did not include departures.');
+                }
+
+                payload.departures.forEach((departure) => {
+                    const capacityItem = Array.from(capacityPanel.querySelectorAll('[data-dashboard-capacity-id]'))
+                        .find((item) => item.dataset.dashboardCapacityId === String(departure.availability_id));
+                    if (!capacityItem) return;
+
+                    if (
+                        !Number.isInteger(departure.remaining_capacity)
+                        || !Number.isInteger(departure.reserved_travelers)
+                        || !Number.isInteger(departure.occupancy_percent)
+                        || !Number.isInteger(departure.booking_count)
+                        || typeof departure.seats_left_label !== 'string'
+                        || typeof departure.reserved_seats_label !== 'string'
+                    ) {
+                        throw new TypeError('Capacity refresh response included invalid departure data.');
+                    }
+
+                    capacityItem.querySelector('[data-capacity-seats-left]').textContent = departure.seats_left_label;
+                    capacityItem.querySelector('[data-capacity-reserved]').textContent = departure.reserved_seats_label;
+                    capacityItem.querySelector('[data-capacity-occupancy]').textContent = departure.occupancy_percent;
+                    capacityItem.querySelector('[data-capacity-booking-count]').textContent = departure.booking_count;
+                    capacityItem.querySelector('[data-capacity-progress]').style.width = `${departure.occupancy_percent}%`;
+                });
+            } catch (error) {
+                console.error('Unable to refresh agency departure capacity.', error);
+            } finally {
+                isRefreshingCapacity = false;
+            }
         };
-        agencyPopoverToggle?.addEventListener('click', () => {
-            const isOpen = agencyPopoverToggle.getAttribute('aria-expanded') === 'true';
-            agencyPopover?.classList.toggle('hidden', isOpen);
-            agencyPopoverToggle.setAttribute('aria-expanded', String(!isOpen));
+        if (capacityPanel) {
+            window.setInterval(refreshAgencyCapacity, 15000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') refreshAgencyCapacity();
+            });
+        }
+        const agencyPopoverToggles = Array.from(document.querySelectorAll('[data-agency-popover-toggle]'));
+        const closeAgencyPopovers = (except = null) => {
+            agencyPopoverToggles.forEach((toggle) => {
+                if (toggle === except) return;
+                document.getElementById(toggle.dataset.agencyPopoverToggle)?.classList.add('hidden');
+                toggle.setAttribute('aria-expanded', 'false');
+            });
+        };
+        agencyPopoverToggles.forEach((toggle) => {
+            toggle.addEventListener('click', () => {
+                const popover = document.getElementById(toggle.dataset.agencyPopoverToggle);
+                const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+                closeAgencyPopovers(toggle);
+                popover?.classList.toggle('hidden', isOpen);
+                toggle.setAttribute('aria-expanded', String(!isOpen));
+            });
         });
         document.addEventListener('click', (event) => {
             if (event.target instanceof Element && !event.target.closest('[data-agency-popover-toggle], [data-agency-popover]')) {
-                closeAgencyNotifications();
+                closeAgencyPopovers();
             }
         });
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && agencyPopoverToggle?.getAttribute('aria-expanded') === 'true') {
-                closeAgencyNotifications();
-                agencyPopoverToggle.focus();
+            const openToggle = agencyPopoverToggles.find((toggle) => toggle.getAttribute('aria-expanded') === 'true');
+            if (event.key === 'Escape' && openToggle) {
+                closeAgencyPopovers();
+                openToggle.focus();
             }
         });
 

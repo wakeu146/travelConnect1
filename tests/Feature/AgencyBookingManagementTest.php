@@ -71,7 +71,7 @@ class AgencyBookingManagementTest extends TestCase
     public function test_traveler_can_book_a_published_package_with_valid_capacity(): void
     {
         Mail::fake();
-        $agency = Agency::factory()->create();
+        $agency = Agency::factory()->create(['verification_status' => 'verified']);
         $package = Package::factory()->create([
             'agency_id' => $agency->id,
             'status' => PackageStatus::PUBLISHED,
@@ -133,6 +133,74 @@ class AgencyBookingManagementTest extends TestCase
                     && $mail->bookingUrl === $expectedUrl;
             },
         );
+
+        $capacityResponse = $this->actingAs($agency->owner)->getJson(route('agency.dashboard.capacity'));
+
+        $capacityResponse->assertOk()
+            ->assertJsonPath('departures.0.availability_id', $availability->id)
+            ->assertJsonPath('departures.0.remaining_capacity', 8)
+            ->assertJsonPath('departures.0.reserved_travelers', 2)
+            ->assertJsonPath('departures.0.occupancy_percent', 20)
+            ->assertJsonPath('departures.0.booking_count', 1)
+            ->assertJsonPath('departures.0.seats_left_label', __('messages.seats_left', ['count' => 8]))
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
+
+        $booking = Booking::query()->where('user_id', $traveler->id)->firstOrFail();
+        $this->actingAs($agency->owner)
+            ->patch(route('agency.bookings.confirm', ['booking' => $booking->id]))
+            ->assertRedirect(route('agency.bookings.show', ['booking' => $booking->id]));
+        $this->assertSame('confirmed', $booking->fresh()->status->value);
+
+        $confirmedCapacityResponse = $this->actingAs($agency->owner)->getJson(route('agency.dashboard.capacity'));
+        $confirmedCapacityResponse->assertOk()
+            ->assertJsonPath('departures.0.remaining_capacity', 8)
+            ->assertJsonPath('departures.0.reserved_travelers', 2)
+            ->assertJsonPath('departures.0.occupancy_percent', 20)
+            ->assertJsonPath('departures.0.booking_count', 1);
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.dashboard'))
+            ->assertSee('data-dashboard-capacity-id="'.$availability->id.'"', false)
+            ->assertSeeTextInOrder([
+                __('messages.seats_left', ['count' => 8]),
+                __('messages.reserved_seats_of_capacity', ['reserved' => 2, 'capacity' => 10]),
+                __('messages.occupancy'),
+                '20%',
+                __('messages.active_bookings'),
+                '1',
+            ]);
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.availability.index'))
+            ->assertSeeTextInOrder([
+                __('messages.confirmed_travelers'),
+                '2',
+                __('messages.pending_travelers'),
+                '0',
+                __('messages.remaining_capacity'),
+                '8',
+                __('messages.occupancy'),
+                '20%',
+                __('messages.relevant_bookings'),
+                '1',
+            ]);
+
+        $this->actingAs($agency->owner)
+            ->get(route('agency.bookings.show', ['booking' => $booking->id]))
+            ->assertSeeTextInOrder([
+                __('messages.confirmed_travelers'),
+                '2',
+                __('messages.pending_travelers'),
+                '0',
+                __('messages.remaining_capacity'),
+                '8',
+                __('messages.occupancy'),
+                '20%',
+            ]);
+
+        $this->actingAs($traveler)
+            ->get(route('account.packages.show', ['package' => $package->id]))
+            ->assertSeeText(__('messages.capacity').': 10');
     }
 
     public function test_over_capacity_booking_is_rejected_and_price_is_snapshotted(): void

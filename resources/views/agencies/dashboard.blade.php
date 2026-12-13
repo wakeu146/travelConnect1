@@ -158,7 +158,7 @@
                 </div>
 
                 <div class="mt-10 grid gap-8 xl:grid-cols-[1.05fr_.95fr]">
-                    <section class="agency-panel rounded-2xl border p-6 shadow-sm">
+                    <section data-agency-capacity-url="{{ route('agency.dashboard.capacity', ['lang' => app()->getLocale()]) }}" class="agency-panel rounded-2xl border p-6 shadow-sm">
                         <div class="flex items-center justify-between gap-4">
                             <div>
                                 <p class="agency-accent-text text-xs font-bold uppercase tracking-[.18em]">{{ __('messages.needs_attention') }}</p>
@@ -198,20 +198,20 @@
                                     $occupancy = (int) ($item['capacity_snapshot']['occupancy_percent'] ?? round(($used / $capacity) * 100));
                                     $barWidth = max(0, min(100, $occupancy));
                                 @endphp
-                                <div class="agency-panel-muted rounded-xl border p-4">
+                                <div class="agency-panel-muted rounded-xl border p-4" data-dashboard-capacity-id="{{ $availability->id }}">
                                     <div class="flex items-center justify-between gap-3">
                                         <div>
                                             <p class="agency-text-primary text-sm font-bold">{{ $package->title }}</p>
                                             <p class="agency-text-subtle mt-1 text-xs">{{ $availability->departure_date ? $availability->departure_date->translatedFormat('d M Y') : __('messages.next_departure') }}</p>
                                         </div>
-                                        <span class="agency-pill agency-pill-neutral rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.15em]">{{ __('messages.seats_left', ['count' => $remaining]) }}</span>
+                                        <span data-capacity-seats-left class="agency-pill agency-pill-neutral rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.15em]">{{ __('messages.seats_left', ['count' => $remaining]) }}</span>
                                     </div>
                                     <div class="agency-progress-track mt-3 h-2.5 overflow-hidden rounded-full">
-                                        <div class="agency-progress-bar h-full rounded-full" style="width: {{ $barWidth }}%"></div>
+                                        <div data-capacity-progress class="agency-progress-bar h-full rounded-full" style="width: {{ $barWidth }}%"></div>
                                     </div>
                                     <div class="agency-text-subtle mt-3 flex flex-wrap justify-between gap-2 text-xs">
-                                        <span>{{ __('messages.reserved_seats_of_capacity', ['reserved' => $used, 'capacity' => $capacity]) }}</span>
-                                        <span>{{ __('messages.occupancy') }} {{ $occupancy }}% · {{ __('messages.active_bookings') }} {{ $item['capacity_snapshot']['booking_count'] ?? 0 }}</span>
+                                        <span data-capacity-reserved>{{ __('messages.reserved_seats_of_capacity', ['reserved' => $used, 'capacity' => $capacity]) }}</span>
+                                        <span>{{ __('messages.occupancy') }} <span data-capacity-occupancy>{{ $occupancy }}</span>% · {{ __('messages.active_bookings') }} <span data-capacity-booking-count>{{ $item['capacity_snapshot']['booking_count'] ?? 0 }}</span></span>
                                     </div>
                                 </div>
                             @empty

@@ -53,29 +53,45 @@
                 </form>
 
                 <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
-                    <div class="admin-language-switch flex h-9 items-center gap-0.5 rounded-lg border p-0.5" role="group" aria-label="{{ __('messages.admin_nav.select_language') }}">
+                    <div class="relative">
                         <button
                             type="button"
-                            lang="en"
-                            aria-label="{{ __('messages.admin_nav.switch_language_to_english') }}"
-                            aria-pressed="{{ app()->getLocale() === 'en' ? 'true' : 'false' }}"
-                            class="admin-language-button inline-flex h-7 min-w-10 items-center justify-center gap-1 rounded-md px-1.5 text-xs font-bold sm:px-2"
-                            data-admin-locale="en"
+                            class="admin-icon-button flex h-9 w-9 items-center justify-center border"
+                            aria-label="{{ __('messages.admin_nav.select_language') }}"
+                            aria-controls="admin-language-menu"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            data-admin-popover-toggle="admin-language-menu"
                         >
-                            <x-language-flag locale="en" />
-                            <span>EN</span>
+                            <x-admin.icon name="languages" class="h-4.5 w-4.5" />
                         </button>
-                        <button
-                            type="button"
-                            lang="fr"
-                            aria-label="{{ __('messages.admin_nav.switch_language_to_french') }}"
-                            aria-pressed="{{ app()->getLocale() === 'fr' ? 'true' : 'false' }}"
-                            class="admin-language-button inline-flex h-7 min-w-10 items-center justify-center gap-1 rounded-md px-1.5 text-xs font-bold sm:px-2"
-                            data-admin-locale="fr"
-                        >
-                            <x-language-flag locale="fr" />
-                            <span>FR</span>
-                        </button>
+                        <section id="admin-language-menu" class="admin-popover absolute right-0 top-full z-50 mt-2 hidden w-52 border p-2 shadow-xl" aria-label="{{ __('messages.language') }}" data-admin-popover>
+                            <p class="px-3 py-2 text-xs font-bold uppercase tracking-[.12em] admin-muted">{{ __('messages.language') }}</p>
+                            <div class="grid gap-1" role="group" aria-label="{{ __('messages.admin_nav.select_language') }}">
+                                <button
+                                    type="button"
+                                    lang="en"
+                                    aria-label="{{ __('messages.admin_nav.switch_language_to_english') }}"
+                                    aria-pressed="{{ app()->getLocale() === 'en' ? 'true' : 'false' }}"
+                                    class="admin-language-button inline-flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold"
+                                    data-admin-locale="en"
+                                >
+                                    <x-language-flag locale="en" />
+                                    <span>English</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    lang="fr"
+                                    aria-label="{{ __('messages.admin_nav.switch_language_to_french') }}"
+                                    aria-pressed="{{ app()->getLocale() === 'fr' ? 'true' : 'false' }}"
+                                    class="admin-language-button inline-flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold"
+                                    data-admin-locale="fr"
+                                >
+                                    <x-language-flag locale="fr" />
+                                    <span>Français</span>
+                                </button>
+                            </div>
+                        </section>
                     </div>
 
                     <button

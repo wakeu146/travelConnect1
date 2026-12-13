@@ -352,6 +352,7 @@ Route::view('/login-successful', 'auth.success')
     ->name('auth.success');
 Route::middleware(['auth', 'agency-owner', PreventAuthenticatedWorkspaceCaching::class])->prefix('agency')->name('agency.')->group(function () {
     Route::get('/dashboard', [AgencyController::class, 'dashboard'])->name('dashboard');
+    Route::get('/dashboard/capacity', [AgencyController::class, 'dashboardCapacity'])->name('dashboard.capacity');
     Route::get('/profile', [AgencyController::class, 'profile'])->name('profile');
     Route::put('/profile', [AgencyController::class, 'updateProfile'])->name('settings.update');
     Route::post('/documents', [AgencyController::class, 'storeDocument'])->name('documents.store');
