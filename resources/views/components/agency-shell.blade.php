@@ -59,9 +59,9 @@
             <div data-agency-brand class="flex min-w-0 items-center">
                 <x-brand-logo variant="both" class="h-8 w-auto shrink-0 sm:h-10" />
             </div>
-            <button type="button" data-agency-expand class="hidden h-9 w-9 items-center justify-center rounded-lg text-[#607985] hover:bg-[#f1f6f4]" aria-label="{{ __('messages.expand_navigation') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="m9 5 6 7-6 7"/></svg></button>
-            <button type="button" data-agency-collapse class="hidden h-9 w-9 items-center justify-center rounded-lg text-[#607985] hover:bg-[#f1f6f4] lg:flex" aria-label="{{ __('messages.collapse_navigation') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="m15 5-6 7 6 7"/></svg></button>
-            <button type="button" data-agency-close class="flex h-9 w-9 items-center justify-center rounded-lg text-[#607985] hover:bg-[#f1f6f4] lg:hidden" aria-label="{{ __('messages.close_navigation') }}">
+            <button type="button" data-agency-expand class="hidden h-9 w-9 items-center justify-center text-[#607985] hover:bg-[#f1f6f4]" aria-label="{{ __('messages.expand_navigation') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="m9 5 6 7-6 7"/></svg></button>
+            <button type="button" data-agency-collapse class="hidden h-9 w-9 items-center justify-center text-[#607985] hover:bg-[#f1f6f4] lg:flex" aria-label="{{ __('messages.collapse_navigation') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="m15 5-6 7 6 7"/></svg></button>
+            <button type="button" data-agency-close class="flex h-9 w-9 items-center justify-center text-[#607985] hover:bg-[#f1f6f4] lg:hidden" aria-label="{{ __('messages.close_navigation') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
         </div>
@@ -81,7 +81,7 @@
                     @endphp
                     <a href="{{ route($item['route'], ['lang' => app()->getLocale()]) }}"
                        title="{{ $item['label'] }}"
-                              class="agency-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {{ $isActive ? 'is-active' : '' }}"
+                              class="agency-nav-link flex items-center gap-3 px-3 py-3 text-sm font-semibold transition {{ $isActive ? 'is-active' : '' }}"
                               @if ($isActive) aria-current="page" @endif
                        data-agency-nav-link
                        data-agency-nav-path="{{ parse_url(route($item['route'], ['lang' => app()->getLocale()]), PHP_URL_PATH) }}"
@@ -109,7 +109,7 @@
                     <p data-agency-label class="truncate text-xs text-[#607985]">{{ $brandName }}</p>
                 </div>
             </div>
-            <form action="{{ route('logout') }}" method="POST" class="agency-sidebar-logout mt-4">@csrf<button type="submit" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#607985] hover:bg-[#fff1ed] hover:text-[#e76f51]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M10 5H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h5M13 8l4 4-4 4M8 12h9"/></svg><span data-agency-label>{{ __('messages.logout') }}</span></button></form>
+            <form action="{{ route('logout') }}" method="POST" class="agency-sidebar-logout mt-4">@csrf<button type="submit" class="flex w-full items-center gap-3 px-3 py-2.5 text-sm font-semibold text-[#607985] hover:bg-[#fff1ed] hover:text-[#e76f51]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M10 5H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h5M13 8l4 4-4 4M8 12h9"/></svg><span data-agency-label>{{ __('messages.logout') }}</span></button></form>
         </div>
     </aside>
 
@@ -118,11 +118,11 @@
     <div data-agency-main class="min-w-0 w-full max-w-full lg:pl-72">
         <header data-agency-topbar class="sticky top-0 z-30 border-b border-[#e4e9e7] bg-white/95 px-5 py-4 backdrop-blur sm:px-8">
             <div class="flex flex-wrap items-center gap-3 lg:flex-nowrap lg:gap-4">
-                <button type="button" data-agency-open class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#dbe3e5] text-[#173042] lg:hidden" aria-label="{{ __('messages.open_navigation') }}">
+                <button type="button" data-agency-open class="flex h-10 w-10 items-center justify-center border border-[#dbe3e5] text-[#173042] lg:hidden" aria-label="{{ __('messages.open_navigation') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
                 <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-                    <span class="agency-panel-muted flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-sm font-bold sm:h-10 sm:w-10">
+                    <span class="agency-panel-muted flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border text-sm font-bold sm:h-10 sm:w-10">
                         @if ($agency?->logoUrl())
                             <img src="{{ $agency->logoUrl() }}" alt="{{ __('messages.agency_logo_alt', ['name' => $brandName]) }}" class="h-full w-full object-cover">
                         @else
@@ -134,7 +134,7 @@
                         <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                             <h1 class="truncate text-sm font-bold text-[#173042] sm:text-lg">{{ $brandName }}</h1>
                             @if ($verificationStatus)
-                                <span class="agency-pill agency-pill-{{ $verificationTone }} rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-[.1em]">{{ __('messages.agency_verification_status_'.$verificationStatus) }}</span>
+                                <span class="agency-pill agency-pill-{{ $verificationTone }} px-2 py-0.5 text-[9px] font-bold uppercase tracking-[.1em]">{{ __('messages.agency_verification_status_'.$verificationStatus) }}</span>
                             @endif
                         </div>
                     </div>
@@ -148,7 +148,7 @@
                     </button>
                 </form>
                 <div class="ml-auto flex shrink-0 items-center gap-2">
-                <button type="button" data-agency-theme-top class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#dbe3e5] text-[#607985] hover:border-[#e76f51] hover:text-[#e76f51]" aria-label="{{ __('messages.toggle_theme') }}">
+                <button type="button" data-agency-theme-top class="flex h-10 w-10 items-center justify-center border border-[#dbe3e5] text-[#607985] hover:border-[#e76f51] hover:text-[#e76f51]" aria-label="{{ __('messages.toggle_theme') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"></path></svg>
                 </button>
                 <div class="relative">
@@ -164,7 +164,7 @@
                     </section>
                 </div>
                 <div class="relative">
-                    <button type="button" aria-label="{{ __('messages.notifications') }}" aria-controls="agency-notifications" aria-expanded="false" data-agency-popover-toggle="agency-notifications" class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#dbe3e5] bg-white text-[#607985] transition hover:border-[#e76f51] hover:text-[#e76f51]">
+                    <button type="button" aria-label="{{ __('messages.notifications') }}" aria-controls="agency-notifications" aria-expanded="false" data-agency-popover-toggle="agency-notifications" class="relative flex h-10 w-10 shrink-0 items-center justify-center border border-[#dbe3e5] bg-white text-[#607985] transition hover:border-[#e76f51] hover:text-[#e76f51]">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>
                         @if ($agencyUnreadNotificationCount > 0)
                             <span data-agency-notification-count="{{ $agencyUnreadNotificationCount }}" class="absolute -right-1.5 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#e76f51] px-1 text-[10px] font-bold text-white">

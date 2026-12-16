@@ -47,6 +47,8 @@
                     </div>
                 </dl>
 
+                <x-custom-booking-quote :booking="$booking" />
+
                 @if ($booking->notes)
                     <div class="mt-8 rounded-xl bg-[#f7f8f6] p-4">
                         <p class="text-xs font-bold uppercase tracking-[.18em] text-[#607985]">Notes</p>

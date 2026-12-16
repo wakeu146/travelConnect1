@@ -99,6 +99,7 @@
                         <div class="border border-[#e7eceb] p-4"><dt class="text-xs font-semibold text-[#607985]">{{ __('messages.payment') }}</dt><dd class="mt-1 font-bold">{{ __('messages.payment_status_'.$booking->payment_status->value) }}</dd></div>
                         <div class="border border-[#e7eceb] p-4"><dt class="text-xs font-semibold text-[#607985]">{{ __('messages.booking_expiry_deadline') }}</dt><dd class="mt-1 font-bold">{{ $booking->expires_at ? $booking->expires_at->translatedFormat('d M Y, H:i').' '.$booking->expires_at->format('T') : __('messages.not_available') }}</dd></div>
                     </dl>
+                    <x-custom-booking-quote :booking="$booking" />
                     @if ($booking->notes)
                         <div class="border border-[#e7eceb] p-4"><h3 class="text-xs font-semibold text-[#607985]">{{ __('messages.notes') }}</h3><p class="mt-1 whitespace-pre-line text-sm">{{ $booking->notes }}</p></div>
                     @endif

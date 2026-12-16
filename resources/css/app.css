@@ -226,7 +226,6 @@ html {
 [data-agency-shell] .agency-panel-elevated,
 [data-agency-shell] .agency-kpi,
 [data-account-shell] .dashboard-panel,
-[data-account-shell] [data-profile-dropdown],
 [data-agency-shell] .agency-panel-muted,
 [data-agency-shell] .agency-empty-state,
 [data-account-shell] [data-account-sidebar],
@@ -469,8 +468,6 @@ body.dashboard-dark [data-account-shell] {
 }
 
 [data-account-shell] [data-account-sidebar] .account-logout:hover,
-[data-account-shell] [data-profile-menu] a:hover,
-[data-account-shell] [data-profile-menu] button:hover,
 [data-account-shell] [data-account-main] header a[href*="settings"]:hover {
     border-color: var(--account-accent) !important;
     color: var(--account-accent) !important;
@@ -1375,10 +1372,6 @@ input:not([type='checkbox']):not([type='radio']) {
     color: #f5f7f5;
 }
 
-.dashboard-dark [data-account-sidebar] [data-profile-trigger]:hover {
-    background-color: transparent;
-}
-
 .dashboard-dark .account-logout:hover {
     border-color: #f29a83;
     background-color: #4a2d2a;
@@ -1396,8 +1389,7 @@ input:not([type='checkbox']):not([type='radio']) {
     border-color: #31515d;
 }
 
-.dashboard-dark .dashboard-panel,
-.dashboard-dark [data-profile-dropdown] {
+.dashboard-dark .dashboard-panel {
     background: #173042;
     border-color: #31515d;
 }

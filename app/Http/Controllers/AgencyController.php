@@ -23,6 +23,8 @@ use App\Services\ConversationService;
 use App\Services\CountryCatalogueSynchronizer;
 use App\Services\UserLoginSecurityService;
 use App\Services\UserSecurityNotificationService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -879,34 +881,65 @@ class AgencyController extends Controller
             ->with('status', __('messages.package_duplicated', ['title' => $duplicate->title]));
     }
 
-    public function indexPackages(Request $request): View
+    public function indexPackages(Request $request, BookingService $bookingService): View
     {
         $agency = $this->currentAgency();
-        $status = $request->query('status');
-        $search = trim((string) $request->query('search', ''));
+        $statusQuery = $request->query('status');
+        $validStatuses = array_map(fn (PackageStatus $packageStatus): string => $packageStatus->value, PackageStatus::cases());
+        $status = is_string($statusQuery) && in_array($statusQuery, $validStatuses, true) ? $statusQuery : '';
+        $searchQuery = $request->query('search', '');
+        $search = is_string($searchQuery) ? trim($searchQuery) : '';
+        $upcomingDepartures = fn (Builder|HasMany $query): Builder|HasMany => $query
+            ->where('status', 'active')
+            ->whereDate('departure_date', '>', today()->toDateString());
 
-        $packages = $agency->packages()
-            ->when($status && in_array($status, array_map(fn ($item) => $item->value, PackageStatus::cases()), true), fn ($query) => $query->where('status', $status))
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($query) use ($search): void {
+        $agencyPackages = $agency->packages()
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
                     $query->where('title', 'like', "%{$search}%")
                         ->orWhere('summary', 'like', "%{$search}%")
                         ->orWhere('destination', 'like', "%{$search}%");
                 });
-            })
+            });
+        $statusCounts = (clone $agencyPackages)
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status')
+            ->map(fn (int|string $count): int => (int) $count);
+
+        $packages = (clone $agencyPackages)
+            ->when($status !== '', fn (Builder $query): Builder => $query->where('status', $status))
             ->with('images')
-            ->withCount(['images', 'bookings', 'availabilities as upcoming_departures_count' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())])
+            ->with(['availabilities' => $upcomingDepartures])
+            ->withCount(['images', 'bookings', 'availabilities as upcoming_departures_count' => $upcomingDepartures])
             ->withSum(['bookings as travelers_booked' => fn ($query) => $query->reservesCapacity()], 'traveler_count')
             ->orderByDesc('updated_at')
             ->paginate(10)
             ->appends($request->query());
+        $capacitySnapshots = $bookingService->capacitySnapshots(
+            $packages->getCollection()->flatMap(fn (Package $package): Collection => $package->availabilities)
+        );
+        $packageCapacities = $packages->getCollection()->mapWithKeys(function (Package $package) use ($capacitySnapshots): array {
+            $packageSnapshots = $capacitySnapshots->only($package->availabilities->modelKeys());
+            $capacity = (int) $packageSnapshots->sum('capacity');
+            $reservedTravelers = (int) $packageSnapshots->sum('reserved_travelers');
+
+            return [$package->id => [
+                'capacity' => $capacity,
+                'reserved_travelers' => $reservedTravelers,
+                'remaining_capacity' => (int) $packageSnapshots->sum('remaining_capacity'),
+                'occupancy_percent' => $capacity > 0 ? (int) round(($reservedTravelers / $capacity) * 100) : 0,
+            ]];
+        });
 
         return view('agencies.packages.index', [
             'agency' => $agency,
             'packages' => $packages,
+            'packageCapacities' => $packageCapacities,
             'search' => $search,
             'status' => $status,
-            'statusCounts' => $agency->packages()->selectRaw('status, COUNT(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status'),
+            'statusCounts' => $statusCounts,
+            'totalPackageCount' => $statusCounts->sum(),
         ]);
     }
 

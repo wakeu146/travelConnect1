@@ -52,18 +52,26 @@ class AgencyOperationsController extends Controller
     public function inquiries(Request $request): View
     {
         $agency = $this->currentAgency();
-        $search = trim((string) $request->query('search', ''));
-        $status = $request->query('status');
+        $searchQuery = $request->query('search', '');
+        $search = is_string($searchQuery) ? trim($searchQuery) : '';
         $validStatuses = ['open', 'responded', 'closed'];
-
-        $inquiries = $agency->inquiries()
-            ->with('user:id,name,profile_photo_path')
+        $statusQuery = $request->query('status');
+        $status = is_string($statusQuery) && in_array($statusQuery, $validStatuses, true) ? $statusQuery : '';
+        $agencyInquiries = $agency->inquiries()
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
                 $query->where('subject', 'like', "%{$search}%")
                     ->orWhere('message', 'like', "%{$search}%")
                     ->orWhereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', "%{$search}%"));
-            }))
-            ->when($status && in_array($status, $validStatuses, true), fn ($query) => $query->where('status', $status))
+            }));
+        $inquiryCounts = (clone $agencyInquiries)
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status')
+            ->map(fn (int|string $count): int => (int) $count);
+
+        $inquiries = (clone $agencyInquiries)
+            ->with('user:id,name,profile_photo_path')
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
             ->latest()
             ->paginate(20)
             ->appends($request->query());
@@ -72,7 +80,9 @@ class AgencyOperationsController extends Controller
             'agency' => $agency,
             'inquiries' => $inquiries,
             'search' => $search,
-            'status' => $status ?? '',
+            'status' => $status,
+            'inquiryCounts' => $inquiryCounts,
+            'totalInquiryCount' => $inquiryCounts->sum(),
         ]);
     }
 
