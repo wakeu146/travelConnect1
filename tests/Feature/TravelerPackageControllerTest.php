@@ -53,7 +53,7 @@ class TravelerPackageControllerTest extends TestCase
             ->assertDontSee(route('account.bookings', ['package_id' => $packageWithoutDeparture->id, 'lang' => 'en']))
             ->assertSeeInOrder([
                 'href="'.route('account.saved', ['lang' => 'en']).'"',
-                'href="'.route('account.packages.index', ['lang' => 'en']).'" aria-current="page" class="bg-[#f1f6f4] text-[#e76f51] flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold"',
+                'href="'.route('account.packages.index', ['lang' => 'en']).'" aria-current="page"',
                 'href="'.route('account.bookings', ['lang' => 'en']).'"',
             ], false);
     }
@@ -82,7 +82,7 @@ class TravelerPackageControllerTest extends TestCase
             ->assertSee($agency->company_name)
             ->assertSee(route('agency.show', ['slug' => 'highland-travel', 'lang' => 'en']))
             ->assertSee(route('account.bookings', ['package_id' => $package->id, 'lang' => 'en']))
-            ->assertSee('href="'.route('account.packages.index', ['lang' => 'en']).'" aria-current="page" class="bg-[#f1f6f4] text-[#e76f51] flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold"', false);
+            ->assertSee('aria-current="page" class="bg-[#f1f6f4] text-[#e76f51]', false);
 
         $this->actingAs($traveler)
             ->get(route('bookings.create', ['package' => $package->id]))

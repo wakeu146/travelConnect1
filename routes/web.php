@@ -21,6 +21,7 @@ use App\Http\Controllers\TravelerConversationController;
 use App\Http\Controllers\TravelerCustomRequestController;
 use App\Http\Controllers\TravelerIssueController;
 use App\Http\Controllers\TravelerNotificationController;
+use App\Http\Controllers\TravelerPackageController;
 use App\Http\Controllers\UserLoginConfirmationController;
 use App\Http\Middleware\PreventAuthenticatedWorkspaceCaching;
 use App\Models\Agency;

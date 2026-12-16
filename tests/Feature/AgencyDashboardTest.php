@@ -809,6 +809,10 @@ class AgencyDashboardTest extends TestCase
             ->assertSessionHas('inquiry_delete_status', 'The closed inquiry was deleted.');
         $this->assertDatabaseMissing('inquiries', ['id' => $inquiry->id]);
 
+        $inbox = $this->actingAs($agency->owner)->get(route('agency.inquiries.index'));
+        $inbox->assertOk()
+            ->assertSee('The closed inquiry was deleted.');
+
         $dashboard = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
         $dashboard->assertOk();
         $dashboard->assertDontSee('Closed request to remove');

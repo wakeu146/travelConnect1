@@ -6,27 +6,22 @@
             <p class="mt-3 text-sm text-[#607985]">{{ __('messages.my_bookings_intro') }}</p>
         </header>
 
-        <section class="mt-8 border border-[#e7eceb] bg-white p-5 shadow-sm sm:p-6">
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ __('messages.booking') }}</p>
-                    <h2 class="mt-2 text-2xl font-bold">{{ __('messages.book_this_package') }}</h2>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('account.custom-requests.index', ['lang' => app()->getLocale()]) }}" class="inline-flex items-center justify-center rounded-xl border border-[#dbe3e5] px-4 py-2.5 text-sm font-semibold text-[#173042] hover:border-[#e76f51] hover:text-[#e76f51]">{{ __('messages.custom_requests.my_requests') }}</a>
-                    <a href="{{ route('account.discover', ['lang' => app()->getLocale()]) }}" class="inline-flex items-center justify-center rounded-xl border border-[#dbe3e5] px-4 py-2.5 text-sm font-semibold text-[#173042] hover:border-[#e76f51] hover:text-[#e76f51]">{{ __('messages.discover_agencies') }}</a>
-                </div>
-            </div>
+        <section aria-labelledby="package-booking-title" class="mt-8 border border-[#e7eceb] bg-white p-5 shadow-sm sm:p-6">
+            <header>
+                <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ __('messages.booking') }}</p>
+                <h2 id="package-booking-title" class="mt-2 text-2xl font-bold">{{ __('messages.find_package_to_book') }}</h2>
+            </header>
 
             <form method="GET" action="{{ route('account.bookings', ['lang' => app()->getLocale()]) }}" class="mt-6 grid gap-4">
                 <label class="block">
                     <span class="block text-xs font-bold uppercase tracking-[.15em] text-[#607985]">{{ __('messages.destination_country') }}</span>
-                    <select name="country_id" class="mt-2 w-full border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm outline-none focus:border-[#e76f51]" onchange="this.form.submit()">
+                    <select name="country_id" aria-describedby="destination-country-booking-help" class="mt-2 w-full border border-[#dbe3e5] bg-[#f7f8f6] px-4 py-3 text-sm outline-none focus:border-[#e76f51]" onchange="this.form.submit()">
                         <option value="">{{ __('messages.select_destination_country') }}</option>
                         @foreach ($countries as $country)
                             <option value="{{ $country->id }}" @selected((string) ($selectedCountryId ?? '') === (string) $country->id)>{{ $country->name }}</option>
                         @endforeach
                     </select>
+                    <span id="destination-country-booking-help" class="mt-2 block text-sm leading-6 text-[#607985]">{{ __('messages.destination_country_booking_hint') }}</span>
                 </label>
             </form>
 
@@ -149,6 +144,14 @@
                 </div>
             @endif
         </section>
+
+        <nav aria-label="{{ __('messages.other_trip_options') }}" class="mt-8 flex flex-col gap-3 border-t border-[#e4e9e7] pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-sm font-semibold text-[#607985]">{{ __('messages.other_trip_options') }}</p>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('account.custom-requests.index', ['lang' => app()->getLocale()]) }}" class="inline-flex items-center justify-center border border-[#dbe3e5] bg-white px-4 py-2.5 text-sm font-semibold text-[#173042] transition hover:border-[#e76f51] hover:text-[#e76f51]">{{ __('messages.custom_requests.my_requests') }}</a>
+                <a href="{{ route('account.discover', ['lang' => app()->getLocale()]) }}" class="inline-flex items-center justify-center border border-[#dbe3e5] bg-white px-4 py-2.5 text-sm font-semibold text-[#173042] transition hover:border-[#e76f51] hover:text-[#e76f51]">{{ __('messages.discover_agencies') }}</a>
+            </div>
+        </nav>
 
         <section class="mt-10">
             <div class="mb-4 flex items-center justify-between gap-3">

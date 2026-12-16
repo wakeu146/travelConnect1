@@ -362,13 +362,18 @@ class TravelerDashboardTest extends TestCase
             'status' => PackageStatus::PUBLISHED,
         ]);
 
+        $packageUrl = route('account.packages.show', ['package' => $matchingPackage->id, 'lang' => 'en']);
+        $searchPage = $this->actingAs($traveler)->get(route('account.discover', [
+            'search' => 'Peru',
+            'type' => 'packages',
+        ]));
         $response = $this->actingAs($traveler)->getJson(route('discover.search', [
             'lang' => 'en',
             'search' => 'Peru',
         ]));
 
-        $packageUrl = route('agency.show', ['slug' => 'highland-routes', 'lang' => 'en']).'#package-'.$matchingPackage->id;
-
+        $searchPage->assertOk()
+            ->assertSee($packageUrl, false);
         $response->assertOk()
             ->assertJsonPath('count', 2)
             ->assertJsonCount(1, 'agencies')
@@ -557,7 +562,7 @@ class TravelerDashboardTest extends TestCase
             ->assertJsonPath('packages.0.agency', 'Japan Journeys')
             ->assertJsonPath(
                 'packages.0.url',
-                route('agency.show', ['slug' => 'japan-journeys', 'lang' => 'en']).'#package-'.$package->id,
+                route('account.packages.show', ['package' => $package->id, 'lang' => 'en']),
             );
     }
 
@@ -584,14 +589,14 @@ class TravelerDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Kyoto Spring Escape')
-            ->assertSee(route('agency.show', ['slug' => 'japan-journeys', 'lang' => 'en']).'#package-'.$package->id, false)
+            ->assertSee(route('account.packages.show', ['package' => $package->id, 'lang' => 'en']), false)
             ->assertSee('data-search-filter="packages" aria-pressed="true"', false)
             ->assertSee('data-search-group="packages"', false)
             ->assertDontSee('data-search-group="agencies"', false);
 
         $this->followingRedirects()
-            ->get(route('agency.show', ['slug' => 'japan-journeys', 'lang' => 'en']))
-            ->assertSee('id="package-'.$package->id.'"', false);
+            ->get(route('account.packages.show', ['package' => $package->id, 'lang' => 'en']))
+            ->assertSee($package->title);
     }
 
     public function test_search_rejects_an_unknown_result_category(): void

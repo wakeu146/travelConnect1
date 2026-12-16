@@ -555,14 +555,14 @@ body.dashboard-dark [data-account-shell] {
 [data-agency-shell] .delete-icon-button,
 [data-account-shell] .delete-icon-button {
     display: inline-flex;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2rem;
+    height: 2rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid color-mix(in srgb, var(--agency-danger, var(--account-danger)) 35%, var(--agency-border, var(--account-border)));
-    border-radius: 0.5rem;
-    background-color: var(--agency-danger-soft, var(--account-danger-soft));
+    border: 1px solid var(--agency-border-strong, var(--account-border-strong));
+    border-radius: 0;
+    background-color: var(--agency-surface, var(--account-surface));
     color: var(--agency-danger, var(--account-danger));
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
@@ -570,7 +570,7 @@ body.dashboard-dark [data-account-shell] {
 [data-agency-shell] .delete-icon-button:hover,
 [data-account-shell] .delete-icon-button:hover {
     border-color: var(--agency-danger, var(--account-danger));
-    filter: brightness(0.95);
+    background-color: var(--agency-danger-soft, var(--account-danger-soft));
 }
 
 [data-agency-shell] .delete-icon-button:focus-visible,
@@ -581,8 +581,8 @@ body.dashboard-dark [data-account-shell] {
 
 [data-agency-shell] .delete-icon-button-small,
 [data-account-shell] .delete-icon-button-small {
-    width: 1.875rem;
-    height: 1.875rem;
+    width: 1.75rem;
+    height: 1.75rem;
 }
 
 [data-account-shell] [data-account-sidebar] nav a {
