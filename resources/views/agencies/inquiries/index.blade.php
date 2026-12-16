@@ -1,33 +1,54 @@
 <x-agency-shell>
     <x-agency.page-header :eyebrow="__('messages.inquiries')" :title="__('messages.recent_inquiries')" :description="__('messages.inquiries_needing_response')" />
 
-    @if (session('inquiry_close_status'))
-        <div class="mb-6 flex items-start gap-3 rounded-2xl border border-[#dfeae8] bg-[#edfaf6] px-4 py-3 text-sm font-semibold text-[#1d5d4e]" role="status">
-            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2f9e7a] text-xs text-white" aria-hidden="true">✓</span>
-            <span>{{ session('inquiry_close_status') }}</span>
+    @if (session('inquiry_close_status') || session('inquiry_delete_status'))
+        <div class="mb-6 flex items-start gap-3 border border-[#dfeae8] bg-[#edfaf6] px-4 py-3 text-sm font-semibold text-[#1d5d4e]" role="status">
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border border-[#2f9e7a] text-xs" aria-hidden="true">✓</span>
+            <span>{{ session('inquiry_close_status') ?? session('inquiry_delete_status') }}</span>
         </div>
     @endif
 
-    <x-agency.panel class="mb-6 p-4">
-        <form method="GET" action="{{ route('agency.inquiries.index', ['lang' => app()->getLocale()]) }}" class="grid gap-3 md:grid-cols-[1fr_160px_auto] md:items-end">
-            <label class="text-xs font-bold uppercase tracking-[.16em] agency-text-subtle" for="inquiry-search">
-                {{ __('messages.search') }}
-                <input id="inquiry-search" name="search" value="{{ $search }}" class="agency-input mt-2 w-full rounded-xl border px-4 py-3 text-sm font-normal normal-case tracking-normal" placeholder="{{ __('messages.search') }}">
-            </label>
-            <label class="text-xs font-bold uppercase tracking-[.16em] agency-text-subtle" for="inquiry-status">
-                {{ __('messages.status') }}
-                <select id="inquiry-status" name="status" class="agency-input mt-2 w-full rounded-xl border px-4 py-3 text-sm font-normal normal-case tracking-normal">
-                    <option value="">{{ __('messages.all_statuses') }}</option>
-                    @foreach (['open', 'responded', 'closed'] as $inquiryState)
-                        <option value="{{ $inquiryState }}" @selected($status === $inquiryState)>{{ __('messages.inquiry_status_'.$inquiryState) }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <button type="submit" class="agency-button-primary rounded-xl px-4 py-3 text-sm font-bold">{{ __('messages.search') }}</button>
-        </form>
-    </x-agency.panel>
+    @if ($errors->any())
+        <div class="mb-6 border border-[#fda29b] bg-[#fef3f2] px-4 py-3 text-sm text-[#b42318]" role="alert">
+            <ul class="grid gap-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-    <div class="space-y-4">
+    <section class="agency-panel mb-6 overflow-hidden border shadow-sm" aria-label="{{ __('messages.inquiries') }}">
+        <div class="grid gap-5 p-5 lg:grid-cols-[minmax(12rem,.7fr)_minmax(0,1.3fr)] lg:items-end">
+            <div>
+                <p class="agency-accent-text text-xs font-bold uppercase tracking-[.16em]">{{ __('messages.inquiries') }}</p>
+                <p class="agency-text-subtle mt-2 text-sm">{{ $inquiries->total() }} {{ __('messages.inquiries') }}</p>
+            </div>
+            <form method="GET" action="{{ route('agency.inquiries.index', ['lang' => app()->getLocale()]) }}" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-[.16em] agency-text-subtle" for="inquiry-search">{{ __('messages.search') }}</label>
+                    <input id="inquiry-search" name="search" value="{{ $search }}" class="agency-input mt-2 w-full border px-4 py-3 text-sm" placeholder="{{ __('messages.search') }}">
+                </div>
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-[.16em] agency-text-subtle" for="inquiry-status">{{ __('messages.status') }}</label>
+                    <select id="inquiry-status" name="status" class="agency-input mt-2 w-full border px-4 py-3 text-sm">
+                        <option value="">{{ __('messages.all_statuses') }}</option>
+                        @foreach (['open', 'responded', 'closed'] as $inquiryState)
+                            <option value="{{ $inquiryState }}" @selected($status === $inquiryState)>{{ __('messages.inquiry_status_'.$inquiryState) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="agency-button-primary inline-flex min-h-11 items-center justify-center px-4 text-sm font-bold">{{ __('messages.search') }}</button>
+                    @if ($search !== '' || $status !== '')
+                        <a href="{{ route('agency.inquiries.index', ['lang' => app()->getLocale()]) }}" class="agency-button-secondary inline-flex min-h-11 items-center justify-center border px-4 text-sm font-semibold">{{ __('messages.clear_filters') }}</a>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <div class="grid gap-4">
         @forelse ($inquiries as $inquiry)
             @php
                 $inquiryStatus = $inquiry->getRawOriginal('status');
@@ -38,30 +59,24 @@
                     default => 'agency-pill-neutral',
                 };
             @endphp
-            <x-agency.panel>
-                <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <article class="agency-panel overflow-hidden border shadow-sm">
+                <header class="flex flex-col gap-4 border-b agency-divider p-5 sm:flex-row sm:items-start sm:justify-between">
                     <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <p class="agency-text-primary text-base font-bold">{{ $inquiry->subject }}</p>
-                            <span class="agency-pill {{ $inquiryBadgeClass }} w-fit rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em]">{{ __('messages.inquiry_status_'.$inquiryStatus) }}</span>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h2 class="agency-text-primary text-lg font-bold">{{ $inquiry->subject }}</h2>
+                            <span class="agency-pill {{ $inquiryBadgeClass }} w-fit px-3 py-1 text-[10px] font-bold uppercase tracking-[.12em]">{{ __('messages.inquiry_status_'.$inquiryStatus) }}</span>
                         </div>
-                        <div class="agency-text-subtle mt-2 flex items-center gap-2 text-xs">
+                        <div class="agency-text-subtle mt-3 flex items-center gap-2 text-xs">
                             <x-agency.traveler-avatar :traveler="$inquiry->user" size="h-8 w-8" />
-                            <span>{{ $inquiry->user?->name ?? __('messages.traveler') }} · {{ $inquiry->created_at->translatedFormat('d M Y') }}</span>
+                            <span class="font-semibold">{{ $inquiry->user?->name ?? __('messages.traveler') }}</span>
+                            <span aria-hidden="true">·</span>
+                            <time datetime="{{ $inquiry->created_at->toDateString() }}">{{ $inquiry->created_at->translatedFormat('d M Y') }}</time>
                         </div>
-                        <p class="agency-text-subtle mt-4 whitespace-pre-line text-sm leading-6">{{ $inquiry->message }}</p>
-
-                        @if ($inquiry->hasReply())
-                            <div class="mt-4 rounded-xl border border-[#dfeae8] bg-[#f7faf9] p-3">
-                                <p class="text-[10px] font-bold uppercase tracking-[.15em] text-[#45707d]">{{ __('messages.reply') }}</p>
-                                <p class="mt-2 text-sm text-[#173042]">{{ $inquiry->reply_message }}</p>
-                            </div>
-                        @endif
                     </div>
 
-                    <div class="flex flex-col items-start gap-2 lg:items-end">
+                    <div class="flex shrink-0 items-center gap-2">
                         @if ($inquiryStatus === 'closed')
-                            <form action="{{ route('agency.inquiries.destroy', ['inquiry' => $inquiry->id, 'lang' => app()->getLocale()]) }}" method="POST" onsubmit="return confirm('{{ __('messages.delete_inquiry_confirm') }}');">
+                            <form action="{{ route('agency.inquiries.destroy', ['inquiry' => $inquiry->id, 'lang' => app()->getLocale()]) }}" method="POST" onsubmit='return confirm(@json(__('messages.delete_inquiry_confirm')));'>
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" data-inquiry-delete-icon class="delete-icon-button" aria-label="{{ __('messages.delete_closed_inquiry') }}" title="{{ __('messages.delete_closed_inquiry') }}">
@@ -71,21 +86,35 @@
                         @else
                             <form action="{{ route('agency.inquiries.close', ['inquiry' => $inquiry->id, 'lang' => app()->getLocale()]) }}" method="POST">
                                 @csrf
-                                <button type="submit" class="agency-button-secondary rounded-lg border px-3 py-2 text-[10px] font-bold">{{ __('messages.close_inquiry') }}</button>
+                                <button type="submit" class="agency-button-secondary inline-flex min-h-10 items-center justify-center border px-3 text-xs font-bold">{{ __('messages.close_inquiry') }}</button>
                             </form>
                         @endif
+                    </div>
+                </header>
 
+                <div class="grid gap-5 p-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(18rem,.7fr)]">
+                    <section class="agency-text-primary whitespace-pre-line text-sm leading-7">
+                        {{ $inquiry->message }}
+                    </section>
+
+                    <div class="grid content-start gap-4">
+                        @if ($inquiry->hasReply())
+                            <section class="agency-panel-muted border p-4">
+                                <p class="agency-text-subtle text-xs font-bold uppercase tracking-[.15em]">{{ __('messages.reply') }}</p>
+                                <p class="agency-text-primary mt-2 whitespace-pre-line text-sm leading-6">{{ $inquiry->reply_message }}</p>
+                            </section>
+                        @endif
                         @unless ($inquiry->hasReply() || $inquiryStatus === 'closed')
-                            <form action="{{ route('agency.inquiries.reply', ['inquiry' => $inquiry->id, 'lang' => app()->getLocale()]) }}" method="POST" class="flex w-full max-w-md flex-col gap-2 lg:items-end">
+                            <form action="{{ route('agency.inquiries.reply', ['inquiry' => $inquiry->id, 'lang' => app()->getLocale()]) }}" method="POST" class="grid gap-3 border border-[#dfeae8] p-4">
                                 @csrf
-                                <label for="reply-message-{{ $inquiry->id }}" class="sr-only">{{ __('messages.reply_message') }}</label>
-                                <textarea id="reply-message-{{ $inquiry->id }}" name="reply_message" rows="3" class="agency-input w-full rounded-xl border px-3 py-2 text-sm" placeholder="{{ __('messages.reply_to_traveler') }}" required></textarea>
-                                <button type="submit" class="agency-button-primary rounded-lg px-3 py-2 text-[10px] font-bold text-white">{{ __('messages.send_reply') }}</button>
+                                <label for="reply-message-{{ $inquiry->id }}" class="agency-text-subtle text-xs font-bold uppercase tracking-[.15em]">{{ __('messages.reply_message') }}</label>
+                                <textarea id="reply-message-{{ $inquiry->id }}" name="reply_message" rows="4" class="agency-input w-full border px-3 py-2 text-sm" placeholder="{{ __('messages.reply_to_traveler') }}" required></textarea>
+                                <button type="submit" class="agency-button-primary inline-flex min-h-10 items-center justify-center justify-self-start px-4 text-xs font-bold">{{ __('messages.send_reply') }}</button>
                             </form>
                         @endunless
                     </div>
                 </div>
-            </x-agency.panel>
+            </article>
         @empty
             <x-agency.empty-state :title="__('messages.no_recent_inquiries')" :description="__('messages.inquiries_needing_response')" />
         @endforelse

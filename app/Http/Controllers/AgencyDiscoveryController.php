@@ -161,10 +161,10 @@ class AgencyDiscoveryController extends Controller
                 'destination' => $package->destination,
                 'agency' => $package->agency->company_name,
                 'image_url' => $primaryImage?->publicUrl(),
-                'url' => route('agency.show', [
-                    'slug' => Str::slug($package->agency->company_name),
+                'url' => route('account.packages.show', [
+                    'package' => $package->id,
                     'lang' => app()->getLocale(),
-                ]).'#package-'.$package->id,
+                ]),
             ];
         })->all();
 
