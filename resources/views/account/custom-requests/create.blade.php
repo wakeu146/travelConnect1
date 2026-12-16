@@ -39,28 +39,35 @@
             <fieldset class="grid gap-4 border border-[#e7eceb] bg-white p-5">
                 <legend class="px-2 text-lg font-bold">{{ __('messages.custom_requests.sharing') }}</legend>
                 <div data-sharing-options class="grid gap-3">
-                    <label class="flex cursor-pointer select-none items-start gap-3 border border-[#dbe3e5] bg-white p-4 transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]"><input class="sr-only" required type="radio" name="sharing_mode" value="all" @checked(old('sharing_mode') === 'all')><span><strong class="block">{{ __('messages.custom_requests.share_all') }}</strong><span class="text-sm text-[#607985]">{{ __('messages.custom_requests.share_all_hint', ['count' => $eligibleAgencyCount]) }}</span></span></label>
+                    <label class="flex cursor-pointer select-none items-start gap-3 border border-[#dbe3e5] bg-white p-4 transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]"><input class="sr-only" required type="radio" name="sharing_mode" value="all" @checked(old('sharing_mode', $agencies->total() === 0 ? 'all' : 'selected') === 'all')><span><strong class="block">{{ __('messages.custom_requests.share_all') }}</strong><span class="text-sm text-[#607985]">{{ __('messages.custom_requests.share_all_hint', ['count' => $eligibleAgencyCount]) }}</span></span></label>
                     <div data-specific-agencies-option class="grid gap-3">
-                        <label class="flex cursor-pointer select-none items-start gap-3 border border-[#dbe3e5] bg-white p-4 transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]"><input class="sr-only" required type="radio" name="sharing_mode" value="selected" @checked(old('sharing_mode', 'selected') === 'selected')><span><strong class="block">{{ __('messages.custom_requests.select_agencies') }}</strong><span class="text-sm text-[#607985]">{{ __('messages.custom_requests.select_agencies_hint') }}</span></span></label>
+                        <label class="flex cursor-pointer select-none items-start gap-3 border border-[#dbe3e5] bg-white p-4 transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]"><input class="sr-only" required type="radio" name="sharing_mode" value="selected" @checked(old('sharing_mode', $agencies->total() === 0 ? 'all' : 'selected') === 'selected')><span><strong class="block">{{ __('messages.custom_requests.select_agencies') }}</strong><span class="text-sm text-[#607985]">{{ __('messages.custom_requests.select_agencies_hint') }}</span></span></label>
                         <div data-agency-options class="grid gap-3">
-                            <div class="grid gap-2 sm:grid-cols-2">
-                                @foreach ($agencies as $agency)
-                                    @php($agencyLogo = $agency->logoUrl())
-                                    <label class="flex cursor-pointer select-none items-start gap-3 border border-[#e7eceb] bg-white p-3 text-sm transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]">
-                                        <input class="sr-only" type="checkbox" name="agency_ids[]" value="{{ $agency->id }}" @checked(in_array($agency->id, old('agency_ids', [])))>
-                                        <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border border-[#e7eceb] bg-[#f7f8f6] text-lg font-bold text-[#173042]">
-                                            @if ($agencyLogo)
-                                                <img src="{{ $agencyLogo }}" alt="{{ __('messages.agency_logo_alt', ['name' => $agency->company_name]) }}" class="h-full w-full object-cover" width="48" height="48">
-                                            @else
-                                                {{ str($agency->company_name)->substr(0, 1)->upper() }}
-                                            @endif
-                                        </span>
-                                        <span><strong class="block">{{ $agency->company_name }}</strong><span class="text-xs text-[#607985]">{{ __('messages.custom_requests.verified_agency') }} · {{ $agency->services->pluck('name')->join(', ') ?: __('messages.custom_requests.travel_services') }}</span></span>
-                                    </label>
-                                @endforeach
-                            </div>
-                            {{ $agencies->links() }}
+                            @if ($agencies->total() > 0)
+                                <div class="grid gap-2 sm:grid-cols-2">
+                                    @foreach ($agencies as $agency)
+                                        @php($agencyLogo = $agency->logoUrl())
+                                        <label class="flex cursor-pointer select-none items-start gap-3 border border-[#e7eceb] bg-white p-3 text-sm transition hover:border-[#9aadb2] has-[:checked]:border-[#e76f51] has-[:checked]:bg-[#fff8f5] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#e76f51]">
+                                            <input class="sr-only" type="checkbox" name="agency_ids[]" value="{{ $agency->id }}" @checked(in_array($agency->id, old('agency_ids', [])))>
+                                            <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border border-[#e7eceb] bg-[#f7f8f6] text-lg font-bold text-[#173042]">
+                                                @if ($agencyLogo)
+                                                    <img src="{{ $agencyLogo }}" alt="{{ __('messages.agency_logo_alt', ['name' => $agency->company_name]) }}" class="h-full w-full object-cover" width="48" height="48">
+                                                @else
+                                                    {{ str($agency->company_name)->substr(0, 1)->upper() }}
+                                                @endif
+                                            </span>
+                                            <span><strong class="block">{{ $agency->company_name }}</strong><span class="text-xs text-[#607985]">{{ __('messages.custom_requests.verified_agency') }} · {{ $agency->services->pluck('name')->join(', ') ?: __('messages.custom_requests.travel_services') }}</span></span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @if ($agencies->hasPages())
+                                    {{ $agencies->links() }}
+                                @endif
+                            @endif
                         </div>
+                        @if ($agencies->total() === 0)
+                            <p class="border border-dashed border-[#cbd9d8] p-4 text-sm leading-6 text-[#607985]">{{ __('messages.custom_requests.no_saved_agencies_for_selection') }} <a href="{{ route('account.discover', ['lang' => app()->getLocale()]) }}" class="font-bold text-[#e76f51] underline">{{ __('messages.discover_agencies') }}</a></p>
+                        @endif
                     </div>
                 </div>
             </fieldset>

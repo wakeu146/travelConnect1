@@ -20,7 +20,6 @@ use App\Services\BookingService;
 use App\Services\CountryCatalogueSynchronizer;
 use App\Services\PaymentSettlementService;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -30,10 +29,9 @@ use Illuminate\View\View;
 
 class BookingController extends Controller
 {
-    public function index(Request $request, CountryCatalogueSynchronizer $countryCatalogue): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Booking::class);
-        $countryCatalogue->synchronize();
 
         /** @var User $traveler */
         $traveler = $request->user();
@@ -46,83 +44,8 @@ class BookingController extends Controller
             ])
             ->latest()
             ->paginate(10);
-        $bookings->withQueryString();
 
-        $filters = $request->validate([
-            'country_id' => ['nullable', 'integer', Rule::exists('countries', 'id')->where('is_active', true)],
-            'agency_id' => ['nullable', 'integer'],
-            'package_id' => ['nullable', 'integer'],
-        ]);
-        if (isset($filters['package_id'])) {
-            $requestedPackage = Package::query()
-                ->where('status', PackageStatus::PUBLISHED->value)
-                ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
-                ->whereHas('availabilities', fn (Builder|Relation $query): Builder|Relation => $query
-                    ->where('status', PackageAvailabilityStatus::ACTIVE->value)
-                    ->whereDate('departure_date', '>', today()->toDateString()))
-                ->with('agency.countries')
-                ->findOrFail($filters['package_id']);
-            $destinationCountry = Country::query()
-                ->active()
-                ->where('name', $requestedPackage->destination)
-                ->firstOrFail();
-
-            abort_unless(
-                $requestedPackage->agency->countries->contains('id', $destinationCountry->id),
-                404,
-            );
-
-            $filters['country_id'] = $destinationCountry->id;
-            $filters['agency_id'] = $requestedPackage->agency_id;
-        }
-
-        $selectedCountryId = $filters['country_id'] ?? null;
-        $selectedAgencyId = $filters['agency_id'] ?? null;
-        $selectedPackageId = $filters['package_id'] ?? null;
-        $countries = Country::query()->active()->orderBy('name')->get(['id', 'name']);
-        $selectedCountry = $selectedCountryId !== null
-            ? $countries->firstWhere('id', (int) $selectedCountryId)
-            : null;
-        $bookableAgencies = collect();
-
-        if ($selectedCountry) {
-            $availableDepartureQuery = static function (Builder|Relation $query): void {
-                $query->where('status', PackageAvailabilityStatus::ACTIVE->value)
-                    ->whereDate('departure_date', '>', today()->toDateString());
-            };
-            $bookablePackageQuery = static function (Builder|Relation $query) use ($selectedCountry, $availableDepartureQuery): void {
-                $query->where('status', PackageStatus::PUBLISHED->value)
-                    ->where('destination', $selectedCountry->name)
-                    ->whereHas('availabilities', $availableDepartureQuery);
-            };
-
-            $bookableAgencies = Agency::verified()
-                ->whereHas('countries', fn (Builder $query): Builder => $query->whereKey($selectedCountry->id))
-                ->whereHas('packages', $bookablePackageQuery)
-                ->with(['packages' => function (Relation $query) use ($bookablePackageQuery, $availableDepartureQuery): void {
-                    $bookablePackageQuery($query);
-                    $query->with(['images', 'availabilities' => $availableDepartureQuery]);
-                }])
-                ->orderBy('company_name')
-                ->get();
-        }
-
-        $selectedAgency = $selectedAgencyId ? $bookableAgencies->firstWhere('id', (int) $selectedAgencyId) : null;
-        $selectedPackage = $selectedAgency && $selectedPackageId
-            ? $selectedAgency->packages->firstWhere('id', (int) $selectedPackageId)
-            : null;
-
-        return view('bookings.index', [
-            'bookings' => $bookings,
-            'countries' => $countries,
-            'bookableAgencies' => $bookableAgencies,
-            'selectedCountry' => $selectedCountry,
-            'selectedCountryId' => $selectedCountryId,
-            'selectedAgency' => $selectedAgency,
-            'selectedPackage' => $selectedPackage,
-            'selectedAgencyId' => $selectedAgencyId,
-            'selectedPackageId' => $selectedPackageId,
-        ]);
+        return view('bookings.index', compact('bookings'));
     }
 
     public function storeFromAccount(
@@ -191,8 +114,15 @@ class BookingController extends Controller
             ->with('status', __('messages.booking_request_received'));
     }
 
-    public function packageShow(Package $package, BookingService $bookingService): View
+    public function packageShow(Package $package, BookingService $bookingService): View|RedirectResponse
     {
+        if (auth()->user()?->isTraveler()) {
+            return redirect()->route('account.packages.show', [
+                'package' => $package->id,
+                'lang' => app()->getLocale(),
+            ]);
+        }
+
         $package->load(['agency', 'images', 'availabilities' => fn ($query) => $query->where('status', 'active')->whereDate('departure_date', '>', today()->toDateString())->orderBy('departure_date')]);
         abort_unless($package->agency?->operating_status === 'active', 404);
         $capacitySnapshots = $bookingService->capacitySnapshots($package->availabilities);
@@ -227,6 +157,7 @@ class BookingController extends Controller
             'traveler_count' => ['required', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'booking_modal_package' => ['nullable', 'integer', 'in:'.$package->id],
+            'booking_modal_return' => ['nullable', Rule::in(['agency', 'catalog', 'detail'])],
         ]);
 
         $availability = PackageAvailability::with('package')->findOrFail($data['package_availability_id']);
@@ -254,10 +185,19 @@ class BookingController extends Controller
         if (isset($data['booking_modal_package'])) {
             $package->loadMissing('agency');
 
-            return redirect()->route('agency.show', [
-                'slug' => Str::slug($package->agency->company_name),
-                'lang' => app()->getLocale(),
-            ])->with('booking_success', [
+            $redirect = match ($data['booking_modal_return'] ?? 'agency') {
+                'catalog' => redirect()->route('account.packages.index', ['lang' => app()->getLocale()]),
+                'detail' => redirect()->route('account.packages.show', [
+                    'package' => $package->id,
+                    'lang' => app()->getLocale(),
+                ]),
+                default => redirect()->route('agency.show', [
+                    'slug' => Str::slug($package->agency->company_name),
+                    'lang' => app()->getLocale(),
+                ]),
+            };
+
+            return $redirect->with('booking_success', [
                 'package_id' => $package->id,
                 'package_title' => $package->title,
                 'booking_reference' => $booking->booking_reference,

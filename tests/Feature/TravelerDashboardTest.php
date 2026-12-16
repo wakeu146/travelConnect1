@@ -753,7 +753,7 @@ class TravelerDashboardTest extends TestCase
         $response->assertForbidden();
     }
 
-    public function test_a_traveler_can_create_a_booking_from_the_booking_page_and_pay_for_it(): void
+    public function test_account_booking_submission_creates_a_paid_booking(): void
     {
         Mail::fake();
         $traveler = User::factory()->create(['role' => 'traveler', 'name' => 'Nadia Stone']);
@@ -785,10 +785,10 @@ class TravelerDashboardTest extends TestCase
             'package_id' => $package->id,
         ]));
         $page->assertOk()
-            ->assertSee('Booking')
-            ->assertSee('Book')
-            ->assertSee('Yaounde, Cameroon')
-            ->assertSee('XAF 1,200.00');
+            ->assertSee(__('messages.booking'))
+            ->assertSee(__('messages.no_bookings'))
+            ->assertDontSee('Find a package to book')
+            ->assertDontSee($package->title);
 
         $response = $this->actingAs($traveler)->post(route('account.bookings.store', ['lang' => 'en']), [
             'country_id' => $country->id,
@@ -834,7 +834,7 @@ class TravelerDashboardTest extends TestCase
         );
     }
 
-    public function test_booking_filters_do_not_offer_removed_countries(): void
+    public function test_booking_history_ignores_removed_package_discovery_filters(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $country = Country::factory()->create(['name' => 'Japan', 'is_active' => false]);
@@ -842,14 +842,17 @@ class TravelerDashboardTest extends TestCase
         $this->actingAs($traveler)
             ->get(route('account.bookings'))
             ->assertOk()
-            ->assertDontSee('<option value="'.$country->id.'"', false);
+            ->assertDontSee('name="country_id"', false)
+            ->assertDontSee('Find a package to book');
 
         $this->actingAs($traveler)
             ->get(route('account.bookings', ['country_id' => $country->id]))
-            ->assertSessionHasErrors('country_id');
+            ->assertOk()
+            ->assertDontSee('name="country_id"', false)
+            ->assertDontSee('Find a package to book');
     }
 
-    public function test_booking_page_lists_only_packages_with_upcoming_departures_in_the_selected_country(): void
+    public function test_booking_history_does_not_discover_packages_and_rejects_mismatched_manual_submissions(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $japan = Country::factory()->create(['name' => 'Japan']);
@@ -912,18 +915,14 @@ class TravelerDashboardTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertSee('Japan Journeys')
-            ->assertSee('Kyoto Spring Escape')
-            ->assertSee('Hokkaido Winter Route')
+            ->assertDontSee('Japan Journeys')
+            ->assertDontSee('Kyoto Spring Escape')
+            ->assertDontSee('Hokkaido Winter Route')
             ->assertDontSee('Japan Without Departures')
             ->assertDontSee('France Journeys')
             ->assertDontSee('Paris Weekend')
-            ->assertSee(route('account.bookings', [
-                'lang' => 'en',
-                'country_id' => $japan->id,
-                'agency_id' => $japanAgency->id,
-                'package_id' => $japanPackage->id,
-            ]));
+            ->assertDontSee('name="country_id"', false)
+            ->assertDontSee('name="package_id"', false);
 
         $this->actingAs($traveler)
             ->post(route('account.bookings.store', ['lang' => 'en']), [
@@ -935,19 +934,6 @@ class TravelerDashboardTest extends TestCase
             ])
             ->assertNotFound();
         $this->assertDatabaseCount('bookings', 0);
-
-        $selectedPackageResponse = $this->actingAs($traveler)->get(route('account.bookings', [
-            'package_id' => $japanPackage->id,
-        ]));
-
-        $selectedPackageResponse->assertOk()
-            ->assertSee('value="'.$japan->id.'" selected', false)
-            ->assertSee($japanAgency->company_name)
-            ->assertSee($japanPackage->title)
-            ->assertSee('name="country_id" value="'.$japan->id.'"', false)
-            ->assertSee('name="package_id" value="'.$japanPackage->id.'"', false)
-            ->assertSee('name="agency_id" value="'.$japanAgency->id.'"', false)
-            ->assertSee('name="package_availability_id"', false);
     }
 
     public function test_an_authenticated_traveler_keeps_account_navigation_on_discovery(): void
@@ -956,7 +942,9 @@ class TravelerDashboardTest extends TestCase
 
         $response = $this->actingAs($traveler)->get(route('discover'));
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertSee('data-profile-trigger aria-controls="account-sidebar-profile-dropdown"', false)
+            ->assertSee('id="account-sidebar-profile-dropdown" data-profile-dropdown', false);
         $response->assertSee(__('messages.overview'));
         $response->assertSee(__('messages.settings'));
         $response->assertDontSee(__('messages.help_information'));
@@ -1084,6 +1072,8 @@ class TravelerDashboardTest extends TestCase
             ->assertDontSee(today()->translatedFormat('d M Y'))
             ->assertSee('data-booking-modal-open', false)
             ->assertSee('data-package-booking-dialog', false)
+            ->assertSee(route('account.packages.show', ['package' => $bookablePackage->id, 'lang' => 'en']))
+            ->assertDontSee(route('packages.show', ['package' => $bookablePackage->id, 'lang' => 'en']))
             ->assertSee(route('bookings.store', ['package' => $bookablePackage->id, 'lang' => 'en']));
 
         $response->assertDontSee('direct-contact@atlas.test')
