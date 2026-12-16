@@ -742,9 +742,10 @@ class AgencyDashboardTest extends TestCase
         $response->assertSee('data-agency-topbar', false);
         $response->assertSee('data-agency-search', false);
         $response->assertSee('data-agency-search-submit', false);
-        $response->assertSee('data-agency-language-switcher class="flex shrink-0', false);
-        $response->assertSee('EN</a>', false);
-        $response->assertSee('FR</a>', false);
+        $response->assertSee('data-agency-popover-toggle="agency-language-menu"', false);
+        $response->assertSee('id="agency-language-menu"', false);
+        $response->assertSee('data-lang-button lang="en"', false);
+        $response->assertSee('data-lang-button lang="fr"', false);
         $response->assertSee('<rect width="60" height="30" fill="#17356b" />', false);
         $response->assertSee('<rect width="10" height="20" fill="#002395" />', false);
         $response->assertSee('title="'.__('messages.overview').'"', false);
@@ -786,9 +787,59 @@ class AgencyDashboardTest extends TestCase
         $response->assertSee('agency-pill-warning', false);
         $response->assertSee('agency-pill-success', false);
         $response->assertSee('data-inquiry-delete-icon', false);
+        $response->assertSee('data-inquiry-status-count="all">3</span>', false);
+        $response->assertSee('data-inquiry-status-count="open">1</span>', false);
+        $response->assertDontSee('rounded-xl', false);
 
         $closeResponse = $this->actingAs($agency->owner)->post(route('agency.inquiries.close', ['inquiry' => $agency->inquiries()->first()->id, 'lang' => 'en']));
         $closeResponse->assertSessionHas('inquiry_close_status', 'This inquiry was marked as closed and will disappear from the list after the next refresh.');
+    }
+
+    public function test_inquiry_status_filters_and_counts_follow_search_within_the_agency(): void
+    {
+        $agency = Agency::factory()->create();
+        $otherAgency = Agency::factory()->create();
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER, 'name' => 'Amina Traveler']);
+
+        Inquiry::factory()->create([
+            'agency_id' => $agency->id,
+            'user_id' => $traveler->id,
+            'status' => 'open',
+            'subject' => 'Japan itinerary',
+        ]);
+        Inquiry::factory()->create([
+            'agency_id' => $agency->id,
+            'user_id' => $traveler->id,
+            'status' => 'closed',
+            'subject' => 'Japan budget',
+        ]);
+        Inquiry::factory()->create([
+            'agency_id' => $agency->id,
+            'user_id' => $traveler->id,
+            'status' => 'responded',
+            'subject' => 'France itinerary',
+        ]);
+        Inquiry::factory()->create([
+            'agency_id' => $otherAgency->id,
+            'user_id' => $traveler->id,
+            'status' => 'open',
+            'subject' => 'Japan from another agency',
+        ]);
+
+        $response = $this->actingAs($agency->owner)->get(route('agency.inquiries.index', [
+            'search' => 'Japan',
+            'status' => 'open',
+        ]));
+
+        $response->assertOk()
+            ->assertSee('Japan itinerary')
+            ->assertDontSee('Japan budget')
+            ->assertDontSee('France itinerary')
+            ->assertDontSee('Japan from another agency')
+            ->assertSee('data-inquiry-status-count="all">2</span>', false)
+            ->assertSee('data-inquiry-status-count="open">1</span>', false)
+            ->assertSee('data-inquiry-status-count="closed">1</span>', false)
+            ->assertSee('search=Japan&amp;status=open', false);
     }
 
     public function test_agency_owner_can_delete_a_closed_inquiry_so_it_disappears_from_the_dashboard(): void

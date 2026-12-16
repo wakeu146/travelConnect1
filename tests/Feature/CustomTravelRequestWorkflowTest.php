@@ -13,7 +13,6 @@ use App\Models\TravelRequestProposal;
 use App\Models\User;
 use App\Notifications\AdminCustomRequestReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -300,7 +299,23 @@ class CustomTravelRequestWorkflowTest extends TestCase
             ->assertSee('data-booking-auto-open="true"', false)
             ->assertSee(__('messages.custom_requests.booking_creation_details', ['reference' => $booking->booking_reference]))
             ->assertSee(number_format(4500, 2))
+            ->assertSee('data-custom-booking-quote', false)
+            ->assertSee('Flights: 3,000')
+            ->assertSee('Accommodation')
+            ->assertSee('A ten-day Tokyo and Kyoto itinerary.')
+            ->assertSee('Payment terms will be agreed separately.')
             ->assertSee(__('messages.payment_status_unpaid'));
+
+        $this->actingAs($traveler)
+            ->get(route('bookings.show', ['booking' => $booking->id]))
+            ->assertSee('data-custom-booking-quote', false)
+            ->assertSee(__('messages.custom_requests.price_breakdown'))
+            ->assertSee('Flights: 3,000')
+            ->assertSee('Accommodation')
+            ->assertSee('International flights')
+            ->assertSee('A ten-day Tokyo and Kyoto itinerary.')
+            ->assertSee('We can arrange this family trip with a private guide.')
+            ->assertSee('Payment terms will be agreed separately.');
 
         $this->assertSame('custom', $booking->booking_type);
         $this->assertNull($booking->package_id);
@@ -328,6 +343,13 @@ class CustomTravelRequestWorkflowTest extends TestCase
             ->assertSee('data-booking-details-open', false)
             ->assertSee($booking->booking_reference)
             ->assertDontSee('href="'.route('bookings.show', ['booking' => $booking->id, 'lang' => 'en']).'"', false);
+
+        $bookingNotification = $traveler->notifications()
+            ->whereJsonContains('data->type', 'custom_booking')
+            ->firstOrFail();
+        $this->actingAs($traveler)
+            ->get(route('account.notifications.open', ['notification' => $bookingNotification->id]))
+            ->assertRedirectContains('/bookings/'.$booking->id);
 
         $this->actingAs($selectedAgency->owner)
             ->get(route('agency.bookings.index'))
@@ -487,9 +509,11 @@ class CustomTravelRequestWorkflowTest extends TestCase
             ->post(route('agency.custom-requests.proposal.store', ['travelRequest' => $travelRequest->id]), [
                 'price' => $price,
                 'currency' => config('travelconnect.currency'),
+                'price_breakdown_text' => "Flights: 3,000\nAccommodation: 1,500",
                 'services_included_text' => 'Accommodation',
                 'services_excluded_text' => 'International flights',
                 'itinerary' => 'A ten-day Tokyo and Kyoto itinerary.',
+                'estimated_timeline' => '10 days',
                 'message' => 'We can arrange this family trip with a private guide.',
                 'terms' => 'Payment terms will be agreed separately.',
                 'valid_until' => today()->addDays(14)->toDateString(),

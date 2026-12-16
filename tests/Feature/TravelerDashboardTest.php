@@ -943,8 +943,10 @@ class TravelerDashboardTest extends TestCase
         $response = $this->actingAs($traveler)->get(route('discover'));
 
         $response->assertOk()
-            ->assertSee('data-profile-trigger aria-controls="account-sidebar-profile-dropdown"', false)
-            ->assertSee('id="account-sidebar-profile-dropdown" data-profile-dropdown', false);
+            ->assertSee('data-profile-menu', false)
+            ->assertDontSee('data-profile-trigger', false)
+            ->assertDontSee('data-profile-dropdown', false)
+            ->assertSee('data-account-popover-toggle="account-profile-menu"', false);
         $response->assertSee(__('messages.overview'));
         $response->assertSee(__('messages.settings'));
         $response->assertDontSee(__('messages.help_information'));
@@ -956,8 +958,8 @@ class TravelerDashboardTest extends TestCase
             ->assertDontSee(route('accessibility'), false)
             ->assertDontSee(route('how-it-works'), false)
             ->assertDontSee(route('for-agencies'), false);
-        $this->assertSame(4, substr_count($response->getContent(), 'href="'.route('settings', ['lang' => app()->getLocale()]).'"'));
-        $this->assertSame(3, substr_count($response->getContent(), 'action="'.route('logout').'"'));
+        $this->assertSame(3, substr_count($response->getContent(), 'href="'.route('settings', ['lang' => app()->getLocale()]).'"'));
+        $this->assertSame(2, substr_count($response->getContent(), 'action="'.route('logout').'"'));
     }
 
     public function test_help_and_information_pages_keep_travelers_in_their_workspace(): void

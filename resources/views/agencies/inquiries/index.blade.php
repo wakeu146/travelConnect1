@@ -27,7 +27,7 @@
             <form method="GET" action="{{ route('agency.inquiries.index', ['lang' => app()->getLocale()]) }}" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
                 <div>
                     <label class="text-xs font-bold uppercase tracking-[.16em] agency-text-subtle" for="inquiry-search">{{ __('messages.search') }}</label>
-                    <input id="inquiry-search" name="search" value="{{ $search }}" class="agency-input mt-2 w-full border px-4 py-3 text-sm" placeholder="{{ __('messages.search') }}">
+                        <input id="inquiry-search" name="search" type="search" value="{{ $search }}" class="agency-input mt-2 w-full border px-4 py-3 text-sm" placeholder="{{ __('messages.search') }}">
                 </div>
                 <div>
                     <label class="text-xs font-bold uppercase tracking-[.16em] agency-text-subtle" for="inquiry-status">{{ __('messages.status') }}</label>
@@ -47,6 +47,31 @@
             </form>
         </div>
     </section>
+
+    @php
+        $inquiryStatusFilters = [
+            '' => ['label' => __('messages.all_statuses'), 'count' => $totalInquiryCount],
+            'open' => ['label' => __('messages.inquiry_status_open'), 'count' => $inquiryCounts->get('open', 0)],
+            'responded' => ['label' => __('messages.inquiry_status_responded'), 'count' => $inquiryCounts->get('responded', 0)],
+            'closed' => ['label' => __('messages.inquiry_status_closed'), 'count' => $inquiryCounts->get('closed', 0)],
+        ];
+    @endphp
+    <nav class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="{{ __('messages.inquiry_status_filters') }}" data-inquiry-status-filters>
+        @foreach ($inquiryStatusFilters as $filterStatus => $filter)
+            @php
+                $filterUrl = route('agency.inquiries.index', array_filter([
+                    'lang' => app()->getLocale(),
+                    'search' => $search !== '' ? $search : null,
+                    'status' => $filterStatus !== '' ? $filterStatus : null,
+                ], fn ($value): bool => $value !== null && $value !== ''));
+                $isStatusSelected = $status === $filterStatus;
+            @endphp
+            <a href="{{ $filterUrl }}" data-inquiry-status-filter="{{ $filterStatus === '' ? 'all' : $filterStatus }}" @if ($isStatusSelected) aria-current="page" @endif class="agency-panel flex items-center justify-between gap-3 border p-4 text-sm font-semibold transition hover:border-[#e76f51] {{ $isStatusSelected ? 'border-[#e76f51] text-[#e76f51]' : 'agency-text-primary' }}">
+                <span>{{ $filter['label'] }}</span>
+                <span class="tabular-nums" data-inquiry-status-count="{{ $filterStatus === '' ? 'all' : $filterStatus }}">{{ $filter['count'] }}</span>
+            </a>
+        @endforeach
+    </nav>
 
     <div class="grid gap-4">
         @forelse ($inquiries as $inquiry)
@@ -116,7 +141,7 @@
                 </div>
             </article>
         @empty
-            <x-agency.empty-state :title="__('messages.no_recent_inquiries')" :description="__('messages.inquiries_needing_response')" />
+            <x-agency.empty-state :title="$search !== '' || $status !== '' ? __('messages.no_matching_inquiries') : __('messages.no_recent_inquiries')" :description="__('messages.inquiries_needing_response')" />
         @endforelse
     </div>
 

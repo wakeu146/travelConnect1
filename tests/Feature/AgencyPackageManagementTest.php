@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\BookingStatus;
 use App\Enums\PackageStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Agency;
+use App\Models\Booking;
 use App\Models\Country;
 use App\Models\Package;
 use App\Models\PackageAvailability;
@@ -46,6 +49,7 @@ class AgencyPackageManagementTest extends TestCase
         $response->assertSee('data-agency-search', false);
         $response->assertSee('order-last flex w-full min-w-0', false);
         $response->assertSee('data-package-delete-icon', false);
+        $response->assertDontSee('rounded-xl', false);
     }
 
     public function test_agency_owner_search_returns_only_matching_packages_from_their_agency(): void
@@ -64,6 +68,96 @@ class AgencyPackageManagementTest extends TestCase
             ->assertDontSee('Coastal Adventure')
             ->assertDontSee('Mountain Retreat')
             ->assertSee('value="Coastal"', false);
+    }
+
+    public function test_package_status_filters_show_search_scoped_counts_and_keep_agency_scope(): void
+    {
+        $agency = Agency::factory()->create();
+        $otherAgency = Agency::factory()->create();
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Coastal Draft',
+            'status' => PackageStatus::DRAFT,
+        ]);
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Coastal Published',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+        Package::factory()->create([
+            'agency_id' => $agency->id,
+            'title' => 'Coastal Archived',
+            'status' => PackageStatus::ARCHIVED,
+        ]);
+        Package::factory()->create([
+            'agency_id' => $otherAgency->id,
+            'title' => 'Coastal Other Agency',
+            'status' => PackageStatus::PUBLISHED,
+        ]);
+
+        $response = $this->actingAs($agency->owner)->get(route('agency.packages.index', [
+            'search' => 'Coastal',
+            'status' => PackageStatus::PUBLISHED->value,
+        ]));
+
+        $response->assertOk()
+            ->assertSee('Coastal Published')
+            ->assertDontSee('Coastal Draft')
+            ->assertDontSee('Coastal Archived')
+            ->assertDontSee('Coastal Other Agency')
+            ->assertSee('data-package-status-count="all">3</span>', false)
+            ->assertSee('data-package-status-count="draft">1</span>', false)
+            ->assertSee('data-package-status-count="published">1</span>', false)
+            ->assertSee('data-package-status-count="archived">1</span>', false)
+            ->assertSee('search=Coastal&amp;status=published', false);
+    }
+
+    public function test_package_management_shows_aggregated_live_capacity_for_future_departures(): void
+    {
+        $agency = Agency::factory()->create();
+        $package = Package::factory()->for($agency)->create();
+        $firstDeparture = PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => now()->addMonths(2)->toDateString(),
+            'capacity' => 10,
+            'status' => 'active',
+        ]);
+        $secondDeparture = PackageAvailability::create([
+            'package_id' => $package->id,
+            'departure_date' => now()->addMonths(3)->toDateString(),
+            'capacity' => 20,
+            'status' => 'active',
+        ]);
+        $traveler = User::factory()->create(['role' => 'traveler']);
+
+        foreach ([
+            [$firstDeparture, BookingStatus::CONFIRMED, 3, null, 'TC-CAPACITY-001'],
+            [$secondDeparture, BookingStatus::PENDING, 2, now()->addHour(), 'TC-CAPACITY-002'],
+            [$secondDeparture, BookingStatus::CANCELLED, 6, null, 'TC-CAPACITY-003'],
+        ] as [$departure, $bookingStatus, $travelerCount, $expiresAt, $reference]) {
+            Booking::create([
+                'agency_id' => $agency->id,
+                'package_id' => $package->id,
+                'package_availability_id' => $departure->id,
+                'user_id' => $traveler->id,
+                'booking_reference' => $reference,
+                'status' => $bookingStatus,
+                'payment_status' => PaymentStatus::UNPAID,
+                'traveler_count' => $travelerCount,
+                'unit_price' => $package->price_from,
+                'total_amount' => $package->price_from * $travelerCount,
+                'currency' => 'XAF',
+                'expires_at' => $expiresAt,
+            ]);
+        }
+
+        $response = $this->actingAs($agency->owner)->get(route('agency.packages.index'));
+
+        $response->assertOk()
+            ->assertSee('data-package-capacity="'.$package->id.'"', false)
+            ->assertSee('5 reserved of 30 total seats')
+            ->assertSee('25 left')
+            ->assertSee('aria-valuenow="17"', false);
     }
 
     public function test_traveler_cannot_access_agency_package_routes(): void
