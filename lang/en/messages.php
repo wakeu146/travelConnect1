@@ -737,6 +737,8 @@ return [
         'traveler_reply_placeholder' => 'Write a clear message to the agency.',
         'send' => 'Send reply',
         'traveler_send' => 'Send message',
+        'awaiting_agency_reply' => 'Your message has been sent. You can send another after the agency responds.',
+        'wait_for_agency_reply' => 'Please wait for the agency to respond before sending another message.',
         'unread_count' => '{1} :count unread message|[2,*] :count unread messages',
         'closed_notice' => 'This conversation is closed. New replies cannot be sent.',
     ],

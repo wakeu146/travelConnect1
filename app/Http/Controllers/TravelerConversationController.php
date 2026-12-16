@@ -39,12 +39,18 @@ class TravelerConversationController extends Controller
             ->where('sender_id', '!=', $request->user()->id)
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
-        $conversation->load(['agency:id,company_name', 'booking:id,booking_reference,package_id', 'booking.package:id,title']);
+        $conversation->load([
+            'agency:id,company_name',
+            'booking:id,booking_reference,package_id',
+            'booking.package:id,title',
+            'latestMessage',
+        ]);
         $messages = $conversation->messages()->with('sender:id,name')->oldest()->paginate(50)->withQueryString();
 
         return view('conversations.show', [
             'conversation' => $conversation,
             'messages' => $messages,
+            'canTravelerReply' => $conversation->latestMessage?->sender_id !== $request->user()->id,
             'backRoute' => 'account.conversations.index',
             'sendRoute' => 'account.conversations.messages.store',
         ]);

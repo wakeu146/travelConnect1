@@ -738,6 +738,8 @@ return [
         'traveler_reply_placeholder' => 'Rédigez un message clair pour l’agence.',
         'send' => 'Envoyer la réponse',
         'traveler_send' => 'Envoyer le message',
+        'awaiting_agency_reply' => 'Votre message a été envoyé. Vous pourrez en envoyer un autre lorsque l’agence aura répondu.',
+        'wait_for_agency_reply' => 'Veuillez attendre la réponse de l’agence avant d’envoyer un autre message.',
         'unread_count' => '{1} :count message non lu|[2,*] :count messages non lus',
         'closed_notice' => 'Cette conversation est clôturée. Il n’est plus possible d’y répondre.',
     ],

@@ -164,7 +164,7 @@
                         </div>
                     </section>
 
-                    @if ($conversation->status === 'open')
+                    @if ($conversation->status === 'open' && $canTravelerReply)
                         <form data-conversation-reply action="{{ route($sendRoute, ['conversation' => $conversation->id, 'lang' => app()->getLocale()]) }}" method="POST" class="dashboard-panel mt-6 grid gap-4 border border-[#e7eceb] bg-white p-5 shadow-sm sm:p-6">
                             @csrf
                             <h2 id="conversation-reply-title" class="text-base font-bold">{{ __('messages.conversation_thread.reply_to', ['name' => $replyRecipientName]) }}</h2>
@@ -177,6 +177,8 @@
                                 <button type="submit" class="inline-flex min-h-11 items-center justify-center bg-[#e76f51] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#d95f42]">{{ __('messages.conversation_thread.traveler_send') }}</button>
                             </div>
                         </form>
+                    @elseif ($conversation->status === 'open')
+                        <p role="status" class="mt-6 border border-[#dbe3e5] bg-[#f1f6f4] p-5 text-sm text-[#607985]">{{ __('messages.conversation_thread.awaiting_agency_reply') }}</p>
                     @else
                         <p role="status" class="mt-6 border border-[#dbe3e5] bg-[#f1f6f4] p-5 text-sm text-[#607985]">{{ __('messages.conversation_thread.closed_notice') }}</p>
                     @endif
