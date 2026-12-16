@@ -54,17 +54,30 @@ class ConversationService
             throw new AuthorizationException;
         }
 
-        if ($conversation->status !== 'open') {
-            throw ValidationException::withMessages(['body' => __('messages.conversation_closed')]);
-        }
-
         $message = DB::transaction(function () use ($conversation, $sender, $body): ConversationMessage {
-            $message = $conversation->messages()->create([
+            $lockedConversation = Conversation::query()
+                ->whereKey($conversation->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedConversation->status !== 'open') {
+                throw ValidationException::withMessages(['body' => __('messages.conversation_closed')]);
+            }
+
+            $latestMessage = $lockedConversation->messages()->latest('id')->first();
+
+            if ($sender->isTraveler() && $latestMessage?->sender_id === $sender->id) {
+                throw ValidationException::withMessages([
+                    'body' => __('messages.conversation_thread.wait_for_agency_reply'),
+                ]);
+            }
+
+            $message = $lockedConversation->messages()->create([
                 'sender_id' => $sender->id,
                 'body' => $body,
             ]);
 
-            $conversation->touch();
+            $lockedConversation->touch();
 
             return $message;
         });
