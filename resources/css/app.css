@@ -780,6 +780,24 @@ body.dashboard-dark [data-account-shell] {
     color: #607985;
 }
 
+[data-account-shell] [data-conversation-bubble="sent"] {
+    background-color: #173042;
+    color: #ffffff;
+}
+
+[data-account-shell] [data-conversation-bubble="received"] {
+    background-color: #f7f8f6;
+    color: #173042;
+}
+
+[data-account-shell] [data-conversation-meta="sent"] {
+    color: #dfe8ef;
+}
+
+[data-account-shell] [data-conversation-meta="received"] {
+    color: #607985;
+}
+
 .dashboard-dark [data-agency-shell] [data-conversation-bubble="sent"] {
     background-color: #31515d;
     color: #edf3f5;
@@ -792,6 +810,21 @@ body.dashboard-dark [data-account-shell] {
 
 .dashboard-dark [data-agency-shell] [data-conversation-meta="sent"],
 .dashboard-dark [data-agency-shell] [data-conversation-meta="received"] {
+    color: #bfd0d3;
+}
+
+body.dashboard-dark [data-account-shell] [data-conversation-bubble="sent"] {
+    background-color: #31515d;
+    color: #edf3f5;
+}
+
+body.dashboard-dark [data-account-shell] [data-conversation-bubble="received"] {
+    background-color: #1d2d3d;
+    color: #edf3f5;
+}
+
+body.dashboard-dark [data-account-shell] [data-conversation-meta="sent"],
+body.dashboard-dark [data-account-shell] [data-conversation-meta="received"] {
     color: #bfd0d3;
 }
 
