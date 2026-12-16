@@ -62,13 +62,31 @@ class AgencyDashboardTest extends TestCase
             ->assertSee('id="agency-notifications"', false)
             ->assertSee('data-agency-notification-count="1"', false)
             ->assertSee('data-agency-notification-type="booking"', false)
-            ->assertSee('data-agency-notification-icon="receipt"', false)
+            ->assertSee('account-header-control', false)
+            ->assertSee('data-agency-theme-top', false)
+            ->assertSee('agency-notifications" class="agency-panel fixed left-1/2', false)
             ->assertSee('New booking received')
             ->assertSee('A traveler booked Coastal Escape.')
             ->assertSee(route('agency.notifications.index', ['lang' => 'en']))
             ->assertSee(route('agency.notifications.read-all', ['lang' => 'en']))
             ->assertSee(__('messages.admin_nav.mark_all_read'))
             ->assertSee(__('messages.view_all'));
+    }
+
+    public function test_agency_notification_menu_only_marks_unread_items_with_the_unread_indicator(): void
+    {
+        $agency = Agency::factory()->create();
+        $agency->owner->notify(new AgencyActivityNotification('Unread update', 'This update is unread.', 'booking'));
+        $agency->owner->notify(new AgencyActivityNotification('Read update', 'This update has been read.', 'booking'));
+        $readNotification = $agency->owner->notifications()->where('data->title', 'Read update')->firstOrFail();
+        $readNotification->markAsRead();
+
+        $response = $this->actingAs($agency->owner)->get(route('agency.dashboard'));
+        $response->assertSee('Unread update')
+            ->assertDontSee('Read update')
+            ->assertDontSee('data-agency-notification-icon=', false);
+
+        self::assertSame(1, substr_count($response->getContent(), 'aria-label="'.__('messages.unread_notifications').'"'));
     }
 
     public function test_legacy_conversation_notification_keys_are_translated_in_agency_views(): void

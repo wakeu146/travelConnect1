@@ -148,11 +148,11 @@
                     </button>
                 </form>
                 <div class="ml-auto flex shrink-0 items-center gap-2">
-                <button type="button" data-agency-theme-top class="flex h-10 w-10 items-center justify-center border border-[#dbe3e5] text-[#607985] hover:border-[#e76f51] hover:text-[#e76f51]" aria-label="{{ __('messages.toggle_theme') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"></path></svg>
+                <button type="button" data-agency-theme-top class="account-header-control flex h-9 w-9 items-center justify-center rounded-lg text-[#607985]" aria-label="{{ __('messages.toggle_theme') }}" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4.5 w-4.5" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"></path></svg>
                 </button>
                 <div class="relative">
-                    <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center border border-[#dbe3e5] text-[#607985] transition hover:border-[#e76f51] hover:text-[#e76f51]" aria-label="{{ __('messages.admin_nav.select_language') }}" aria-controls="agency-language-menu" aria-haspopup="true" aria-expanded="false" data-agency-popover-toggle="agency-language-menu">
+                    <button type="button" class="account-header-control flex h-9 w-9 items-center justify-center rounded-lg text-[#607985]" aria-label="{{ __('messages.admin_nav.select_language') }}" aria-controls="agency-language-menu" aria-haspopup="true" aria-expanded="false" data-agency-popover-toggle="agency-language-menu">
                         <x-admin.icon name="languages" class="h-5 w-5" />
                     </button>
                     <section id="agency-language-menu" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-52 border p-2 shadow-xl" aria-label="{{ __('messages.language') }}" data-agency-popover>
@@ -164,15 +164,15 @@
                     </section>
                 </div>
                 <div class="relative">
-                    <button type="button" aria-label="{{ __('messages.notifications') }}" aria-controls="agency-notifications" aria-expanded="false" data-agency-popover-toggle="agency-notifications" class="relative flex h-10 w-10 shrink-0 items-center justify-center border border-[#dbe3e5] bg-white text-[#607985] transition hover:border-[#e76f51] hover:text-[#e76f51]">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>
+                    <button type="button" aria-label="{{ __('messages.notifications') }}" aria-controls="agency-notifications" aria-expanded="false" data-agency-popover-toggle="agency-notifications" class="account-header-control relative flex h-9 w-9 items-center justify-center rounded-lg text-[#607985]">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4.5 w-4.5" aria-hidden="true"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>
                         @if ($agencyUnreadNotificationCount > 0)
                             <span data-agency-notification-count="{{ $agencyUnreadNotificationCount }}" class="absolute -right-1.5 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#e76f51] px-1 text-[10px] font-bold text-white">
                                 {{ $agencyUnreadNotificationCount > 99 ? '99+' : $agencyUnreadNotificationCount }}
                             </span>
                         @endif
                     </button>
-                    <section id="agency-notifications" class="agency-panel absolute right-0 top-full z-50 mt-2 hidden w-[min(22rem,calc(100vw-1.5rem))] border p-3.5 shadow-xl" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
+                    <section id="agency-notifications" class="agency-panel fixed left-1/2 top-16 z-50 mt-2 hidden w-[min(22rem,calc(100vw-1.5rem))] -translate-x-1/2 border p-3.5 shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:translate-x-0" aria-label="{{ __('messages.notifications') }}" data-agency-popover>
                         <div class="flex items-center justify-between gap-3 border-b border-[#e4e9e7] pb-3">
                             <div class="grid gap-1">
                                 <h2 class="agency-text-primary text-sm font-bold">{{ __('messages.notifications') }}</h2>
@@ -189,15 +189,10 @@
                         <div class="max-h-[min(50vh,24rem)] overflow-y-auto">
                             @forelse ($agencyNotifications as $notification)
                                 @php($notificationData = $notification->data ?? [])
-                                <a href="{{ route('agency.notifications.open', ['notification' => $notification->id, 'lang' => app()->getLocale()]) }}" data-agency-notification-type="{{ $notificationData['type'] ?? 'activity' }}" data-agency-notification-icon="{{ $notification->display_icon }}" class="flex items-start gap-3 border-b border-[#e4e9e7] py-3 last:border-b-0">
-                                    <span class="agency-panel-muted mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border">
-                                        <x-admin.icon :name="$notification->display_icon" class="agency-accent-text h-4 w-4" />
-                                    </span>
+                                <a href="{{ route('agency.notifications.open', ['notification' => $notification->id, 'lang' => app()->getLocale()]) }}" data-agency-notification-type="{{ $notificationData['type'] ?? 'activity' }}" class="flex items-start gap-3 border-b border-[#e4e9e7] py-3 last:border-b-0">
+                                    <span class="mt-1.5 h-2.5 w-2.5 shrink-0 {{ is_null($notification->read_at) ? 'bg-[#e76f51]' : 'bg-transparent' }}" @if (is_null($notification->read_at)) aria-label="{{ __('messages.unread_notifications') }}" @endif></span>
                                     <span class="grid min-w-0 flex-1 gap-1">
-                                        <span class="flex items-center justify-between gap-2">
-                                            <span class="agency-text-primary text-sm font-bold">{{ \App\Notifications\AgencyActivityNotification::displayTitle($notificationData['title'] ?? null) }}</span>
-                                            <span class="h-2 w-2 shrink-0 rounded-full bg-[#e76f51]" aria-hidden="true"></span>
-                                        </span>
+                                        <span class="agency-text-primary text-sm font-bold">{{ \App\Notifications\AgencyActivityNotification::displayTitle($notificationData['title'] ?? null) }}</span>
                                         @if (! empty($notificationData['message']))
                                             <span class="agency-text-subtle break-words text-sm leading-6">{{ \App\Notifications\AgencyActivityNotification::displayMessage($notificationData['message']) }}</span>
                                         @endif
@@ -284,6 +279,7 @@
             document.querySelectorAll('[data-agency-theme-top]').forEach((button) => {
                 const icon = button.querySelector('svg');
                 if (!icon) return;
+                button.setAttribute('aria-pressed', String(dark));
                 icon.innerHTML = dark
                     ? '<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path><circle cx="12" cy="12" r="3"></circle>'
                     : '<path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"></path>';
