@@ -1222,10 +1222,13 @@ class AgencyBookingManagementTest extends TestCase
             ->assertDontSee('TC-RANGE-CREATED');
     }
 
-    public function test_traveler_package_detail_shows_gallery_departures_and_booking_options(): void
+    public function test_traveler_package_details_stay_inside_the_traveler_dashboard(): void
     {
         Storage::fake('public');
-        $agency = Agency::factory()->create(['operating_status' => 'active']);
+        $agency = Agency::factory()->create([
+            'operating_status' => 'active',
+            'verification_status' => 'verified',
+        ]);
         $package = Package::factory()->create([
             'agency_id' => $agency->id,
             'title' => 'Highland Discovery',
@@ -1250,14 +1253,19 @@ class AgencyBookingManagementTest extends TestCase
         ]);
         $traveler = User::factory()->create(['role' => 'traveler']);
 
-        $response = $this->actingAs($traveler)->get(route('packages.show', ['package' => $package->id]));
+        $response = $this->actingAs($traveler)->get(route('account.packages.show', ['package' => $package->id]));
 
-        $response->assertSee('Highland Discovery')
+        $response->assertOk()
+            ->assertSee('Highland Discovery')
             ->assertSee('Explore local villages and mountain trails.')
             ->assertSee(Storage::disk('public')->url($image->path), false)
             ->assertSee($availability->departure_date->translatedFormat('d M Y'))
-            ->assertSee(__('messages.seats_left', ['count' => 12]))
-            ->assertSee(route('bookings.create', ['package' => $package->id, 'lang' => 'en']), false);
+            ->assertSee('package-booking-'.$package->id.'-detail')
+            ->assertSee(route('bookings.store', ['package' => $package->id, 'lang' => 'en']));
+
+        $this->actingAs($traveler)
+            ->get(route('packages.show', ['package' => $package->id]))
+            ->assertRedirect(route('account.packages.show', ['package' => $package->id, 'lang' => 'en']));
     }
 
     public function test_booking_details_show_real_traveler_trip_capacity_and_same_agency_history(): void

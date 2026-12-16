@@ -16,7 +16,7 @@ class TravelerPackageControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_traveler_can_browse_published_packages_and_bookable_packages_link_to_booking(): void
+    public function test_a_traveler_can_browse_published_packages_and_bookable_packages_open_the_booking_dialog(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $verifiedAgency = Agency::factory()->create([
@@ -49,8 +49,10 @@ class TravelerPackageControllerTest extends TestCase
             ->assertDontSee($hiddenPackage->title)
             ->assertDontSee($draftPackage->title)
             ->assertSee(route('account.packages.show', ['package' => $bookablePackage->id, 'lang' => 'en']))
-            ->assertSee(route('account.bookings', ['package_id' => $bookablePackage->id, 'lang' => 'en']))
-            ->assertDontSee(route('account.bookings', ['package_id' => $packageWithoutDeparture->id, 'lang' => 'en']))
+            ->assertSee(route('bookings.store', ['package' => $bookablePackage->id, 'lang' => 'en']))
+            ->assertSee('package-booking-'.$bookablePackage->id.'-catalog')
+            ->assertSee('name="booking_modal_return" value="catalog"', false)
+            ->assertDontSee(route('bookings.store', ['package' => $packageWithoutDeparture->id, 'lang' => 'en']))
             ->assertSeeInOrder([
                 'href="'.route('account.saved', ['lang' => 'en']).'"',
                 'href="'.route('account.packages.index', ['lang' => 'en']).'" aria-current="page"',
@@ -58,7 +60,7 @@ class TravelerPackageControllerTest extends TestCase
             ], false);
     }
 
-    public function test_a_traveler_can_view_package_details_and_continue_to_the_existing_booking_form(): void
+    public function test_a_traveler_can_view_package_details_and_open_the_booking_dialog(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $agency = Agency::factory()->create([
@@ -81,12 +83,49 @@ class TravelerPackageControllerTest extends TestCase
             ->assertSee($package->description)
             ->assertSee($agency->company_name)
             ->assertSee(route('agency.show', ['slug' => 'highland-travel', 'lang' => 'en']))
-            ->assertSee(route('account.bookings', ['package_id' => $package->id, 'lang' => 'en']))
+            ->assertSee(route('bookings.store', ['package' => $package->id, 'lang' => 'en']))
+            ->assertSee('package-booking-'.$package->id.'-detail')
+            ->assertSee('name="booking_modal_return" value="detail"', false)
+            ->assertDontSee(route('account.bookings', ['package_id' => $package->id, 'lang' => 'en']))
             ->assertSee('aria-current="page" class="bg-[#f1f6f4] text-[#e76f51]', false);
+
+        $this->actingAs($traveler)
+            ->get(route('packages.show', ['package' => $package->id]))
+            ->assertRedirect(route('account.packages.show', ['package' => $package->id, 'lang' => 'en']));
 
         $this->actingAs($traveler)
             ->get(route('bookings.create', ['package' => $package->id]))
             ->assertOk();
+    }
+
+    public function test_package_booking_dialog_returns_to_the_catalog_or_package_details(): void
+    {
+        $traveler = User::factory()->create(['role' => 'traveler']);
+        $agency = Agency::factory()->create(['verification_status' => 'verified']);
+        $catalogPackage = $this->createPublishedPackage($agency, 'Catalog Package');
+        $detailsPackage = $this->createPublishedPackage($agency, 'Details Package');
+
+        foreach ([
+            [$catalogPackage, 'catalog', route('account.packages.index', ['lang' => 'en'])],
+            [$detailsPackage, 'detail', route('account.packages.show', ['package' => $detailsPackage->id, 'lang' => 'en'])],
+        ] as [$package, $returnTo, $expectedUrl]) {
+            $availability = PackageAvailability::create([
+                'package_id' => $package->id,
+                'departure_date' => today()->addDays(30),
+                'capacity' => 12,
+                'status' => PackageAvailabilityStatus::ACTIVE->value,
+            ]);
+
+            $this->actingAs($traveler)
+                ->post(route('bookings.store', ['package' => $package->id, 'lang' => 'en']), [
+                    'booking_modal_package' => $package->id,
+                    'booking_modal_return' => $returnTo,
+                    'package_availability_id' => $availability->id,
+                    'traveler_count' => 1,
+                ])
+                ->assertRedirect($expectedUrl)
+                ->assertSessionHas('booking_success');
+        }
     }
 
     public function test_package_catalog_is_limited_to_authenticated_travelers_and_published_packages(): void

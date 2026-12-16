@@ -30,6 +30,12 @@ class CustomTravelRequestService
             ->whereHas('owner', fn (Builder $query) => $query->where('role', 'agency_owner')->whereNull('deleted_at'));
     }
 
+    public function savedEligibleAgencies(User $traveler): Builder
+    {
+        return $this->eligibleAgencies()
+            ->whereHas('favorites', fn (Builder $query): Builder => $query->where('user_id', $traveler->id));
+    }
+
     /**
      * @param  array<string, mixed>  $data
      * @param  list<int>  $serviceIds

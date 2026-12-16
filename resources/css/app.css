@@ -1058,26 +1058,6 @@ input:not([type='checkbox']):not([type='radio']) {
     order: 0;
 }
 
-.dashboard-shell [data-profile-trigger] > span:nth-child(2) > span:last-child,
-.dashboard-shell [data-profile-trigger] > svg {
-    display: none;
-}
-
-.dashboard-shell [data-profile-trigger],
-.dashboard-shell [data-account-main] header a[href*="settings"] {
-    pointer-events: none;
-    cursor: default;
-}
-
-.dashboard-shell [data-profile-trigger]:hover,
-.dashboard-shell [data-account-main] header a[href*="settings"]:hover {
-    background-color: transparent;
-}
-
-.dashboard-shell [data-profile-dropdown] {
-    display: none !important;
-}
-
 .dashboard-shell [data-lang-button] {
     display: inline-flex;
     position: relative;

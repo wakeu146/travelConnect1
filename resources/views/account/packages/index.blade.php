@@ -45,11 +45,12 @@
                             <div class="mt-auto flex flex-wrap gap-3 pt-5">
                                 <a href="{{ route('account.packages.show', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="inline-flex min-h-11 flex-1 items-center justify-center border border-[#dbe3e5] px-4 py-2.5 text-sm font-bold text-[#173042] transition hover:border-[#173042]">{{ __('messages.view_package_details') }}</a>
                                 @if ($package->availabilities->isNotEmpty())
-                                    <a href="{{ route('account.bookings', ['package_id' => $package->id, 'lang' => app()->getLocale()]) }}" class="inline-flex min-h-11 flex-1 items-center justify-center bg-[#e76f51] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#d95f42]">{{ __('messages.book_this_package') }}</a>
+                                    <button type="button" data-booking-modal-open aria-haspopup="dialog" aria-controls="package-booking-{{ $package->id }}-catalog" class="inline-flex min-h-11 flex-1 items-center justify-center bg-[#e76f51] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#d95f42]">{{ __('messages.book_this_package') }}</button>
                                 @endif
                             </div>
                         </div>
                     </article>
+                    <x-package-booking-dialog :package="$package" return-to="catalog" />
                 @endforeach
             </section>
 

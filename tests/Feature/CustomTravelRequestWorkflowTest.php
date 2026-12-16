@@ -28,6 +28,7 @@ class CustomTravelRequestWorkflowTest extends TestCase
         $selectedAgency = $this->verifiedAgency();
         $otherAgency = $this->verifiedAgency();
         $unverifiedAgency = Agency::factory()->create();
+        $traveler->favoriteAgencies()->attach($selectedAgency);
         $service = Service::factory()->create();
 
         $response = $this->actingAs($traveler)->post(route('account.custom-requests.store'), $this->requestPayload(
@@ -54,12 +55,57 @@ class CustomTravelRequestWorkflowTest extends TestCase
         ], $adminNotification->data);
     }
 
+    public function test_custom_request_form_lists_only_saved_eligible_agencies(): void
+    {
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+        $savedAgency = $this->verifiedAgency();
+        $unsavedAgency = $this->verifiedAgency();
+        $traveler->favoriteAgencies()->attach($savedAgency);
+
+        $this->actingAs($traveler)
+            ->get(route('account.custom-requests.create'))
+            ->assertOk()
+            ->assertSee($savedAgency->company_name)
+            ->assertDontSee($unsavedAgency->company_name);
+    }
+
+    public function test_custom_request_form_explains_when_no_agencies_are_saved_and_defaults_to_share_all(): void
+    {
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+        $this->verifiedAgency();
+
+        $this->actingAs($traveler)
+            ->get(route('account.custom-requests.create'))
+            ->assertOk()
+            ->assertSee(__('messages.custom_requests.no_saved_agencies_for_selection'))
+            ->assertSee(__('messages.custom_requests.share_all_hint', ['count' => 1]))
+            ->assertSee('name="sharing_mode" value="all" checked', false)
+            ->assertDontSee('name="agency_ids[]"', false);
+    }
+
+    public function test_custom_request_rejects_an_eligible_agency_the_traveler_has_not_saved(): void
+    {
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+        $unsavedAgency = $this->verifiedAgency();
+        $service = Service::factory()->create();
+
+        $this->actingAs($traveler)
+            ->post(route('account.custom-requests.store'), $this->requestPayload(
+                [$service->id],
+                [$unsavedAgency->id],
+            ))
+            ->assertSessionHasErrors('agency_ids');
+
+        $this->assertDatabaseCount('travel_requests', 0);
+    }
+
     public function test_traveler_agency_and_admin_can_view_the_submitted_custom_request_details(): void
     {
         $traveler = User::factory()->withRole(UserRole::TRAVELER)->create();
         $admin = User::factory()->withRole(UserRole::ADMIN)->create();
         $agency = $this->verifiedAgency();
         $otherAgency = $this->verifiedAgency();
+        $traveler->favoriteAgencies()->attach([$agency->id, $otherAgency->id]);
         $services = Service::factory()->count(2)->sequence(
             ['name' => 'Private guide'],
             ['name' => 'Airport transfer'],
@@ -425,6 +471,7 @@ class CustomTravelRequestWorkflowTest extends TestCase
     private function publishedRequest(User $traveler, Agency ...$agencies): TravelRequest
     {
         $service = Service::factory()->create();
+        $traveler->favoriteAgencies()->syncWithoutDetaching(collect($agencies)->modelKeys());
         $response = $this->actingAs($traveler)->post(route('account.custom-requests.store'), $this->requestPayload(
             [$service->id],
             collect($agencies)->pluck('id')->all(),

@@ -32,7 +32,9 @@
                                 <span class="font-bold text-[#173042]">{{ __('messages.from_price_per_traveler', ['price' => number_format((float) $package->price_from, 2)]) }}</span>
                             </div>
                             <div class="mt-5 flex flex-wrap gap-4">
-                                <a href="{{ route('packages.show', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="inline-flex w-fit items-center gap-2 text-sm font-bold text-[#173042] hover:text-[#e76f51]">
+                                <a href="{{ auth()->user()?->isTraveler()
+                                    ? route('account.packages.show', ['package' => $package->id, 'lang' => app()->getLocale()])
+                                    : route('packages.show', ['package' => $package->id, 'lang' => app()->getLocale()]) }}" class="inline-flex w-fit items-center gap-2 text-sm font-bold text-[#173042] hover:text-[#e76f51]">
                                     {{ __('messages.view_package_details') }}
                                     <span aria-hidden="true">→</span>
                                 </a>

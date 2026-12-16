@@ -47,7 +47,7 @@
                                     </li>
                                 @endforeach
                             </ul>
-                            <a href="{{ route('account.bookings', ['package_id' => $package->id, 'lang' => app()->getLocale()]) }}" class="mt-5 inline-flex min-h-12 w-full items-center justify-center bg-[#e76f51] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#d95f42]">{{ __('messages.book_this_package') }}</a>
+                            <button type="button" data-booking-modal-open aria-haspopup="dialog" aria-controls="package-booking-{{ $package->id }}-detail" class="mt-5 inline-flex min-h-12 w-full items-center justify-center bg-[#e76f51] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#d95f42]">{{ __('messages.book_this_package') }}</button>
                         @else
                             <p class="mt-3 text-sm leading-6 text-[#607985]">{{ __('messages.no_upcoming_departures_for_package') }}</p>
                         @endif
@@ -55,5 +55,6 @@
                 </section>
             </aside>
         </section>
+        <x-package-booking-dialog :package="$package" return-to="detail" />
     </main>
 </x-account-shell>

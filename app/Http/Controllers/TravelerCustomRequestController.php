@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Service;
 use App\Models\TravelRequest;
 use App\Models\TravelRequestProposal;
+use App\Models\User;
 use App\Services\CustomTravelRequestService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -27,12 +28,15 @@ class TravelerCustomRequestController extends Controller
         return view('account.custom-requests.index', compact('requests'));
     }
 
-    public function create(CustomTravelRequestService $customRequests): View
+    public function create(Request $request, CustomTravelRequestService $customRequests): View
     {
         $this->authorize('create', TravelRequest::class);
 
+        /** @var User $traveler */
+        $traveler = $request->user();
+
         return view('account.custom-requests.create', [
-            'agencies' => $customRequests->eligibleAgencies()
+            'agencies' => $customRequests->savedEligibleAgencies($traveler)
                 ->with(['services:id,name'])
                 ->withCount(['reviews as published_reviews_count' => fn ($query) => $query->where('status', 'published')])
                 ->orderBy('company_name')
@@ -82,7 +86,7 @@ class TravelerCustomRequestController extends Controller
         $agencyIds = array_map('intval', $data['agency_ids'] ?? []);
         $eligibleSelectedCount = $agencyIds === []
             ? 0
-            : $customRequests->eligibleAgencies()->whereKey($agencyIds)->count();
+            : $customRequests->savedEligibleAgencies($request->user())->whereKey($agencyIds)->count();
 
         if (($data['sharing_mode'] === 'selected' && $eligibleSelectedCount !== count($agencyIds))
             || ($data['sharing_mode'] === 'all' && $agencyIds !== [])) {
