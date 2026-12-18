@@ -40,6 +40,29 @@ class SeoMetadataTest extends TestCase
         $response->assertSee('images/destinations/new-york.jpg', false);
     }
 
+    public function test_homepage_uses_and_highlights_the_browser_french_locale_when_no_saved_locale_exists(): void
+    {
+        $response = $this->withHeader('Accept-Language', 'fr-CA,fr;q=0.9,en;q=0.8')
+            ->get(route('home'));
+
+        $response->assertOk()
+            ->assertSee('<html lang="fr">', false)
+            ->assertSessionHas('locale', 'fr');
+
+        preg_match_all('/<a\b[^>]*data-lang="fr"[^>]*>/s', $response->getContent(), $frenchButtons);
+        preg_match_all('/<a\b[^>]*data-lang="en"[^>]*>/s', $response->getContent(), $englishButtons);
+
+        $this->assertCount(2, $frenchButtons[0]);
+        $this->assertCount(2, array_filter(
+            $frenchButtons[0],
+            fn (string $button): bool => str_contains($button, 'bg-[#173042]')
+        ));
+        $this->assertCount(0, array_filter(
+            $englishButtons[0],
+            fn (string $button): bool => str_contains($button, 'bg-[#173042]')
+        ));
+    }
+
     public function test_home_json_ld_contains_valid_organization_and_website_data(): void
     {
         config()->set('app.url', 'https://travelconnect.cm');

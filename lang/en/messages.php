@@ -453,6 +453,7 @@ return [
     'stay_inspired' => 'Stay inspired',
     'monthly_note' => 'A monthly note with destination ideas, local knowledge, and better ways to travel.',
     'subscribe_to_journal' => 'Subscribe to the journal',
+    'journal_subscription_maintenance' => 'Journal subscriptions are temporarily unavailable while we complete maintenance. Your email has not been subscribed.',
     'all_rights_reserved' => 'All rights reserved.',
     'privacy_policy' => 'Privacy policy',
     'terms_of_use' => 'Terms of use',

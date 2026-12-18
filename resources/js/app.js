@@ -315,6 +315,13 @@ document.querySelectorAll('[data-account-locale]').forEach((button) => {
 	});
 });
 
+document.querySelectorAll('[data-journal-subscription-form]').forEach((form) => {
+	form.addEventListener('submit', (event) => {
+		event.preventDefault();
+		form.querySelector('[data-journal-subscription-message]').classList.remove('hidden');
+	});
+});
+
 document.querySelectorAll('form').forEach((form) => {
 	form.addEventListener('submit', () => {
 		const locale = getCurrentLocale();
