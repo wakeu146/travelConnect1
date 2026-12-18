@@ -192,7 +192,6 @@ Route::get('/', function () {
     return view('public-home', [
         'destinations' => $destinations,
         'featuredAgencies' => Agency::verified()
-            ->with(['countries:id,name', 'services:id,name'])
             ->withCount(['reviews as published_reviews_count' => fn (Builder $query): Builder => $query
                 ->where('status', 'published')
                 ->where('is_hidden', false)])
@@ -203,7 +202,7 @@ Route::get('/', function () {
             ->orderBy('company_name')
             ->orderBy('id')
             ->limit(6)
-            ->get(['id', 'company_name', 'description', 'address', 'trust_score', 'logo_path', 'cover_image_path', 'updated_at']),
+            ->get(['id', 'company_name', 'description', 'address', 'logo_path', 'cover_image_path', 'updated_at']),
     ]);
 })->middleware(PreventAuthenticatedWorkspaceCaching::class)->name('home');
 

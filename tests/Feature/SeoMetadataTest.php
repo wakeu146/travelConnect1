@@ -174,8 +174,8 @@ class SeoMetadataTest extends TestCase
             'address' => 'Douala, Cameroon',
             'trust_score' => 88,
         ]);
-        $agency->countries()->attach(Country::factory()->create(['name' => 'Cameroon']));
-        $agency->services()->attach(Service::factory()->create(['name' => 'Guided tours']));
+        $agency->countries()->attach(Country::factory()->create(['name' => 'Not On Homepage']));
+        $agency->services()->attach(Service::factory()->create(['name' => 'Not On Homepage Service']));
         Review::factory()->create([
             'agency_id' => $agency->id,
             'rating' => 5,
@@ -187,11 +187,13 @@ class SeoMetadataTest extends TestCase
             ->assertOk()
             ->assertSee(route('agency.show', ['slug' => 'cameroon-trips']), false)
             ->assertSee($agency->company_name)
-            ->assertSee($agency->description)
             ->assertSee($agency->address)
-            ->assertSee('Cameroon')
-            ->assertSee('Guided tours')
-            ->assertSee(__('messages.trust_score').': 88')
+            ->assertSee('5.0')
+            ->assertSee(__('messages.verified_agency_badge'))
+            ->assertSee($agency->description)
+            ->assertDontSee('Not On Homepage')
+            ->assertDontSee('Not On Homepage Service')
+            ->assertDontSee(__('messages.trust_score').': 88')
             ->assertSee(__('messages.view_agency_profile'))
             ->assertSee('data-favorite-toggle', false);
     }
