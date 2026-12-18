@@ -24,21 +24,22 @@
                 </div>
                 <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($destinations as $destination)
-                        <a href="{{ route('destinations.show', ['destination' => $destination['name']]) }}" class="group overflow-hidden border border-[#e7eceb] bg-white transition hover:border-[#cbd9d8] hover:shadow-[0_16px_45px_rgba(23,48,66,.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e76f51]">
-                            @if ($destination['image_url'])
-                                <img src="{{ $destination['image_url'] }}" alt="{{ $destination['image_alt'] }}" class="h-56 w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" decoding="async">
-                            @else
-                                <div data-destination-image-fallback="true" class="flex h-56 items-center justify-center bg-gradient-to-br from-[#173042] to-[#386575]" aria-hidden="true">
+                        <a href="{{ route('destinations.show', ['destination' => $destination['name']]) }}" data-destination-image-rotator class="group relative block h-72 overflow-hidden border border-[#e7eceb] bg-[#173042] transition hover:border-[#cbd9d8] hover:shadow-[0_16px_45px_rgba(23,48,66,.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e76f51]">
+                            @forelse ($destination['images'] as $image)
+                                <img src="{{ $image['url'] }}" alt="" aria-hidden="true" data-destination-image-slide class="absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none {{ $loop->first ? 'opacity-100' : 'opacity-0' }}" loading="lazy" decoding="async">
+                            @empty
+                                <div data-destination-image-fallback="true" class="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#173042] to-[#386575]" aria-hidden="true">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="h-12 w-12 text-white/80">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12Z" />
                                         <circle cx="12" cy="9" r="2.5" />
                                     </svg>
                                 </div>
-                            @endif
-                            <div class="p-5">
-                                <p class="text-xs font-bold uppercase tracking-[.15em] text-[#e76f51]">{{ trans_choice('messages.destination_packages_count', $destination['package_count'], ['count' => $destination['package_count']]) }}</p>
-                                <h3 class="mt-2 font-serif text-2xl text-[#173042]">{{ $destination['name'] }}</h3>
-                                <span class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#173042] group-hover:text-[#e76f51]">
+                            @endforelse
+                            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#102936]/90 via-[#102936]/35 to-[#102936]/10" aria-hidden="true"></div>
+                            <div class="relative z-10 flex h-full flex-col justify-end p-5 text-white">
+                                <p class="text-xs font-bold uppercase tracking-[.15em] text-[#f6c9bb]">{{ trans_choice('messages.destination_packages_count', $destination['package_count'], ['count' => $destination['package_count']]) }}</p>
+                                <h3 class="mt-2 font-serif text-2xl">{{ $destination['name'] }}</h3>
+                                <span class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white transition group-hover:text-[#f6c9bb]">
                                     {{ __('messages.view_destination_trips') }}
                                     <span aria-hidden="true">→</span>
                                 </span>

@@ -130,6 +130,43 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
 	start();
 });
 
+document.querySelectorAll('[data-destination-image-rotator]').forEach((card) => {
+	const slides = Array.from(card.querySelectorAll('[data-destination-image-slide]'));
+	if (slides.length < 2) return;
+
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	if (reducedMotion.matches) return;
+
+	let currentSlide = 0;
+	let timer;
+
+	const stop = () => window.clearInterval(timer);
+	const render = () => {
+		slides.forEach((slide, index) => {
+			const isActive = index === currentSlide;
+			slide.classList.toggle('opacity-100', isActive);
+			slide.classList.toggle('opacity-0', !isActive);
+		});
+	};
+	const start = () => {
+		stop();
+		if (card.matches(':hover') || card.contains(document.activeElement)) return;
+		timer = window.setInterval(() => {
+			currentSlide = (currentSlide + 1) % slides.length;
+			render();
+		}, 8000);
+	};
+
+	card.addEventListener('mouseenter', stop);
+	card.addEventListener('mouseleave', start);
+	card.addEventListener('focusin', stop);
+	card.addEventListener('focusout', (event) => {
+		if (!card.contains(event.relatedTarget)) start();
+	});
+
+	start();
+});
+
 const getCurrentLocale = () => {
 	const searchLocale = new URLSearchParams(window.location.search).get('lang');
 	const htmlLocale = (document.documentElement.lang || '').split('-')[0];

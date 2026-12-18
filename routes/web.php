@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
@@ -126,31 +127,26 @@ Route::get('/', function () {
         ->limit(6)
         ->get();
 
-    $packageIdsWithImages = Package::query()
-        ->select('destination')
-        ->selectRaw('MAX(id) as package_id')
-        ->whereIn('destination', $destinationCounts->pluck('destination'))
-        ->where('status', PackageStatus::PUBLISHED->value)
-        ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
-        ->whereHas('images')
-        ->groupBy('destination')
-        ->pluck('package_id', 'destination');
-
-    $destinationsWithoutImages = $destinationCounts->pluck('destination')->diff($packageIdsWithImages->keys());
-    $fallbackPackageIds = Package::query()
-        ->select('destination')
-        ->selectRaw('MAX(id) as package_id')
-        ->whereIn('destination', $destinationsWithoutImages)
-        ->where('status', PackageStatus::PUBLISHED->value)
-        ->whereHas('agency', fn (Builder $query): Builder => $query->verified())
-        ->groupBy('destination')
-        ->pluck('package_id', 'destination');
+    $recentPackageIds = DB::query()
+        ->fromSub(
+            Package::query()
+                ->select('id', 'destination')
+                ->selectRaw('ROW_NUMBER() OVER (PARTITION BY destination ORDER BY published_at DESC, id DESC) as destination_rank')
+                ->whereIn('destination', $destinationCounts->pluck('destination'))
+                ->where('status', PackageStatus::PUBLISHED->value)
+                ->whereHas('agency', fn (Builder $query): Builder => $query->verified()),
+            'ranked_packages'
+        )
+        ->where('destination_rank', '<=', 5)
+        ->pluck('id');
 
     $destinationPackages = Package::query()
-        ->with(['images', 'agency:id,company_name'])
-        ->whereIn('id', $packageIdsWithImages->merge($fallbackPackageIds)->values())
-        ->get(['id', 'agency_id', 'destination'])
-        ->keyBy('destination');
+        ->with('images')
+        ->whereIn('id', $recentPackageIds)
+        ->orderByDesc('published_at')
+        ->orderByDesc('id')
+        ->get(['id', 'destination'])
+        ->groupBy('destination');
 
     $localDestinationImages = [
         'bali' => 'bali.jpg',
@@ -163,16 +159,33 @@ Route::get('/', function () {
 
     $destinations = $destinationCounts->map(function (Package $destinationCount) use ($destinationPackages, $localDestinationImages): array {
         $destinationName = (string) $destinationCount->destination;
-        $package = $destinationPackages->get($destinationName);
-        $packageImage = $package?->images->firstWhere('is_primary', true) ?? $package?->images->first();
-        $imageUrl = $packageImage?->publicUrl();
+        $images = $destinationPackages->get($destinationName, collect())
+            ->map(function (Package $package): ?array {
+                $packageImage = $package->images->firstWhere('is_primary', true) ?? $package->images->first();
+                $imageUrl = $packageImage?->publicUrl();
+
+                if ($imageUrl === null) {
+                    return null;
+                }
+
+                return [
+                    'url' => $imageUrl,
+                ];
+            })
+            ->filter()
+            ->values();
         $localImage = $localDestinationImages[Str::slug($destinationName)] ?? null;
+
+        if ($images->isEmpty() && $localImage !== null) {
+            $images->push([
+                'url' => asset('images/destinations/'.$localImage),
+            ]);
+        }
 
         return [
             'name' => $destinationName,
             'package_count' => (int) $destinationCount->packages_count,
-            'image_url' => $imageUrl ?? ($localImage ? asset('images/destinations/'.$localImage) : null),
-            'image_alt' => $packageImage?->caption ?: __('messages.home_destination_image_alt', ['destination' => $destinationName]),
+            'images' => $images->all(),
         ];
     })->values();
 
