@@ -307,6 +307,59 @@ class SeoMetadataTest extends TestCase
             ->assertSee($limbePackage->title);
     }
 
+    public function test_homepage_rotates_covers_from_the_five_newest_published_trips_per_destination(): void
+    {
+        Storage::fake('public');
+
+        $agency = Agency::factory()->create([
+            'company_name' => 'Limbe Coast Travel',
+            'verification_status' => VerificationStatus::VERIFIED,
+        ]);
+        $expectedImagePaths = [];
+        $oldestImagePath = null;
+
+        foreach (range(1, 6) as $tripNumber) {
+            $package = Package::factory()->for($agency)->create([
+                'destination' => 'Limbe',
+                'status' => PackageStatus::PUBLISHED,
+                'published_at' => now()->subDays($tripNumber),
+            ]);
+
+            if ($tripNumber === 1) {
+                continue;
+            }
+
+            $imagePath = 'destination-images/limbe-trip-'.$tripNumber.'.jpg';
+
+            Storage::disk('public')->put($imagePath, 'package image');
+            PackageImage::create([
+                'package_id' => $package->id,
+                'path' => $imagePath,
+                'caption' => 'Limbe trip '.$tripNumber,
+                'is_primary' => true,
+                'sort_order' => 0,
+            ]);
+
+            if ($tripNumber < 6) {
+                $expectedImagePaths[] = $imagePath;
+            } else {
+                $oldestImagePath = $imagePath;
+            }
+        }
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSee('data-destination-image-rotator', false)
+            ->assertSeeInOrder(array_map(
+                fn (string $imagePath): string => 'storage/'.$imagePath,
+                $expectedImagePaths
+            ))
+            ->assertDontSee('storage/'.$oldestImagePath, false);
+
+        $this->assertSame(4, substr_count($response->getContent(), 'data-destination-image-slide'));
+    }
+
     public function test_destination_page_lists_published_trips_from_all_verified_agencies(): void
     {
         $firstAgency = Agency::factory()->create([
