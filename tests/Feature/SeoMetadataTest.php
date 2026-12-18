@@ -32,9 +32,9 @@ class SeoMetadataTest extends TestCase
         $response->assertSee('type="application/ld+json"', false);
         $response->assertDontSee(route('sitemap'), false);
         $response->assertDontSee(__('messages.sitemap'));
-        $response->assertSee('property="og:image" content="https://travelconnect.cm/images/logos/travelconnect1.png"', false);
-        $response->assertSee('property="og:image:width" content="570"', false);
-        $response->assertSee('property="og:image:height" content="217"', false);
+        $response->assertSee('property="og:image" content="https://travelconnect.cm/images/logos/travelconnect-Xmas1.png"', false);
+        $response->assertSee('property="og:image:width" content="660"', false);
+        $response->assertSee('property="og:image:height" content="339"', false);
         $response->assertSee('name="robots" content="index, follow"', false);
         $response->assertSee('rel="icon" type="image/png" href="https://travelconnect.cm/images/logos/travelconnect-square.png" sizes="192x192"', false);
         $response->assertSee('images/destinations/new-york.jpg', false);
