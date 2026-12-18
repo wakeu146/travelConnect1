@@ -144,7 +144,7 @@ class TravelerDashboardTest extends TestCase
     public function test_all_agencies_page_lists_database_agencies_and_hides_private_fields(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
-        $agency = $this->createVerifiedAgency('Publicly Listed Travel', 74, [
+        $agency = $this->createVerifiedAgency('Publicly Listed Travel and Expedition Services', 74, [
             'description' => 'Plans considered journeys around the world.',
             'address' => 'Douala, Cameroon',
             'email' => 'private-contact@example.test',
@@ -158,27 +158,31 @@ class TravelerDashboardTest extends TestCase
 
         $dashboard = $this->actingAs($traveler)->get(route('dashboard'));
         $response = $this->actingAs($traveler)->get(route('discover'));
+        $accountDiscovery = $this->actingAs($traveler)->get(route('account.discover'));
 
         $dashboard->assertOk()
             ->assertSee(__('messages.view_all_agencies'))
             ->assertSee('Douala, Cameroon')
             ->assertSee(route('discover', ['lang' => 'en']));
-        $response->assertOk()
-            ->assertSee('Publicly Listed Travel')
-            ->assertSee('Plans considered journeys around the world.')
-            ->assertSee('Douala, Cameroon')
-            ->assertSee('Iceland')
-            ->assertSee('Guided tours')
-            ->assertSee('5.0')
-            ->assertSee('5.0 out of 5 stars')
-            ->assertSee('1 traveler rating')
-            ->assertSee('Trust score: 74')
-            ->assertSee('data-agency-logo-fallback', false)
-            ->assertSee('PL')
-            ->assertDontSee('Pending Agency')
-            ->assertDontSee('private-contact@example.test')
-            ->assertDontSee('private-phone-value')
-            ->assertDontSee('private-license-value');
+        foreach ([$response, $accountDiscovery] as $discoveryResponse) {
+            $discoveryResponse->assertOk()
+                ->assertSee('Publicly Listed Travel and Expedition Services')
+                ->assertSee('Plans considered journeys around the world.')
+                ->assertSee('Douala, Cameroon')
+                ->assertDontSee('Iceland')
+                ->assertDontSee('Guided tours')
+                ->assertSee('5.0')
+                ->assertSee('★')
+                ->assertSee('5.0 out of 5 stars')
+                ->assertDontSee('1 traveler rating')
+                ->assertDontSee('Trust score: 74')
+                ->assertSee('data-agency-logo-fallback', false)
+                ->assertSee('PL')
+                ->assertDontSee('Pending Agency')
+                ->assertDontSee('private-contact@example.test')
+                ->assertDontSee('private-phone-value')
+                ->assertDontSee('private-license-value');
+        }
     }
 
     public function test_verified_agency_without_an_approved_document_record_appears_in_discovery_and_dashboard(): void

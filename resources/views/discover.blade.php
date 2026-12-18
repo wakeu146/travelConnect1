@@ -40,7 +40,7 @@
                         <p class="font-bold">{{ __('messages.no_agencies_available') }}</p>
                     </div>
                 @else
-                    @include('discover.partials.agency-cards', ['agencies' => $agencies, 'savedAgencyIds' => $savedAgencyIds])
+                    @include('discover.partials.agency-cards', ['agencies' => $agencies, 'savedAgencyIds' => $savedAgencyIds, 'compactCards' => true])
                 @endif
             </div>
 

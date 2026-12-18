@@ -24,7 +24,7 @@
     <section class="col-span-full grid gap-4" data-search-group="agencies">
         <h2 class="text-lg font-bold text-[#173042]">{{ __('messages.discover_agencies') }}</h2>
         <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            @include('discover.partials.agency-cards', ['agencies' => $agencies, 'savedAgencyIds' => $savedAgencyIds])
+            @include('discover.partials.agency-cards', ['agencies' => $agencies, 'savedAgencyIds' => $savedAgencyIds, 'compactCards' => true])
         </div>
     </section>
 @endif
