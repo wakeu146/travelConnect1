@@ -7,7 +7,7 @@
 @php($cardImage = $useRealImage ? ($image ?? $agencyImages[$name] ?? null) : ($agencyImages[$name] ?? $image))
 @php($cardImageUrl = $cardImage && (str_starts_with($cardImage, 'http') || str_starts_with($cardImage, '/')) ? $cardImage : ($cardImage ? asset('images/agencies/'.$cardImage) : null))
 @php($profileUrl = route('agency.show', ['slug' => \Illuminate\Support\Str::slug($name)]))
-<article class="group relative overflow-hidden border border-[#dbe3e5] bg-white shadow-[0_12px_40px_rgba(23,48,66,.06)] transition hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(23,48,66,.12)] {{ $compact ? 'h-72' : '' }}">
+<article class="group relative overflow-hidden border border-[#dbe3e5] bg-white shadow-[0_12px_40px_rgba(23,48,66,.06)] transition hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(23,48,66,.12)] {{ $compact ? 'h-80' : '' }}">
     <div class="relative {{ $compact ? 'h-full' : 'h-64' }} overflow-hidden">
         @if ($cardImageUrl)
             <img src="{{ $cardImageUrl }}" alt="{{ $compact ? '' : $alt }}" @if ($compact) aria-hidden="true" @endif class="{{ $compact ? 'absolute inset-0 ' : '' }}h-full w-full object-cover transition duration-500 group-hover:scale-105">
@@ -22,12 +22,12 @@
     </div>
     @if ($compact)
         <a href="{{ $profileUrl }}" class="absolute inset-0 z-20 flex flex-col justify-end p-5 text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#e76f51]">
-            <div class="flex items-start justify-between gap-3 pr-12">
-                <h3 class="line-clamp-2 text-xl font-semibold">{{ $name }}</h3>
-                @if ($rating !== '—')
-                    <x-rating-stars style="--review-text-muted: #f1f6f4; --review-star-outline: rgba(255,255,255,0.35)" class="shrink-0" :rating="$rating" :count="$reviewCount" />
-                @endif
-            </div>
+            <h3 class="break-words text-xl font-semibold leading-tight">{{ $name }}</h3>
+            @if ($rating !== '—')
+                <div class="mt-2">
+                    <x-rating-stars style="--review-text-muted: #f1f6f4; --review-star-outline: rgba(255,255,255,0.35)" :rating="$rating" :count="$reviewCount" :show-count="false" />
+                </div>
+            @endif
             @if (filled($description))
                 <p class="mt-2 line-clamp-2 text-sm leading-5 text-white/85">{{ $description }}</p>
             @endif
@@ -37,11 +37,12 @@
                     <span class="line-clamp-1">{{ __('messages.agency_location') }}: {{ $location }}</span>
                 </p>
             @endif
-            <span class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white transition group-hover:text-[#f6c9bb]">{{ __('messages.view_agency_profile') }} <span aria-hidden="true">&rarr;</span></span>
+            <span class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-white transition group-hover:text-[#f6c9bb]">{{ __('messages.view_agency_profile') }} <span aria-hidden="true">&rarr;</span></span>
         </a>
     @else
         <a href="{{ $profileUrl }}" class="block p-6 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#e76f51]">
-        <div class="flex items-start justify-between gap-3"><h3 class="text-xl font-semibold">{{ $name }}</h3>@if ($rating !== '—')<x-rating-stars class="shrink-0" :rating="$rating" :count="$reviewCount" />@endif</div>
+        <h3 class="break-words text-xl font-semibold">{{ $name }}</h3>
+        @if ($rating !== '—')<div class="mt-2"><x-rating-stars :rating="$rating" :count="$reviewCount" :show-count="false" /></div>@endif
         @if ($description)<p class="mt-2 text-sm leading-6 text-[#607985]">{{ $description }}</p>@endif
         @if (filled($location))<p class="mt-3 flex items-center gap-2 text-sm font-semibold text-[#607985]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{ __('messages.agency_location') }}: {{ $location }}</span></p>@endif
         <div class="mt-5 flex flex-wrap gap-2 text-xs font-medium text-[#55707c]">@foreach ($displayCountries as $displayCountry)<span class="rounded-full bg-[#edf4f3] px-3 py-1.5">{{ $displayCountry }}</span>@endforeach @foreach ($visibleServices as $displayService)<span class="rounded-full bg-[#edf4f3] px-3 py-1.5">{{ $displayService }}</span>@endforeach @if ($additionalServiceCount > 0)<span class="rounded-full bg-[#edf4f3] px-3 py-1.5">+{{ $additionalServiceCount }}</span>@endif</div>

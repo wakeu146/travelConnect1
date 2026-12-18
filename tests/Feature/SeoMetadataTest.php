@@ -189,6 +189,8 @@ class SeoMetadataTest extends TestCase
             ->assertSee($agency->company_name)
             ->assertSee($agency->address)
             ->assertSee('5.0')
+            ->assertSee('★')
+            ->assertDontSee('1 traveler rating')
             ->assertSee(__('messages.verified_agency_badge'))
             ->assertSee($agency->description)
             ->assertDontSee('Not On Homepage')
