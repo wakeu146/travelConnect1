@@ -16,6 +16,17 @@ class SetLocale
         $sessionLocale = $request->hasSession()
             ? $request->session()->get('locale')
             : null;
+        $browserLocale = null;
+
+        foreach ($request->getLanguages() as $language) {
+            $language = strtolower(explode('_', $language, 2)[0]);
+
+            if (in_array($language, ['en', 'fr'], true)) {
+                $browserLocale = $language;
+
+                break;
+            }
+        }
 
         $locale = in_array($requestedLocale, ['en', 'fr'], true)
             ? $requestedLocale
@@ -23,7 +34,7 @@ class SetLocale
                 ? $userLocale
                 : (in_array($sessionLocale, ['en', 'fr'], true)
                     ? $sessionLocale
-                    : config('app.locale')));
+                    : ($browserLocale ?? config('app.locale'))));
 
         app()->setLocale($locale);
 

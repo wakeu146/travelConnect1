@@ -26,6 +26,8 @@ class PublicHelpPagesTest extends TestCase
 
         $response->assertOk()
             ->assertSee('mailto:travelconnect.mail@gmail.com', false)
+            ->assertSee('data-journal-subscription-form', false)
+            ->assertSee('Journal subscriptions are temporarily unavailable while we complete maintenance. Your email has not been subscribed.')
             ->assertDontSee('images/support/support-agent.jpg')
             ->assertDontSee('unsplash.com')
             ->assertSee(route('faq'), false)
@@ -134,23 +136,34 @@ class PublicHelpPagesTest extends TestCase
 
     public function test_public_pages_follow_the_selected_french_locale(): void
     {
-        $this->get(route('contact', ['lang' => 'fr']))
+        $this->followingRedirects()->get(route('contact', ['lang' => 'fr']))
             ->assertOk()
-            ->assertSee('Dites-nous comment nous pouvons vous aider');
+            ->assertSee('Dites-nous comment nous pouvons vous aider')
+            ->assertSee('Les abonnements au journal sont temporairement indisponibles pendant la maintenance. Votre adresse e-mail n’a pas été inscrite.');
 
-        $this->get(route('privacy', ['lang' => 'fr']))
+        $this->followingRedirects()->get(route('privacy', ['lang' => 'fr']))
             ->assertOk()
             ->assertSee('Dernière mise à jour : 2 décembre 2026')
             ->assertSee('Informations que vous fournissez');
 
-        $this->get(route('terms', ['lang' => 'fr']))
+        $this->followingRedirects()->get(route('terms', ['lang' => 'fr']))
             ->assertOk()
             ->assertSee('Dernière mise à jour : 2 décembre 2026')
             ->assertSee('Demandes, réservations et voyages');
 
-        $this->get(route('for-agencies', ['lang' => 'fr']))
+        $this->followingRedirects()->get(route('for-agencies', ['lang' => 'fr']))
             ->assertOk()
             ->assertSee('Mettez votre expertise à la portée des voyageurs')
             ->assertSee('un seul PDF contenant la licence de votre agence de voyage');
+    }
+
+    public function test_saved_locale_takes_precedence_over_browser_language(): void
+    {
+        $this->withSession(['locale' => 'en'])
+            ->withHeader('Accept-Language', 'fr')
+            ->get(route('contact'))
+            ->assertOk()
+            ->assertSee('<html lang="en">', false)
+            ->assertSee('Tell us how we can help');
     }
 }

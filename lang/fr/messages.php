@@ -454,6 +454,7 @@ return [
     'stay_inspired' => 'Restez inspiré',
     'monthly_note' => 'Une lettre mensuelle avec des idées de destination, des connaissances locales et de meilleures façons de voyager.',
     'subscribe_to_journal' => 'S’abonner au journal',
+    'journal_subscription_maintenance' => 'Les abonnements au journal sont temporairement indisponibles pendant la maintenance. Votre adresse e-mail n’a pas été inscrite.',
     'all_rights_reserved' => 'Tous droits réservés.',
     'privacy_policy' => 'Politique de confidentialité',
     'terms_of_use' => 'Conditions d’utilisation',
