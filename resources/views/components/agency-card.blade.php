@@ -7,7 +7,7 @@
 @php($cardImage = $useRealImage ? ($image ?? $agencyImages[$name] ?? null) : ($agencyImages[$name] ?? $image))
 @php($cardImageUrl = $cardImage && (str_starts_with($cardImage, 'http') || str_starts_with($cardImage, '/')) ? $cardImage : ($cardImage ? asset('images/agencies/'.$cardImage) : null))
 @php($profileUrl = route('agency.show', ['slug' => \Illuminate\Support\Str::slug($name)]))
-<article class="group relative overflow-hidden border border-[#dbe3e5] bg-white shadow-[0_12px_40px_rgba(23,48,66,.06)] transition hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(23,48,66,.12)] {{ $compact ? 'h-80' : '' }}">
+<article class="group relative isolate overflow-hidden border border-[#dbe3e5] bg-white shadow-[0_12px_40px_rgba(23,48,66,.06)] transition hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(23,48,66,.12)] {{ $compact ? 'h-80' : '' }}">
     <div class="relative {{ $compact ? 'h-full' : 'h-64' }} overflow-hidden">
         @if ($cardImageUrl)
             <img src="{{ $cardImageUrl }}" alt="{{ $compact ? '' : $alt }}" @if ($compact) aria-hidden="true" @endif class="{{ $compact ? 'absolute inset-0 ' : '' }}h-full w-full object-cover transition duration-500 group-hover:scale-105">
