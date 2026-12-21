@@ -17,7 +17,7 @@
         @if ($compact)
             <div class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#102936]/95 via-[#102936]/50 to-[#102936]/15" aria-hidden="true"></div>
         @endif
-        <span data-verified-badge class="absolute left-4 top-4 z-30 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#173042]"><span class="h-2 w-2 rounded-full bg-[#2f9e7a]"></span>{{ __('messages.verified_agency_badge') }}</span>
+        <x-verified-agency-badge class="absolute left-4 top-4 z-30" text-class="text-xs font-bold text-white drop-shadow" />
         <button type="button" data-favorite-toggle data-favorite-url="{{ route('favorites.toggle', ['slug' => \Illuminate\Support\Str::slug($name), 'lang' => app()->getLocale()]) }}" data-agency-slug="{{ \Illuminate\Support\Str::slug($name) }}" data-saved="{{ $saved ? 'true' : 'false' }}" data-authenticated="{{ auth()->check() ? 'true' : 'false' }}" data-login-url="{{ route('login', ['lang' => app()->getLocale()]) }}" aria-pressed="{{ $saved ? 'true' : 'false' }}" aria-label="{{ __('messages.save_agency') }} {{ $name }}" class="absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-xl {{ $saved ? 'text-[#e76f51]' : 'text-[#173042]' }} transition hover:text-[#e76f51]"><span data-favorite-icon aria-hidden="true">{{ $saved ? '♥' : '♡' }}</span></button>
     </div>
     @if ($compact)

@@ -150,6 +150,7 @@ class SeoMetadataTest extends TestCase
 
         $response->assertOk()
             ->assertSee('<title>Cameroon Trips | Travel agency in Cameroon | TravelConnect</title>', false)
+            ->assertSee('name="description" content="Verified agency. Explore Cameroon Trips on TravelConnect', false)
             ->assertSee('name="robots" content="index, follow"', false)
             ->assertSee('rel="canonical" href="https://travelconnect.cm/agencies/cameroon-trips"', false)
             ->assertSee($agency->description)
@@ -187,6 +188,7 @@ class SeoMetadataTest extends TestCase
             ->assertOk()
             ->assertSee(route('agency.show', ['slug' => 'cameroon-trips']), false)
             ->assertSee($agency->company_name)
+            ->assertSee('images/verified-badge.png')
             ->assertSee($agency->address)
             ->assertSee('5.0')
             ->assertSee('★')

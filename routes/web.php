@@ -325,20 +325,29 @@ Route::get('/agencies/{slug}', function (string $slug) {
 
     $agencyData['countries'] = $agencyModel ? $agencyData['countries'] : ($agencyCountries[$slug] ?? [$agencyData['country']]);
 
+    $agencyIsVerified = $agencyModel
+        ? $agencyModel->verification_status?->value === 'verified'
+        : ! $user;
     $profileUrl = CanonicalUrl::absolute('/agencies/'.$slug);
     $seoTitle = Str::limit(__('messages.seo.agency.title', ['name' => $agencyData['name']]), 65);
-    $seoDescription = Str::limit(__('messages.seo.agency.description', [
+    $seoDescription = __('messages.seo.agency.description', [
         'name' => $agencyData['name'],
         'service' => $agencyData['service'],
         'destinations' => implode(', ', $agencyData['countries']),
         'description' => $agencyData['description'],
-    ]), 160);
+    ]);
+    if ($agencyIsVerified) {
+        $seoDescription = __('messages.verified_agency_badge').'. '.$seoDescription;
+    }
+    $seoDescription = Str::limit($seoDescription, 160);
     $schema = [[
         '@type' => 'Organization',
         '@id' => $profileUrl.'#agency',
         'name' => $agencyData['name'],
         'url' => $profileUrl,
-        'description' => $agencyData['description'],
+        'description' => $agencyIsVerified
+            ? __('messages.verified_agency_badge').'. '.$agencyData['description']
+            : $agencyData['description'],
         'image' => $agencyData['cover'],
     ]];
 
@@ -363,6 +372,7 @@ Route::get('/agencies/{slug}', function (string $slug) {
 
     return view('agency-show', [
         'agency' => $agencyData,
+        'agencyIsVerified' => $agencyIsVerified,
         'agencyModel' => $agencyModel,
         'packages' => $agencyModel?->packages ?? collect(),
         'isSaved' => $agencyModel && $user?->favoriteAgencies()->whereKey($agencyModel->id)->exists(),

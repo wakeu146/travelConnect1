@@ -11,7 +11,7 @@
 
         <section class="mt-8 grid gap-8 border-b border-[#e7eceb] pb-10 md:grid-cols-[1.1fr_.9fr] md:items-center">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]">{{ __('messages.verified_agency') }}</p>
+                <x-verified-agency-badge text-class="text-xs font-bold uppercase tracking-[.18em] text-[#e76f51]" />
                 <h1 class="mt-4 font-serif text-4xl leading-tight sm:text-6xl">{{ $agency['name'] }}</h1>
                 <p class="mt-4 text-base leading-7 text-[#607985]">{{ implode(' · ', $agency['countries']) }}</p>
                 @if (count($agency['services']))

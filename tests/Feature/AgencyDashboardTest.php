@@ -299,6 +299,16 @@ class AgencyDashboardTest extends TestCase
         $response->assertHeader('Pragma', 'no-cache');
     }
 
+    public function test_verified_agency_workspace_shows_the_verified_badge(): void
+    {
+        $agency = Agency::factory()->create(['verification_status' => 'verified']);
+
+        $this->actingAs($agency->owner)->get(route('agency.dashboard'))
+            ->assertSee('data-verified-badge', false)
+            ->assertSee('images/verified-badge.png')
+            ->assertSee(__('messages.verified_agency_badge'));
+    }
+
     public function test_an_agency_owner_sees_the_agency_shell_on_public_agency_profiles(): void
     {
         $agency = Agency::factory()->create(['company_name' => 'Wakeu Emmanuel Travel']);
