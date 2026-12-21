@@ -133,7 +133,9 @@
                         <p class="agency-text-subtle hidden text-[10px] font-bold uppercase tracking-[.16em] sm:block">{{ __('messages.agency_workspace') }} · {{ auth()->user()?->name }}</p>
                         <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                             <h1 class="truncate text-sm font-bold text-[#173042] sm:text-lg">{{ $brandName }}</h1>
-                            @if ($verificationStatus)
+                            @if ($verificationStatus === 'verified')
+                                <x-verified-agency-badge class="shrink-0" text-class="text-[9px] font-bold uppercase tracking-[.1em]" />
+                            @elseif ($verificationStatus)
                                 <span class="agency-pill agency-pill-{{ $verificationTone }} px-2 py-0.5 text-[9px] font-bold uppercase tracking-[.1em]">{{ __('messages.agency_verification_status_'.$verificationStatus) }}</span>
                             @endif
                         </div>
