@@ -306,6 +306,7 @@ class AgencyDashboardTest extends TestCase
         $this->actingAs($agency->owner)->get(route('agency.dashboard'))
             ->assertSee('data-verified-badge', false)
             ->assertSee('images/verified-badge.png')
+            ->assertSee('class="sr-only"', false)
             ->assertSee(__('messages.verified_agency_badge'));
     }
 

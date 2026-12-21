@@ -70,75 +70,19 @@ class TravelerDashboardTest extends TestCase
         $response->assertSee('data-remove-saved-agency', false);
     }
 
-    public function test_dashboard_shows_only_the_three_highest_trust_score_agencies_in_rank_order(): void
+    public function test_dashboard_does_not_render_the_top_agencies_section(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
-        $this->createVerifiedAgency('High Trust Agency', 95);
-        $this->createVerifiedAgency('Second Trust Agency', 82);
-        $this->createVerifiedAgency('Third Trust Agency', 71);
-        $this->createVerifiedAgency('Newest Low Trust Agency', 5);
+        $highestTrustAgency = $this->createVerifiedAgency('High Trust Agency', 95);
+        $lowestTrustAgency = $this->createVerifiedAgency('Newest Low Trust Agency', 5);
 
         $response = $this->actingAs($traveler)->get(route('dashboard'));
 
         $response->assertOk()
-            ->assertSeeInOrder(['High Trust Agency', 'Second Trust Agency', 'Third Trust Agency'])
-            ->assertSee('Trust score: 95')
-            ->assertSee('data-agency-cover-fallback', false)
-            ->assertSee('data-agency-logo-fallback', false)
-            ->assertDontSee('Newest Low Trust Agency');
-    }
-
-    public function test_dashboard_places_uploaded_cover_and_logo_in_stable_card_regions(): void
-    {
-        Storage::fake('public');
-        $traveler = User::factory()->create(['role' => 'traveler']);
-        $agency = $this->createVerifiedAgency('Image Layout Agency', 99, [
-            'logo_path' => 'agency-logos/1/logo.png',
-            'cover_image_path' => 'agency-covers/1/cover.png',
-        ]);
-        Storage::disk('public')->put($agency->logo_path, 'logo image');
-        Storage::disk('public')->put($agency->cover_image_path, 'cover image');
-
-        $response = $this->actingAs($traveler)->get(route('dashboard'));
-
-        $response->assertOk()->assertSeeInOrder([
-            $agency->coverImageUrl(),
-            $agency->logoUrl(),
-        ]);
-    }
-
-    public function test_dashboard_orders_equal_trust_scores_by_agency_name(): void
-    {
-        $traveler = User::factory()->create(['role' => 'traveler']);
-        $this->createVerifiedAgency('Zulu Journeys', 80);
-        $this->createVerifiedAgency('Alpha Journeys', 80);
-
-        $response = $this->actingAs($traveler)->get(route('dashboard'));
-
-        $response->assertOk()->assertSeeInOrder(['Alpha Journeys', 'Zulu Journeys']);
-    }
-
-    public function test_dashboard_handles_fewer_than_three_verified_agencies(): void
-    {
-        $traveler = User::factory()->create(['role' => 'traveler']);
-        $this->createVerifiedAgency('Only One Travel', 40);
-        $this->createVerifiedAgency('Only Two Travel', 30);
-
-        $response = $this->actingAs($traveler)->get(route('dashboard'));
-
-        $response->assertOk()
-            ->assertSee('Only One Travel')
-            ->assertSee('Only Two Travel')
-            ->assertSee(__('messages.view_all_agencies'));
-    }
-
-    public function test_dashboard_shows_an_empty_state_when_no_verified_agencies_exist(): void
-    {
-        $traveler = User::factory()->create(['role' => 'traveler']);
-
-        $response = $this->actingAs($traveler)->get(route('dashboard'));
-
-        $response->assertOk()->assertSee(__('messages.no_agencies_available'));
+            ->assertDontSee(__('messages.top_agencies_by_trust_score'))
+            ->assertDontSee($highestTrustAgency->company_name)
+            ->assertDontSee($lowestTrustAgency->company_name)
+            ->assertSee(route('account.discover', ['lang' => 'en']), false);
     }
 
     public function test_all_agencies_page_lists_database_agencies_and_hides_private_fields(): void
@@ -161,9 +105,9 @@ class TravelerDashboardTest extends TestCase
         $accountDiscovery = $this->actingAs($traveler)->get(route('account.discover'));
 
         $dashboard->assertOk()
-            ->assertSee(__('messages.view_all_agencies'))
-            ->assertSee('Douala, Cameroon')
-            ->assertSee(route('discover', ['lang' => 'en']));
+            ->assertDontSee(__('messages.top_agencies_by_trust_score'))
+            ->assertDontSee($agency->company_name)
+            ->assertSee(route('account.discover', ['lang' => 'en']), false);
         foreach ([$response, $accountDiscovery] as $discoveryResponse) {
             $discoveryResponse->assertOk()
                 ->assertSee('Publicly Listed Travel and Expedition Services')
@@ -185,7 +129,7 @@ class TravelerDashboardTest extends TestCase
         }
     }
 
-    public function test_verified_agency_without_an_approved_document_record_appears_in_discovery_and_dashboard(): void
+    public function test_verified_agency_remains_in_discovery_but_not_dashboard_recommendations(): void
     {
         $traveler = User::factory()->create(['role' => 'traveler']);
         $agency = Agency::factory()->create([
@@ -197,7 +141,8 @@ class TravelerDashboardTest extends TestCase
         $dashboard = $this->actingAs($traveler)->get(route('dashboard'));
         $discovery = $this->actingAs($traveler)->get(route('discover'));
 
-        $dashboard->assertSee($agency->company_name);
+        $dashboard->assertDontSee($agency->company_name)
+            ->assertDontSee(__('messages.top_agencies_by_trust_score'));
         $discovery->assertSee($agency->company_name);
     }
 

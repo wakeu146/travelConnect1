@@ -597,15 +597,6 @@ Route::get('/dashboard', function () {
         'publishedReviewCount' => $user->reviews()->count(),
         'recentInquiries' => $user->inquiries()->with('agency')->latest()->take(3)->get(),
         'recentReviews' => $user->reviews()->with('agency')->latest()->take(3)->get(),
-        'recommendedAgencies' => Agency::verified()
-            ->with(['countries:id,name', 'services:id,name'])
-            ->withCount(['reviews as published_reviews_count' => fn ($query) => $query->where('status', 'published')])
-            ->withAvg(['reviews as published_rating' => fn ($query) => $query->where('status', 'published')], 'rating')
-            ->orderByDesc('trust_score')
-            ->orderBy('company_name')
-            ->orderBy('id')
-            ->limit(3)
-            ->get(),
     ]);
 })->middleware(['auth', PreventAuthenticatedWorkspaceCaching::class])->name('dashboard');
 Route::get('/account/bookings', [BookingController::class, 'index'])
