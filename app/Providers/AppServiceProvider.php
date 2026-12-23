@@ -93,6 +93,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($request->string('email')->lower().'|'.$request->ip()));
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+        RateLimiter::for('tc-guide', fn (Request $request) => [
+            Limit::perMinute(10)->by(
+                'tc-guide-user:'.($request->user()?->id ?? $request->session()->getId()),
+            ),
+            Limit::perMinute(30)->by('tc-guide-ip:'.$request->ip()),
+        ]);
         RateLimiter::for('user-login.confirm.view', fn (Request $request) => Limit::perMinute(10)->by(
             'user-login-confirm-view:'.$request->ip().'|'.hash('sha256', (string) $request->route('token')),
         ));

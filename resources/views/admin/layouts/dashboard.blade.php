@@ -330,5 +330,6 @@
         </div>
     </div>
     <x-scroll-to-top />
+    <x-tc-guide />
 </body>
 </html>
