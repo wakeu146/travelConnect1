@@ -1,0 +1,172 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class GuideAskTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_logged_in_roles_see_a_role_specific_tc_guide_greeting(): void
+    {
+        foreach ([
+            [UserRole::TRAVELER, 'Planning a trip? I can help you use TravelConnect.'],
+            [UserRole::AGENCY_OWNER, 'Need a hand with your agency workspace?'],
+            [UserRole::ADMIN, 'Need a hand navigating the admin workspace?'],
+        ] as [$role, $greeting]) {
+            $user = User::factory()->create(['role' => $role]);
+
+            $this->actingAs($user)
+                ->withSession(['locale' => 'en'])
+                ->get(route('contact'))
+                ->assertOk()
+                ->assertSee($greeting);
+        }
+    }
+
+    public function test_visitor_role_is_not_overridden_by_request_payload(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+            'services.tc_guide.key' => 'server-secret',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://n8n.example.test/webhook/tc-guide/ask' => Http::response([
+                'answer' => 'Visitor answer',
+                'language' => 'en',
+                'role' => 'visitor',
+                'grounded' => true,
+                'sources' => [],
+                'disclosure' => 'AI assistant',
+            ]),
+        ]);
+
+        $this->postJson(route('guide.ask'), [
+            'message' => 'How do I contact an agency?',
+            'role' => 'admin',
+            'lang' => 'en',
+        ])
+            ->assertOk()
+            ->assertJsonPath('role', 'visitor');
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://n8n.example.test/webhook/tc-guide/ask'
+            && $request->header('X-TC-Key') === ['server-secret']
+            && $request['role'] === 'visitor'
+            && $request['lang'] === 'en');
+    }
+
+    public function test_authenticated_traveler_role_is_injected_server_side(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+            'services.tc_guide.key' => 'server-secret',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://n8n.example.test/webhook/tc-guide/ask' => Http::response([
+                'answer' => 'Réponse voyageur',
+                'language' => 'fr',
+                'role' => 'traveler',
+                'grounded' => true,
+                'sources' => [],
+                'disclosure' => 'AI assistant',
+            ]),
+        ]);
+        $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
+
+        $this->actingAs($traveler)
+            ->postJson(route('guide.ask'), ['message' => 'Que signifie vérifié ?', 'lang' => 'fr'])
+            ->assertOk()
+            ->assertJsonPath('role', 'traveler');
+
+        Http::assertSent(fn ($request) => $request['role'] === 'traveler'
+            && $request['lang'] === 'fr');
+    }
+
+    public function test_agency_owner_is_sent_as_agency_role(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+            'services.tc_guide.key' => 'server-secret',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://n8n.example.test/webhook/tc-guide/ask' => Http::response([
+                'answer' => 'Agency answer',
+                'language' => 'en',
+                'role' => 'agency',
+                'grounded' => true,
+                'sources' => [],
+                'disclosure' => 'AI assistant',
+            ]),
+        ]);
+        $agencyOwner = User::factory()->create(['role' => UserRole::AGENCY_OWNER]);
+
+        $this->actingAs($agencyOwner)
+            ->postJson(route('guide.ask'), ['message' => 'How do agencies register?', 'lang' => 'en'])
+            ->assertOk()
+            ->assertJsonPath('role', 'agency');
+
+        Http::assertSent(fn ($request) => $request['role'] === 'agency');
+    }
+
+    public function test_authenticated_admin_role_is_injected_server_side(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+            'services.tc_guide.key' => 'server-secret',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://n8n.example.test/webhook/tc-guide/ask' => Http::response([
+                'answer' => 'Admin answer',
+                'language' => 'en',
+                'role' => 'admin',
+                'grounded' => true,
+                'sources' => [],
+                'disclosure' => 'AI assistant',
+            ]),
+        ]);
+        $admin = User::factory()->create(['role' => UserRole::ADMIN]);
+
+        $this->actingAs($admin)
+            ->postJson(route('guide.ask'), ['message' => 'How do admins manage reviews?', 'lang' => 'en'])
+            ->assertOk()
+            ->assertJsonPath('role', 'admin');
+
+        Http::assertSent(fn ($request) => $request['role'] === 'admin');
+    }
+
+    public function test_missing_configuration_returns_safe_failure(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+            'services.tc_guide.key' => '',
+        ]);
+
+        $this->postJson(route('guide.ask'), ['message' => 'Hello', 'lang' => 'en'])
+            ->assertServiceUnavailable()
+            ->assertJsonPath('grounded', false)
+            ->assertJsonPath('role', 'visitor');
+    }
+
+    public function test_message_is_required_and_limited_to_2000_characters(): void
+    {
+        $this->postJson(route('guide.ask'), [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('message');
+
+        $this->postJson(route('guide.ask'), [
+            'message' => str_repeat('a', 2001),
+            'lang' => 'en',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('message');
+    }
+}

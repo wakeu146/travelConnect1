@@ -14,6 +14,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\GuideAskController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ReviewReportController;
@@ -98,6 +99,10 @@ Route::get('/sitemap.xml', function () {
 Route::get('/robots.txt', fn () => response(file_get_contents(public_path('robots.txt')), 200, [
     'Content-Type' => 'text/plain; charset=UTF-8',
 ]))->name('robots');
+
+Route::post('/api/guide/ask', [GuideAskController::class, 'ask'])
+    ->middleware('throttle:tc-guide')
+    ->name('guide.ask');
 
 Route::get('/', function () {
     if (Auth::check()) {

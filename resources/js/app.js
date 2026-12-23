@@ -430,6 +430,197 @@ document.querySelectorAll('[data-loading-link]').forEach((link) => {
 	});
 });
 
+document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
+	const panel = guide.querySelector('[data-tc-guide-panel]');
+	const toggle = guide.querySelector('[data-tc-guide-toggle]');
+	const close = guide.querySelector('[data-tc-guide-close]');
+	const greeting = guide.querySelector('[data-tc-guide-greeting]');
+	const greetingCopy = guide.querySelector('[data-tc-guide-greeting-copy]');
+	const greetingOptions = Array.from(guide.querySelectorAll('[data-tc-guide-greeting-option]'));
+	const scrollLatest = guide.querySelector('[data-tc-guide-scroll-latest]');
+	const status = guide.querySelector('[data-tc-guide-status]');
+	const form = guide.querySelector('[data-tc-guide-form]');
+	const input = guide.querySelector('[data-tc-guide-input]');
+	const messages = guide.querySelector('[data-tc-guide-messages]');
+	const send = guide.querySelector('[data-tc-guide-send]');
+	const locale = guide.dataset.guideLanguage === 'fr' ? 'fr' : 'en';
+	const idleStatus = locale === 'fr' ? 'Toujours là pour vous aider' : 'Always here to help you';
+	const activeStatus = locale === 'fr' ? 'Je discute avec vous' : 'Chatting with you';
+	const waitingStatus = locale === 'fr' ? 'Je cherche votre réponse...' : 'Finding your answer...';
+	const greetings = [greetingCopy?.textContent.trim(), ...greetingOptions.map((option) => option.textContent.trim())]
+		.filter(Boolean);
+	let greetingRotationTimer;
+
+	const setStatus = (message) => {
+		if (status) status.textContent = message;
+	};
+
+	const isNearLatestMessage = () => !messages
+		|| messages.scrollHeight - messages.clientHeight - messages.scrollTop <= 48;
+
+	const updateScrollLatestButton = () => {
+		if (!messages || !scrollLatest) return;
+
+		const hasOlderMessages = messages.scrollHeight > messages.clientHeight + 8
+			&& !isNearLatestMessage();
+
+		scrollLatest.classList.toggle('hidden', !hasOlderMessages);
+		scrollLatest.setAttribute('aria-hidden', String(!hasOlderMessages));
+		scrollLatest.tabIndex = hasOlderMessages ? 0 : -1;
+	};
+
+	const scrollToLatestMessage = () => {
+		messages?.scrollTo({ top: messages.scrollHeight, behavior: 'smooth' });
+	};
+
+	const showGreetingCycle = () => {
+		if (!greeting || panel?.classList.contains('hidden') !== true || !greetings.length) return;
+
+		let greetingIndex = 0;
+		const showNextGreeting = () => {
+			if (panel?.classList.contains('hidden') !== true) return;
+
+			if (greetingIndex >= greetings.length) {
+				greetingRotationTimer = window.setTimeout(showGreetingCycle, 120000);
+				return;
+			}
+
+			if (greetingCopy) greetingCopy.textContent = greetings[greetingIndex];
+			greetingIndex += 1;
+			greetingRotationTimer = window.setTimeout(showNextGreeting, 10000);
+		};
+
+		showNextGreeting();
+	};
+
+	const setOpen = (isOpen) => {
+		panel?.classList.toggle('hidden', !isOpen);
+		guide.dataset.guideOpen = String(isOpen);
+		toggle?.setAttribute('aria-expanded', String(isOpen));
+		if (isOpen) {
+			window.clearTimeout(greetingRotationTimer);
+			greeting?.classList.add('hidden');
+			setStatus(activeStatus);
+			window.requestAnimationFrame(updateScrollLatestButton);
+			input?.focus();
+		} else {
+			setStatus(idleStatus);
+		}
+	};
+
+	toggle?.addEventListener('click', () => setOpen(panel?.classList.contains('hidden') === true));
+	greeting?.addEventListener('click', () => setOpen(true));
+	close?.addEventListener('click', () => setOpen(false));
+	messages?.addEventListener('scroll', updateScrollLatestButton, { passive: true });
+	scrollLatest?.addEventListener('click', scrollToLatestMessage);
+	updateScrollLatestButton();
+	showGreetingCycle();
+
+	form?.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		const message = input?.value.trim();
+		if (!message || send?.disabled) return;
+
+		const userMessage = document.createElement('p');
+		userMessage.className = 'ml-auto mt-2 w-fit max-w-[15rem] break-words whitespace-pre-wrap rounded-2xl rounded-br-sm bg-[#6259d9] px-3 py-2 text-[13px] leading-5 text-white';
+		userMessage.textContent = message;
+		messages?.appendChild(userMessage);
+		input.value = '';
+		scrollToLatestMessage();
+		send.disabled = true;
+		send.classList.add('cursor-wait', 'opacity-80');
+		setStatus(waitingStatus);
+
+		const waiting = document.createElement('div');
+		waiting.className = 'mt-2 flex w-fit items-center gap-1.5 rounded-2xl rounded-tl-sm bg-white px-3 py-2 shadow-sm';
+		waiting.setAttribute('role', 'status');
+		waiting.setAttribute('aria-label', locale === 'fr' ? 'TC Guide rédige une réponse' : 'TC Guide is typing');
+		for (let index = 0; index < 3; index += 1) {
+			const dot = document.createElement('span');
+			dot.className = 'tc-guide-typing-dot h-2 w-2 rounded-full bg-[#6259d9]';
+			dot.setAttribute('aria-hidden', 'true');
+			waiting.appendChild(dot);
+		}
+		messages?.appendChild(waiting);
+		scrollToLatestMessage();
+
+		try {
+			const response = await fetch('/api/guide/ask', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'Accept': 'application/json',
+					'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+				},
+				body: JSON.stringify({
+					message,
+					lang: locale,
+					page: window.location.pathname,
+				}),
+			});
+			const data = await response.json();
+			const shouldFollowLatest = isNearLatestMessage();
+			waiting.remove();
+
+			const answer = document.createElement('div');
+			answer.className = 'mt-2 flex max-w-[16rem] items-start gap-1.5';
+			const answerAvatar = document.createElement('img');
+			answerAvatar.src = '/images/tc-guide-bot.jpeg';
+			answerAvatar.alt = '';
+			answerAvatar.className = 'mt-1 h-7 w-7 shrink-0 rounded-full object-cover';
+			answer.appendChild(answerAvatar);
+			const answerBubble = document.createElement('div');
+			answerBubble.className = 'rounded-2xl rounded-tl-sm border border-[#dbe3e5] bg-white px-3 py-2.5 shadow-sm';
+			const text = document.createElement('p');
+			text.className = 'whitespace-pre-wrap text-[13px] leading-5 text-[#173042]';
+			text.textContent = data.answer || (locale === 'fr'
+				? 'Le guide est temporairement indisponible.'
+				: 'The guide is temporarily unavailable.');
+			answerBubble.appendChild(text);
+
+			if (Array.isArray(data.sources) && data.sources.length > 0) {
+				const sources = document.createElement('div');
+				sources.className = 'mt-3 flex flex-col gap-1';
+				data.sources.forEach((source) => {
+					if (!source?.url || !source?.title) return;
+					const link = document.createElement('a');
+					try {
+						const sourceUrl = new URL(source.url, window.location.origin);
+						if (!['http:', 'https:'].includes(sourceUrl.protocol)) return;
+						link.href = sourceUrl.toString();
+					} catch (error) {
+						return;
+					}
+					link.textContent = source.title;
+					link.className = 'text-[11px] font-bold text-[#e76f51] underline underline-offset-2';
+					sources.appendChild(link);
+				});
+				answerBubble.appendChild(sources);
+			}
+			answer.appendChild(answerBubble);
+
+			messages?.appendChild(answer);
+			if (shouldFollowLatest) scrollToLatestMessage();
+		} catch (error) {
+			const shouldFollowLatest = isNearLatestMessage();
+			waiting.remove();
+			const errorMessage = document.createElement('p');
+			errorMessage.className = 'mt-2 max-w-[15rem] rounded-2xl rounded-tl-sm bg-[#fff1ed] px-3 py-2.5 text-[13px] leading-5 text-[#173042]';
+			errorMessage.textContent = locale === 'fr'
+				? 'Le guide est temporairement indisponible. Veuillez réessayer.'
+				: 'The guide is temporarily unavailable. Please try again.';
+			messages?.appendChild(errorMessage);
+			if (shouldFollowLatest) scrollToLatestMessage();
+		} finally {
+			send.disabled = false;
+			send.classList.remove('cursor-wait', 'opacity-80');
+			setStatus(activeStatus);
+			updateScrollLatestButton();
+			input?.focus();
+		}
+	});
+});
+
 document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
 	const password = document.getElementById('password');
 	const icon = toggle.querySelector('[data-password-icon]');

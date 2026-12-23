@@ -92,6 +92,7 @@
         {{ $slot }}
     </div>
     <x-scroll-to-top />
+    <x-tc-guide />
     <script>
         const loader = document.getElementById('page-loader');
 

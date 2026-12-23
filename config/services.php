@@ -41,4 +41,9 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'tc_guide' => [
+        'url' => env('TC_GUIDE_URL', 'https://n8n.srv1272508.hstgr.cloud/webhook/tc-guide/ask'),
+        'key' => env('TC_GUIDE_KEY'),
+    ],
+
 ];

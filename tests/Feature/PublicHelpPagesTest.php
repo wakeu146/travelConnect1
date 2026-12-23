@@ -6,6 +6,19 @@ use Tests\TestCase;
 
 class PublicHelpPagesTest extends TestCase
 {
+    public function test_tc_guide_proactive_greeting_follows_the_application_locale(): void
+    {
+        $this->withSession(['locale' => 'en'])
+            ->get(route('contact'))
+            ->assertOk()
+            ->assertSee('Hi! I’m TC Guide. How can I help you today?');
+
+        $this->withSession(['locale' => 'fr'])
+            ->get(route('contact'))
+            ->assertOk()
+            ->assertSee('Bonjour ! Je suis TC Guide. Comment puis-je vous aider ?');
+    }
+
     public function test_how_it_works_explains_how_travelers_can_find_and_assess_agencies(): void
     {
         $response = $this->get(route('how-it-works'));
