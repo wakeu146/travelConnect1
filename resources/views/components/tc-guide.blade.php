@@ -68,7 +68,7 @@
                     </p>
                 </div>
             </div>
-            <button type="button" data-tc-guide-close class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent text-[#607985] hover:border-[#dbe3e5] hover:bg-[#f7f8f6] hover:text-[#173042]" aria-label="{{ $guideLanguage === 'fr' ? 'Fermer le guide' : 'Close guide' }}">
+            <button type="button" data-tc-guide-close class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent text-[#607985] hover:border-[#dbe3e5] hover:bg-[#f7f8f6] hover:text-[#173042] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6259d9]" aria-label="{{ $guideLanguage === 'fr' ? 'Fermer le guide' : 'Close guide' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
         </header>
@@ -82,7 +82,7 @@
                 </p>
             </div>
         </div>
-        <button type="button" data-tc-guide-scroll-latest class="absolute bottom-[7.25rem] left-1/2 z-10 hidden h-10 w-10 -translate-x-1/2 grid place-items-center rounded-full border border-[#dbe3e5] bg-white p-0 text-[#173042] leading-none shadow-lg hover:bg-[#f1f0ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6259d9]" aria-label="{{ $guideLanguage === 'fr' ? 'Revenir aux derniers messages' : 'Scroll to latest messages' }}" aria-hidden="true" tabindex="-1">
+        <button type="button" data-tc-guide-scroll-latest class="absolute bottom-[7.25rem] left-1/2 z-10 hidden h-10 w-10 -translate-x-1/2 grid place-items-center rounded-full border border-[#dbe3e5] bg-white p-0 text-[#173042] leading-none shadow-lg hover:bg-[#f1f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6259d9] focus-visible:ring-offset-2" aria-label="{{ $guideLanguage === 'fr' ? 'Revenir aux derniers messages' : 'Scroll to latest messages' }}" aria-hidden="true" tabindex="-1">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="block h-5 w-5" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
         </button>
         <form data-tc-guide-form class="flex h-[6.5rem] gap-2 border-t border-[#dbe3e5] bg-white p-3">
@@ -91,7 +91,7 @@
             <input id="tc-guide-message" data-tc-guide-input name="message" type="text" maxlength="2000" required autocomplete="off"
                    placeholder="{{ $guideLanguage === 'fr' ? 'Posez une question...' : 'Ask a question...' }}"
                    class="min-w-0 flex-1 self-start rounded-full border border-[#cbd9d8] bg-white px-4 py-3 text-sm outline-none focus:border-[#173042] focus:ring-0">
-            <button type="submit" data-tc-guide-send class="flex h-11 w-11 shrink-0 self-start items-center justify-center rounded-full bg-[#173042] text-white hover:bg-[#e76f51] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e76f51]" aria-label="{{ $guideLanguage === 'fr' ? 'Envoyer' : 'Send' }}">
+            <button type="submit" data-tc-guide-send class="flex h-11 w-11 shrink-0 self-start items-center justify-center rounded-full bg-[#173042] text-white hover:bg-[#e76f51] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e76f51] focus-visible:ring-offset-2" aria-label="{{ $guideLanguage === 'fr' ? 'Envoyer' : 'Send' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true"><path d="M4 4l16 8-16 8 3-8-3-8Z"/><path d="M7 12h13"/></svg>
             </button>
         </form>
@@ -108,7 +108,7 @@
     <div class="relative h-16 w-16 shrink-0">
         <span data-tc-guide-ripple aria-hidden="true" class="pointer-events-none absolute -inset-1.5 rounded-full border border-[#6259d9]/45 opacity-0"></span>
         <span data-tc-guide-ripple aria-hidden="true" class="pointer-events-none absolute -inset-1.5 rounded-full border border-[#6259d9]/35 opacity-0"></span>
-        <button type="button" data-tc-guide-toggle class="relative z-10 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#173042] shadow-[0_12px_30px_rgba(23,48,66,0.28)] ring-1 ring-[#cbd9d8] hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e76f51] motion-safe:transition" aria-label="{{ $guideLanguage === 'fr' ? 'Ouvrir TC Guide' : 'Open TC Guide' }}" aria-expanded="false">
+        <button type="button" data-tc-guide-toggle class="relative z-10 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#173042] shadow-[0_12px_30px_rgba(23,48,66,0.28)] ring-1 ring-[#cbd9d8] hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-0 focus-visible:border-[#e76f51] motion-safe:transition" aria-label="{{ $guideLanguage === 'fr' ? 'Ouvrir TC Guide' : 'Open TC Guide' }}" aria-expanded="false">
             <img src="{{ asset('images/tc-guide-bot.jpeg') }}" alt="" class="h-full w-full rounded-full object-cover">
         </button>
     </div>

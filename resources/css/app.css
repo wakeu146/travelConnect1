@@ -1410,7 +1410,7 @@ input:not([type='checkbox']):not([type='radio']) {
     color: #f5f7f5;
 }
 
-.dashboard-dark > aside,
+.dashboard-dark > aside:not([data-tc-guide]),
 .dashboard-dark header {
     background: #173042;
     border-color: #31515d;
@@ -2153,9 +2153,30 @@ body.dashboard-dark [data-scroll-to-top]:hover,
     display: none;
 }
 
+[data-tc-guide] {
+    background-color: transparent;
+    pointer-events: none;
+}
+
+[data-tc-guide-panel],
+[data-tc-guide-greeting],
+[data-tc-guide-toggle] {
+    pointer-events: auto;
+}
+
 :is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-panel] {
     border-color: #2a3e4b;
     background-color: #111d27;
+    border-radius: 1rem !important;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-toggle] {
+    border-radius: 50% !important;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-toggle]:focus-visible {
+    outline: none;
+    box-shadow: none;
 }
 
 :is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-panel] header,
