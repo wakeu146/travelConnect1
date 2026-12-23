@@ -82,8 +82,8 @@
                 </p>
             </div>
         </div>
-        <button type="button" data-tc-guide-scroll-latest class="absolute bottom-[7.25rem] left-1/2 z-10 hidden h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full border border-[#dbe3e5] bg-white text-[#173042] shadow-lg hover:bg-[#f1f0ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6259d9]" aria-label="{{ $guideLanguage === 'fr' ? 'Revenir aux derniers messages' : 'Scroll to latest messages' }}" aria-hidden="true" tabindex="-1">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+        <button type="button" data-tc-guide-scroll-latest class="absolute bottom-[7.25rem] left-1/2 z-10 hidden h-10 w-10 -translate-x-1/2 grid place-items-center rounded-full border border-[#dbe3e5] bg-white p-0 text-[#173042] leading-none shadow-lg hover:bg-[#f1f0ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6259d9]" aria-label="{{ $guideLanguage === 'fr' ? 'Revenir aux derniers messages' : 'Scroll to latest messages' }}" aria-hidden="true" tabindex="-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="block h-5 w-5" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
         </button>
         <form data-tc-guide-form class="flex h-[6.5rem] gap-2 border-t border-[#dbe3e5] bg-white p-3">
             @csrf

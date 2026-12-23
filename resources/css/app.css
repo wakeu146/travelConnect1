@@ -2152,3 +2152,63 @@ body.dashboard-dark [data-scroll-to-top]:hover,
 [data-tc-guide-messages]::-webkit-scrollbar {
     display: none;
 }
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-panel] {
+    border-color: #2a3e4b;
+    background-color: #111d27;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-panel] header,
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-panel] form {
+    border-color: #2a3e4b;
+    background-color: #182733;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [class~="bg-white"] {
+    border-color: #2a3e4b;
+    background-color: #182733;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [class~="text-[#173042]"] {
+    color: #edf3f5;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [class~="text-[#607985]"] {
+    color: #a9bbc4;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-messages] [class~="border-[#dbe3e5]"],
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-panel] header [class~="border-transparent"] {
+    border-color: #2a3e4b;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-input] {
+    border-color: #2a3e4b;
+    background-color: #111d27;
+    color: #edf3f5;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-input]::placeholder {
+    color: #a9bbc4;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-input]:focus {
+    border-color: #8299a6;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-scroll-latest] {
+    border-color: #2a3e4b;
+    background-color: #182733;
+    color: #edf3f5;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-greeting] {
+    border-color: #2a3e4b;
+    background-color: #182733;
+    color: #edf3f5;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [class~="bg-[#fff1ed]"] {
+    background-color: #3c2c2a;
+    color: #ffc1aa;
+}

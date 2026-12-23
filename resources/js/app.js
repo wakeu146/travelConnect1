@@ -465,6 +465,7 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 			&& !isNearLatestMessage();
 
 		scrollLatest.classList.toggle('hidden', !hasOlderMessages);
+		scrollLatest.classList.toggle('grid', hasOlderMessages);
 		scrollLatest.setAttribute('aria-hidden', String(!hasOlderMessages));
 		scrollLatest.tabIndex = hasOlderMessages ? 0 : -1;
 	};
