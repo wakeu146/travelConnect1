@@ -2,7 +2,7 @@
 
 return [
     'section_navigation' => 'Sur cette page',
-    'last_updated' => 'Dernière mise à jour : 2 décembre 2026',
+    'last_updated' => 'Dernière mise à jour : 23 décembre 2026',
     'how' => [
         'title' => 'Comment fonctionne TravelConnect | Trouver une agence',
         'description' => 'Un guide pratique pour trouver, comparer et contacter des agences de voyage sur TravelConnect.',
@@ -69,7 +69,7 @@ return [
     ],
     'faq' => [
         'title' => 'Aide et questions fréquentes | TravelConnect',
-        'description' => 'Réponses pour les voyageurs et les agences qui utilisent TravelConnect pour découvrir des agences, organiser des voyages et gérer leur compte.',
+        'description' => 'Réponses pour les voyageurs et les agences qui utilisent TravelConnect pour découvrir des agences, organiser des voyages, gérer leur compte et obtenir de l’aide de TC Guide.',
         'heading' => 'Comment pouvons-nous vous aider ?',
         'intro' => 'Des réponses pratiques sur la recherche d’une agence, la prise de contact, l’utilisation de votre compte et l’inscription d’une agence.',
         'groups' => [
@@ -164,6 +164,27 @@ return [
                     ],
                 ],
             ],
+            [
+                'title' => 'Utiliser TC Guide',
+                'items' => [
+                    [
+                        'question' => 'Qu’est-ce que TC Guide ?',
+                        'answer' => 'TC Guide est un assistant IA facultatif qui répond en français ou en anglais à partir de contenus d’aide approuvés par TravelConnect. Ses réponses ne couvrent pas nécessairement toutes les tâches liées à un compte ou à l’administration. S’il ne peut pas vous aider, contactez l’assistance TravelConnect.',
+                    ],
+                    [
+                        'question' => 'TC Guide peut-il réserver un voyage ou modifier mon compte ?',
+                        'answer' => 'Non. TC Guide est en lecture seule. Il ne peut ni effectuer une réservation ou un paiement, ni modifier les informations du compte, ni contacter une agence à votre place, ni confirmer une réservation. Utilisez la fonctionnalité TravelConnect concernée ou contactez l’agence ou l’assistance.',
+                    ],
+                    [
+                        'question' => 'Puis-je me fier à une réponse de TC Guide ?',
+                        'answer' => 'Considérez ses réponses comme une aide générale, et non comme une confirmation officielle de réservation ou une garantie. Les réponses générées par l’IA peuvent être incomplètes ou incorrectes. Confirmez les prix, dates, disponibilités, conditions d’annulation et statuts de réservation dans la fonctionnalité TravelConnect concernée ou directement auprès de l’agence.',
+                    ],
+                    [
+                        'question' => 'Quelles informations dois-je éviter de partager avec TC Guide ?',
+                        'answer' => 'Ne saisissez pas de mots de passe, de codes de connexion ou de réinitialisation, de données de carte bancaire, de pièces d’identité ni d’autres informations sensibles. Les protections automatiques peuvent ne pas détecter toutes les informations sensibles. Consultez la notice de confidentialité pour savoir comment les questions sont traitées.',
+                    ],
+                ],
+            ],
         ],
         'still_need_help' => 'Vous avez encore besoin d’aide ?',
         'contact_action' => 'Contacter l’assistance',
@@ -240,6 +261,10 @@ return [
                 'heading' => '12. Modifications et contact',
                 'body' => 'Nous pouvons modifier cette notice si le service ou ses pratiques de traitement évoluent. La dernière version sera publiée sur cette page avec sa date de mise à jour. Pour toute question ou demande relative à la confidentialité, écrivez à travelconnect.mail@gmail.com.',
             ],
+            [
+                'heading' => '13. Assistant IA TC Guide',
+                'body' => 'TC Guide est un assistant IA facultatif, en lecture seule. Lorsque vous posez une question, TravelConnect transmet le message, la langue choisie, le chemin de la page actuelle et un identifiant de session au service n8n qui exploite l’assistant. Pour les utilisateurs connectés, notre serveur transmet également le rôle du compte afin de limiter la recherche aux contenus d’aide approuvés pour ce rôle. L’assistant utilise OpenAI pour traiter les questions et générer les réponses, et Supabase pour retrouver les contenus d’aide approuvés. Il ne consulte pas les dossiers de compte et n’effectue aucune réservation, aucun paiement ni aucune modification de compte. N’incluez pas de mots de passe, de codes de connexion, de données de paiement, de pièces d’identité ni d’autres informations sensibles ; le filtrage automatique peut ne pas tout détecter. La durée de conservation des demandes et des journaux techniques dépend de la configuration du service et des paramètres des prestataires ; elle peut différer de celle des dossiers de compte TravelConnect.',
+            ],
         ],
     ],
     'accessibility' => [
@@ -263,7 +288,7 @@ return [
             ],
             [
                 'heading' => 'Limites connues',
-                'body' => 'Certaines pages plus anciennes, certains outils tiers, documents téléversés ou fonctionnalités interactives complexes peuvent ne pas fonctionner de la même façon avec toutes les technologies d’assistance ou tous les navigateurs. Le contenu et les fonctionnalités évoluent avec la plateforme. Si vous rencontrez un obstacle, contactez-nous et expliquez ce que vous essayiez de faire.',
+                'body' => 'Certaines pages plus anciennes, certains outils tiers, documents téléversés ou fonctionnalités interactives complexes peuvent ne pas fonctionner de la même façon avec toutes les technologies d’assistance ou tous les navigateurs. Le chat TC Guide n’a pas fait l’objet d’une évaluation distincte avec toutes les technologies d’assistance et peut présenter des limitations d’accessibilité. Le contenu et les fonctionnalités évoluent avec la plateforme. Si vous rencontrez un obstacle, contactez-nous et expliquez ce que vous essayiez de faire.',
             ],
             [
                 'heading' => 'Adapter l’utilisation du site',
@@ -338,6 +363,10 @@ return [
             [
                 'heading' => '12. Droits applicables et contact',
                 'body' => 'Les présentes conditions sont soumises aux lois qui vous sont applicables. Elles ne limitent aucun droit qui ne peut légalement être limité ou exclu. Pour toute question, contactez TravelConnect à travelconnect.mail@gmail.com.',
+            ],
+            [
+                'heading' => '13. TC Guide et réponses générées par l’IA',
+                'body' => 'TC Guide fournit une aide générale automatisée à partir de contenus TravelConnect approuvés. Ses réponses peuvent être incomplètes, inexactes ou obsolètes et ne constituent ni une confirmation officielle de réservation, ni une promesse, ni un engagement contraignant de TravelConnect ou d’une agence. Vérifiez les détails importants du voyage, du prix, des disponibilités, des annulations et de la réservation dans la fonctionnalité TravelConnect concernée ou directement auprès de l’agence. TC Guide est en lecture seule : il ne peut ni réserver, ni encaisser un paiement, ni modifier un compte, ni agir en votre nom. Ne transmettez pas à l’assistant de mots de passe, de codes de connexion, de données de paiement, de pièces d’identité ni d’autres informations sensibles.',
             ],
         ],
     ],

@@ -57,6 +57,7 @@ class PublicHelpPagesTest extends TestCase
             ->assertSee('An inquiry opens a conversation and does not by itself reserve availability')
             ->assertSee('The confirmation link is valid for one minute')
             ->assertSee('Which verification documents are required?')
+            ->assertSee('What is TC Guide?')
             ->assertSee('Still need help?')
             ->assertSee(route('contact'), false);
     }
@@ -66,10 +67,11 @@ class PublicHelpPagesTest extends TestCase
         $response = $this->get(route('privacy'));
 
         $response->assertOk()
-            ->assertSee('Last updated: December 2, 2026')
+            ->assertSee('Last updated: December 23, 2026')
             ->assertSee('Information you provide')
             ->assertSee('Cookies and similar storage')
             ->assertSee('Retention and account requests')
+            ->assertSee('TC Guide AI assistant')
             ->assertSee('travelconnect.mail@gmail.com')
             ->assertSee('href="#policy-section-1"', false);
     }
@@ -82,6 +84,7 @@ class PublicHelpPagesTest extends TestCase
             ->assertSee('Web Content Accessibility Guidelines (WCAG) 2.2 Level AA')
             ->assertSee('we have not certified every page or interaction as fully conformant')
             ->assertSee('Known limitations')
+            ->assertSee('TC Guide chat has not been separately evaluated')
             ->assertSee('Report an accessibility issue')
             ->assertSee('travelconnect.mail@gmail.com');
     }
@@ -91,10 +94,11 @@ class PublicHelpPagesTest extends TestCase
         $response = $this->get(route('terms'));
 
         $response->assertOk()
-            ->assertSee('Last updated: December 2, 2026')
+            ->assertSee('Last updated: December 23, 2026')
             ->assertSee('Agency accounts and verification')
             ->assertSee('An inquiry is a request to communicate and does not by itself reserve a place')
             ->assertSee('Acceptable use')
+            ->assertSee('TC Guide and AI-generated answers')
             ->assertSee('Nothing in them limits a right that cannot lawfully be limited or excluded')
             ->assertSee('href="#policy-section-1"', false);
     }
@@ -156,13 +160,19 @@ class PublicHelpPagesTest extends TestCase
 
         $this->followingRedirects()->get(route('privacy', ['lang' => 'fr']))
             ->assertOk()
-            ->assertSee('Dernière mise à jour : 2 décembre 2026')
-            ->assertSee('Informations que vous fournissez');
+            ->assertSee('Dernière mise à jour : 23 décembre 2026')
+            ->assertSee('Informations que vous fournissez')
+            ->assertSee('Assistant IA TC Guide');
 
         $this->followingRedirects()->get(route('terms', ['lang' => 'fr']))
             ->assertOk()
-            ->assertSee('Dernière mise à jour : 2 décembre 2026')
-            ->assertSee('Demandes, réservations et voyages');
+            ->assertSee('Dernière mise à jour : 23 décembre 2026')
+            ->assertSee('Demandes, réservations et voyages')
+            ->assertSee('TC Guide et réponses générées par l’IA');
+
+        $this->followingRedirects()->get(route('accessibility', ['lang' => 'fr']))
+            ->assertOk()
+            ->assertSee('Le chat TC Guide n’a pas fait l’objet d’une évaluation distincte');
 
         $this->followingRedirects()->get(route('for-agencies', ['lang' => 'fr']))
             ->assertOk()

@@ -2,7 +2,7 @@
 
 return [
     'section_navigation' => 'On this page',
-    'last_updated' => 'Last updated: December 2, 2026',
+    'last_updated' => 'Last updated: December 23, 2026',
     'how' => [
         'title' => 'How TravelConnect Works | Find a Travel Agency',
         'description' => 'A practical guide to finding, comparing, and contacting travel agencies on TravelConnect.',
@@ -69,7 +69,7 @@ return [
     ],
     'faq' => [
         'title' => 'TravelConnect Help and Frequently Asked Questions',
-        'description' => 'Answers for travelers and agencies using TravelConnect to discover agencies, plan trips, manage accounts, and get support.',
+        'description' => 'Answers for travelers and agencies using TravelConnect to discover agencies, plan trips, manage accounts, and get support, including help from TC Guide.',
         'heading' => 'How can we help?',
         'intro' => 'Practical answers about finding an agency, contacting a travel professional, using your account, and listing an agency.',
         'groups' => [
@@ -164,6 +164,27 @@ return [
                     ],
                 ],
             ],
+            [
+                'title' => 'Using TC Guide',
+                'items' => [
+                    [
+                        'question' => 'What is TC Guide?',
+                        'answer' => 'TC Guide is an optional AI assistant that answers questions in English or French using approved TravelConnect help content. Its answers may not cover every account-specific or administrator task. If it cannot help, contact TravelConnect support.',
+                    ],
+                    [
+                        'question' => 'Can TC Guide book a trip or change my account?',
+                        'answer' => 'No. TC Guide is read-only. It cannot make bookings or payments, change account information, contact an agency for you, or confirm a booking. Use the relevant TravelConnect feature or contact the agency or support team.',
+                    ],
+                    [
+                        'question' => 'Can I rely on a TC Guide answer?',
+                        'answer' => 'Treat its responses as general help, not an official booking confirmation or a guarantee. AI-generated answers can be incomplete or incorrect. Confirm prices, dates, availability, cancellation terms, and booking status through the appropriate TravelConnect feature or directly with the agency.',
+                    ],
+                    [
+                        'question' => 'What should I avoid sharing with TC Guide?',
+                        'answer' => 'Do not enter passwords, sign-in or reset codes, payment-card details, identity documents, or other sensitive information. Automated safeguards may not catch every sensitive detail. See the Privacy Notice for information about how questions are processed.',
+                    ],
+                ],
+            ],
         ],
         'still_need_help' => 'Still need help?',
         'contact_action' => 'Contact support',
@@ -240,6 +261,10 @@ return [
                 'heading' => '12. Changes and contact',
                 'body' => 'We may update this notice when the service or its data practices change. The latest version will be published on this page with an updated date. For privacy questions or requests, email travelconnect.mail@gmail.com.',
             ],
+            [
+                'heading' => '13. TC Guide AI assistant',
+                'body' => 'TC Guide is an optional, read-only AI assistant. When you submit a question, TravelConnect sends the message, selected language, current page path, and a session identifier to the n8n service that operates the assistant. For signed-in users, our server also supplies the account role so retrieval can be limited to approved help content for that role. The assistant uses OpenAI to process questions and generate answers, and Supabase to retrieve approved help content. It does not retrieve account records or perform bookings, payments, or account changes. Do not include passwords, sign-in codes, payment details, identity documents, or other sensitive information; automated filtering may not catch everything. Request and technical-log retention depends on the configured service and provider settings and may differ from TravelConnect account-record retention.',
+            ],
         ],
     ],
     'accessibility' => [
@@ -263,7 +288,7 @@ return [
             ],
             [
                 'heading' => 'Known limitations',
-                'body' => 'Some older pages, third-party tools, uploaded documents, or complex interactive features may not work equally well with every assistive technology or browser. Content and functionality can change as the platform develops. If you encounter a barrier, contact us and tell us what you were trying to do.',
+                'body' => 'Some older pages, third-party tools, uploaded documents, or complex interactive features may not work equally well with every assistive technology or browser. The TC Guide chat has not been separately evaluated with every assistive technology and may have accessibility limitations. Content and functionality can change as the platform develops. If you encounter a barrier, contact us and tell us what you were trying to do.',
             ],
             [
                 'heading' => 'Ways to make the site easier to use',
@@ -338,6 +363,10 @@ return [
             [
                 'heading' => '12. Applicable rights and contact',
                 'body' => 'These terms are subject to laws that apply to you. Nothing in them limits a right that cannot lawfully be limited or excluded. For questions about these terms, contact TravelConnect at travelconnect.mail@gmail.com.',
+            ],
+            [
+                'heading' => '13. TC Guide and AI-generated answers',
+                'body' => 'TC Guide provides automated, general help based on approved TravelConnect content. Its answers may be incomplete, inaccurate, or out of date and are not an official booking confirmation, promise, or binding commitment by TravelConnect or an agency. Verify important travel, price, availability, cancellation, and booking details through the appropriate TravelConnect feature or directly with the agency. TC Guide is read-only and cannot book, take payment, change an account, or act on your behalf. Do not submit passwords, sign-in codes, payment details, identity documents, or other sensitive information to the assistant.',
             ],
         ],
     ],
