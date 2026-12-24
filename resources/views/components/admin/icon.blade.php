@@ -101,6 +101,24 @@
         @case('logout')
             <path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
             @break
+        @case('plus')
+            <path d="M12 5v14M5 12h14" />
+            @break
+        @case('send')
+            <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
+            @break
+        @case('copy')
+            <rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+            @break
+        @case('trash')
+            <path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 11v6M14 11v6" />
+            @break
+        @case('user')
+            <circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
+            @break
+        @case('user_plus')
+            <circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6" />
+            @break
         @default
             <circle cx="12" cy="12" r="8" />
     @endswitch

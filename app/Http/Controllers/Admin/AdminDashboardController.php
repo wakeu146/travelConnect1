@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -21,8 +22,23 @@ class AdminDashboardController extends Controller
         return $this->renderDashboard($request, $section);
     }
 
-    public function page(Request $request, string $page): View
+    public function page(Request $request, string $page): View|RedirectResponse
     {
+        if ($page === 'create_announcement') {
+            return redirect()->route('admin.announcements.create', ['lang' => app()->getLocale()]);
+        }
+
+        if ($page === 'delivery_history') {
+            return redirect()->route('admin.announcements.index', [
+                'lang' => app()->getLocale(),
+                'history' => 1,
+            ]);
+        }
+
+        if ($page === 'all_announcements') {
+            return redirect()->route('admin.announcements.index', ['lang' => app()->getLocale()]);
+        }
+
         $sections = $this->sections();
 
         foreach ($sections as $sectionKey => $section) {

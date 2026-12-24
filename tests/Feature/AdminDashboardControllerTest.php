@@ -69,6 +69,10 @@ class AdminDashboardControllerTest extends TestCase
 
             foreach ($section['groups'] as $group) {
                 foreach ($group['pages'] ?? [$group['page']] as $page) {
+                    if (in_array($page, ['all_announcements', 'create_announcement', 'delivery_history'], true)) {
+                        continue;
+                    }
+
                     $this->get(route('admin.dashboard.page', ['page' => $page, 'lang' => 'en']))
                         ->assertOk()
                         ->assertSee(__('messages.admin_nav.pages.'.$page))
