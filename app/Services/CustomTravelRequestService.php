@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\TravelRequestProposalStatus;
 use App\Enums\TravelRequestStatus;
+use App\Mail\AgencyCustomTravelRequestReceivedMail;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\TravelRequest;
@@ -16,6 +17,7 @@ use App\Models\User;
 use App\Notifications\AgencyActivityNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class CustomTravelRequestService
@@ -96,12 +98,30 @@ class CustomTravelRequestService
                 ));
 
                 foreach ($recipients as $agency) {
-                    $agency->owner?->notify(new AgencyActivityNotification(
+                    $agencyOwner = $agency->owner;
+
+                    if ($agencyOwner === null) {
+                        throw new \LogicException('A custom travel request notification requires its agency owner.');
+                    }
+
+                    $agencyOwner->notify(new AgencyActivityNotification(
                         __('messages.custom_requests.notification_new_title'),
                         __('messages.custom_requests.notification_new_agency', ['reference' => $request->reference]),
                         'custom_request',
                         route('agency.custom-requests.show', ['travelRequest' => $request->id, 'lang' => app()->getLocale()])
                     ));
+
+                    $agencyLocale = $agencyOwner->preferredLocale() ?? app()->getLocale();
+                    Mail::to($agencyOwner)->send(
+                        (new AgencyCustomTravelRequestReceivedMail(
+                            $request,
+                            $agencyOwner->name,
+                            route('agency.custom-requests.show', [
+                                'travelRequest' => $request->id,
+                                'lang' => $agencyLocale,
+                            ]),
+                        ))->locale($agencyLocale),
+                    );
                 }
             });
 
