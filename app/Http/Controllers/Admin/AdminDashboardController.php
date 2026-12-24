@@ -97,6 +97,21 @@ class AdminDashboardController extends Controller
         AdminFinanceManagementService $financeManagement,
         AdminAnalyticsManagementService $analyticsManagement,
     ): View|RedirectResponse {
+        if ($page === 'create_announcement') {
+            return redirect()->route('admin.announcements.create', ['lang' => app()->getLocale()]);
+        }
+
+        if ($page === 'delivery_history') {
+            return redirect()->route('admin.announcements.index', [
+                'lang' => app()->getLocale(),
+                'history' => 1,
+            ]);
+        }
+
+        if ($page === 'all_announcements') {
+            return redirect()->route('admin.announcements.index', ['lang' => app()->getLocale()]);
+        }
+
         $pageRoute = config("admin_dashboard.page_routes.{$page}");
         if ($pageRoute !== null) {
             $query = $request->query();
@@ -376,6 +391,25 @@ class AdminDashboardController extends Controller
     }
 
     /**
+     * @param  array<string, mixed>  $announcementPageData
+     */
+    public function renderAnnouncementsModule(
+        Request $request,
+        string $page,
+        string $view,
+        array $announcementPageData,
+    ): View {
+        return $this->renderDashboard(
+            $request,
+            'communication',
+            $page,
+            'announcements',
+            viewName: 'admin.announcements.'.$view,
+            additionalViewData: $announcementPageData,
+        );
+    }
+
+    /**
      * Render an individual review or report within the administrator dashboard shell.
      *
      * @param  array<string, mixed>  $detailData
@@ -424,6 +458,8 @@ class AdminDashboardController extends Controller
         ?array $customRequestData = null,
         ?array $financeData = null,
         ?array $analyticsData = null,
+        ?string $viewName = null,
+        array $additionalViewData = [],
     ): View {
         $sections = $this->sections();
         $adminNotifications = $request->user()
@@ -450,7 +486,7 @@ class AdminDashboardController extends Controller
             ])
             : [__('messages.admin_nav.dashboard'), $sectionTitle];
 
-        return view('admin.dashboard', [
+        return view($viewName ?? 'admin.dashboard', array_merge([
             'admin' => $request->user(),
             'sections' => $sections,
             'activeSection' => $section,
@@ -488,7 +524,7 @@ class AdminDashboardController extends Controller
                     AdminCustomRequestReceived::class,
                 ])
                 ->count(),
-        ]);
+        ], $additionalViewData));
     }
 
     private function analyticsFilters(Request $request): array
