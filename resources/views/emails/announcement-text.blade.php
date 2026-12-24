@@ -3,4 +3,7 @@
 {{ $announcementBody }}
 
 This message was sent by TravelConnect.
-noreply@travelconnect.cm
+{{ $travelConnectDescription }}
+
+Visit TravelConnect: {{ $websiteUrl }}
+Contact support: {{ $contactUrl }}

@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Mail\AnnouncementMail;
 use App\Models\Announcement;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AnnouncementController extends Controller
@@ -18,7 +20,11 @@ class AnnouncementController extends Controller
     {
         $historyOnly = $request->boolean('history');
         $query = Announcement::query()
-            ->with(['creator:id,name,email', 'recipient:id,name,email,phone,role,profile_photo_path'])
+            ->with([
+                'creator:id,name,email',
+                'recipient:id,name,email',
+                'recipients:id,name,email',
+            ])
             ->latest();
 
         if ($historyOnly) {
@@ -67,7 +73,17 @@ class AnnouncementController extends Controller
             'announcements.*.title' => ['nullable', 'string', 'max:255'],
             'announcements.*.message' => ['nullable', 'string', 'max:10000'],
             'announcements.*.audience' => ['nullable', 'in:everyone,admins,travelers,agencies,specific'],
-            'announcements.*.recipient_id' => ['nullable', 'integer', 'exists:users,id'],
+            'announcements.*.recipient_ids' => ['nullable', 'array'],
+            'announcements.*.recipient_ids.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('users', 'id')->whereNull('deleted_at'),
+            ],
+            'announcements.*.recipient_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->whereNull('deleted_at'),
+            ],
             'action' => ['nullable', 'in:draft,send'],
             'section_action' => ['nullable', 'string'],
             'draft_id' => ['nullable', 'integer', 'exists:announcements,id'],
@@ -103,30 +119,41 @@ class AnnouncementController extends Controller
                     ]);
             }
 
-            if (($announcementData['audience'] ?? 'everyone') === 'specific' && empty($announcementData['recipient_id'])) {
+            $recipientIds = array_map('intval', $announcementData['recipient_ids'] ?? []);
+            if (isset($announcementData['recipient_id'])) {
+                $recipientIds[] = (int) $announcementData['recipient_id'];
+            }
+
+            if (($announcementData['audience'] ?? 'everyone') === 'specific' && $recipientIds === []) {
                 return back()
                     ->withInput()
-                    ->withErrors(["announcements.$index.recipient_id" => 'Choose a recipient for this announcement.']);
+                    ->withErrors(["announcements.$index.recipient_ids" => 'Choose at least one recipient for this announcement.']);
             }
         }
 
         DB::transaction(function () use ($request, $validated, $indexes, $selectedStatus): void {
             foreach ($indexes as $index) {
                 $announcementData = $validated['announcements'][$index];
+                $audience = $announcementData['audience'] ?? 'everyone';
+                $recipientIds = $audience === 'specific'
+                    ? array_values(array_unique(array_map('intval', $announcementData['recipient_ids'] ?? [])))
+                    : [];
+                if ($audience === 'specific' && isset($announcementData['recipient_id'])) {
+                    $recipientIds[] = (int) $announcementData['recipient_id'];
+                    $recipientIds = array_values(array_unique($recipientIds));
+                }
                 $recipients = $this->recipientsForAudience(
-                    $announcementData['audience'] ?? 'everyone',
-                    isset($announcementData['recipient_id']) ? (int) $announcementData['recipient_id'] : null,
+                    $audience,
+                    $recipientIds,
                 );
 
                 $status = $selectedStatus === 'send' ? 'sent' : 'draft';
                 $attributes = [
                     'created_by' => $request->user()->id,
-                    'recipient_id' => ($announcementData['audience'] ?? 'everyone') === 'specific'
-                        ? (int) $announcementData['recipient_id']
-                        : null,
+                    'recipient_id' => $recipientIds[0] ?? null,
                     'title' => $announcementData['title'],
                     'message' => $announcementData['message'],
-                    'audience' => $announcementData['audience'] ?? 'everyone',
+                    'audience' => $audience,
                     'status' => $status,
                     'recipient_count' => $status === 'sent' ? $recipients->count() : 0,
                     'sent_at' => $status === 'sent' ? now() : null,
@@ -139,6 +166,8 @@ class AnnouncementController extends Controller
                 $announcement = $continuingDraft
                     ? tap($continuingDraft)->update($attributes)
                     : Announcement::create($attributes);
+
+                $announcement->recipients()->sync($recipientIds);
 
                 if ($status === 'sent') {
                     foreach ($recipients as $recipient) {
@@ -174,35 +203,34 @@ class AnnouncementController extends Controller
     ): View {
         $users = User::query()
             ->whereNull('deleted_at')
-            ->with(['agency.countries', 'agency.services'])
+            ->with([
+                'agency:id,user_id,company_name,description,verification_status,trust_score,phone,email,website',
+                'agency.countries:id,name',
+                'agency.services:id,name',
+            ])
             ->orderBy('name')
             ->get([
                 'id',
                 'name',
                 'email',
-                'email_verified_at',
                 'phone',
                 'role',
                 'profile_photo_path',
-                'google_id',
-                'admin_session_version',
-                'created_at',
-                'updated_at',
             ]);
 
-        $copiedSections = $copy ? [[
-            'title' => $copy->title,
-            'message' => $copy->message,
-            'audience' => $copy->audience,
-            'recipient_id' => $copy->recipient_id,
-        ]] : null;
+        $announcement = $draft ?? $copy;
+        $announcement?->loadMissing('recipients:id,name,email');
+        $recipientIds = $announcement?->recipients->modelKeys() ?? [];
+        if ($recipientIds === [] && $announcement?->recipient_id !== null) {
+            $recipientIds = [(int) $announcement->recipient_id];
+        }
 
-        $initialSections = $draft ? [[
-            'title' => $draft->title,
-            'message' => $draft->message,
-            'audience' => $draft->audience,
-            'recipient_id' => $draft->recipient_id,
-        ]] : $copiedSections;
+        $initialSections = $announcement ? [[
+            'title' => $announcement->title,
+            'message' => $announcement->message,
+            'audience' => $announcement->audience,
+            'recipient_ids' => $recipientIds,
+        ]] : null;
 
         return $dashboard->renderAnnouncementsModule(
             $request,
@@ -210,13 +238,17 @@ class AnnouncementController extends Controller
             'create',
             [
                 'users' => $users,
-                'copiedSections' => $initialSections,
+                'initialSections' => $initialSections,
                 'continuingDraftId' => $draft?->id,
             ],
         );
     }
 
-    private function recipientsForAudience(string $audience, ?int $recipientId)
+    /**
+     * @param  array<int, int>  $recipientIds
+     * @return EloquentCollection<int, User>
+     */
+    private function recipientsForAudience(string $audience, array $recipientIds): EloquentCollection
     {
         $query = User::query()->whereNull('deleted_at');
 
@@ -224,7 +256,7 @@ class AnnouncementController extends Controller
             'admins' => $query->where('role', 'admin')->get(['id', 'email']),
             'travelers' => $query->where('role', 'traveler')->get(['id', 'email']),
             'agencies' => $query->where('role', 'agency_owner')->get(['id', 'email']),
-            'specific' => $query->whereKey($recipientId)->get(['id', 'email']),
+            'specific' => $query->whereKey($recipientIds)->get(['id', 'email']),
             default => $query->get(['id', 'email']),
         };
     }

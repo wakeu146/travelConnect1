@@ -2066,6 +2066,10 @@ body.dashboard-dark [data-scroll-to-top]:hover,
     border-radius: 0 !important;
 }
 
+.admin-notification-count {
+    border-radius: 9999px !important;
+}
+
 .admin-audience-option.is-selected,
 .admin-recipient-card.is-selected {
     border-width: 2px;

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Mail\AnnouncementMail;
+use App\Models\Agency;
 use App\Models\Announcement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +69,56 @@ class AdminAnnouncementTest extends TestCase
         });
     }
 
+    public function test_verified_admin_can_send_an_announcement_to_multiple_specific_users(): void
+    {
+        $this->actingAdmin();
+        $firstRecipient = User::factory()->withRole(UserRole::TRAVELER)->create([
+            'email' => 'first-recipient@example.com',
+        ]);
+        $secondRecipient = User::factory()->withRole(UserRole::AGENCY_OWNER)->create([
+            'email' => 'second-recipient@example.com',
+        ]);
+        User::factory()->withRole(UserRole::TRAVELER)->create([
+            'email' => 'not-selected@example.com',
+        ]);
+        Mail::fake();
+
+        $response = $this->post(route('admin.announcements.store', ['lang' => 'en']), [
+            'action' => 'send',
+            'announcements' => [[
+                'title' => 'Selected users only',
+                'message' => 'This message should reach both selected accounts.',
+                'audience' => 'specific',
+                'recipient_ids' => [$firstRecipient->id, $secondRecipient->id],
+            ]],
+        ]);
+
+        $response->assertRedirect(route('admin.announcements.index', ['lang' => 'en']));
+        $announcement = Announcement::query()->where('title', 'Selected users only')->firstOrFail();
+        $this->assertDatabaseHas('announcements', [
+            'id' => $announcement->id,
+            'status' => 'sent',
+            'recipient_count' => 2,
+            'recipient_id' => $firstRecipient->id,
+        ]);
+        $this->assertDatabaseCount('announcement_user', 2);
+        $this->assertDatabaseHas('announcement_user', [
+            'announcement_id' => $announcement->id,
+            'user_id' => $firstRecipient->id,
+        ]);
+        $this->assertDatabaseHas('announcement_user', [
+            'announcement_id' => $announcement->id,
+            'user_id' => $secondRecipient->id,
+        ]);
+        Mail::assertSent(AnnouncementMail::class, 2);
+        Mail::assertSent(AnnouncementMail::class, fn (AnnouncementMail $mail): bool => $mail->hasTo('first-recipient@example.com'));
+        Mail::assertSent(AnnouncementMail::class, fn (AnnouncementMail $mail): bool => $mail->hasTo('second-recipient@example.com'));
+        $this->get(route('admin.announcements.index'))
+            ->assertOk()
+            ->assertSee($firstRecipient->name)
+            ->assertSee($secondRecipient->name);
+    }
+
     public function test_specific_recipient_requires_a_selected_user(): void
     {
         $this->actingAdmin();
@@ -83,8 +134,36 @@ class AdminAnnouncementTest extends TestCase
             ]);
 
         $response->assertRedirect(route('admin.announcements.create', ['lang' => 'en']));
-        $response->assertSessionHasErrors('announcements.0.recipient_id');
+        $response->assertSessionHasErrors('announcements.0.recipient_ids');
         $this->assertDatabaseCount('announcements', 0);
+    }
+
+    public function test_specific_draft_preserves_multiple_selected_recipients(): void
+    {
+        $admin = $this->actingAdmin();
+        $firstRecipient = User::factory()->withRole(UserRole::TRAVELER)->create();
+        $secondRecipient = User::factory()->withRole(UserRole::AGENCY_OWNER)->create();
+        Mail::fake();
+
+        $this->post(route('admin.announcements.store', ['lang' => 'en']), [
+            'action' => 'draft',
+            'announcements' => [[
+                'title' => 'Draft for selected users',
+                'message' => 'This draft keeps both recipients selected.',
+                'audience' => 'specific',
+                'recipient_ids' => [$firstRecipient->id, $secondRecipient->id],
+            ]],
+        ])->assertRedirect();
+
+        $draft = Announcement::query()->where('created_by', $admin->id)->firstOrFail();
+        $this->assertDatabaseCount('announcement_user', 2);
+        $response = $this->get(route('admin.announcements.continue', ['announcement' => $draft]));
+        $response
+            ->assertOk()
+            ->assertSee('name="announcements[0][recipient_ids][]" value="'.$firstRecipient->id.'"', false)
+            ->assertSee('name="announcements[0][recipient_ids][]" value="'.$secondRecipient->id.'"', false);
+        $this->assertSame(2, substr_count($response->getContent(), 'data-recipient-input checked'));
+        Mail::assertNothingSent();
     }
 
     public function test_one_form_section_can_be_sent_without_sending_the_other_section(): void
@@ -180,6 +259,49 @@ class AdminAnnouncementTest extends TestCase
             ->assertRedirect();
 
         $this->assertSoftDeleted('announcements', ['id' => $announcement->id]);
+    }
+
+    public function test_recipient_modal_hides_internal_fields_and_displays_only_one_bulk_action_pair(): void
+    {
+        $this->actingAdmin();
+        $agencyOwner = User::factory()->withRole(UserRole::AGENCY_OWNER)->create([
+            'google_id' => 'private-google-id',
+            'profile_photo_path' => 'private/profile-photo.jpg',
+        ]);
+        Agency::factory()->create([
+            'user_id' => $agencyOwner->id,
+            'logo_path' => 'private/agency-logo.jpg',
+            'cover_image_path' => 'private/agency-cover.jpg',
+        ]);
+
+        $response = $this->get(route('admin.announcements.create'));
+
+        $response->assertOk()
+            ->assertSee('Agency profile')
+            ->assertSee('Contact details')
+            ->assertDontSee('google_id')
+            ->assertDontSee('admin_session_version')
+            ->assertDontSee('profile_photo_path')
+            ->assertDontSee('logo_path')
+            ->assertDontSee('cover_image_path')
+            ->assertSee('Save this announcement')
+            ->assertSee('Send this announcement');
+
+        $content = $response->getContent();
+        $this->assertSame(1, substr_count($content, 'Save all as drafts'));
+        $this->assertSame(1, substr_count($content, 'Send all announcements'));
+    }
+
+    public function test_announcement_email_includes_travelconnect_details_and_site_links(): void
+    {
+        $mail = new AnnouncementMail('Service update', 'TravelConnect has a new update.');
+
+        $mail->assertSeeInHtml('TravelConnect connects travelers with trusted agencies')
+            ->assertSeeInHtml(route('home'))
+            ->assertSeeInHtml(route('contact'))
+            ->assertSeeInText('TravelConnect connects travelers with trusted agencies')
+            ->assertSeeInText(route('home'))
+            ->assertSeeInText(route('contact'));
     }
 
     private function actingAdmin(): User
