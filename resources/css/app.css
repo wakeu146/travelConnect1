@@ -2052,20 +2052,6 @@ body.dashboard-dark [data-scroll-to-top]:hover,
     background: color-mix(in srgb, #b94a3d 14%, var(--admin-surface));
 }
 
-.admin-dashboard :where(
-    button,
-    a,
-    article,
-    section,
-    label,
-    input,
-    textarea,
-    select,
-    [class*="rounded"]
-) {
-    border-radius: 0 !important;
-}
-
 .admin-notification-count {
     border-radius: 9999px !important;
 }

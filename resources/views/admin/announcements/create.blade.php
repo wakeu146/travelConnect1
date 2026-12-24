@@ -106,7 +106,7 @@
                             @foreach ($users as $user)
                                 <div class="admin-recipient-card grid grid-cols-[auto_2.5rem_minmax(0,1fr)] items-center gap-3 border p-3" data-recipient-card data-recipient-id="{{ $user->id }}" data-search-text="{{ strtolower($user->name.' '.$user->email.' '.str_replace('_', ' ', $user->role->value)) }}">
                                     <input type="checkbox" name="announcements[0][recipient_ids][]" value="{{ $user->id }}" class="h-4 w-4 accent-[var(--admin-accent)]" aria-label="Select {{ $user->name }}" data-recipient-input @checked(in_array((string) $user->id, $selectedRecipientIds, true))>
-                                    <span class="flex h-10 w-10 items-center justify-center admin-avatar text-sm font-bold">{{ mb_substr($user->name, 0, 1) }}</span>
+                                    <span class="flex h-10 w-10 items-center justify-center rounded-full admin-avatar text-sm font-bold">{{ mb_substr($user->name, 0, 1) }}</span>
                                     <div class="min-w-0">
                                         <span class="block truncate text-sm font-bold admin-heading">{{ $user->name }}</span>
                                         <span class="block truncate text-xs admin-muted">{{ $user->email }}</span>
@@ -130,13 +130,6 @@
                 </section>
             </div>
 
-            <div class="sticky bottom-20 z-20 flex flex-wrap items-center justify-end gap-3 border-t pt-4 admin-border sm:bottom-20">
-                <button type="submit" name="action" value="draft" class="admin-secondary-action inline-flex min-h-11 items-center border px-5 text-sm font-bold">Save all as drafts</button>
-                <button type="submit" name="action" value="send" class="admin-primary-action inline-flex min-h-11 items-center gap-2 px-5 text-sm font-bold">
-                    <x-admin.icon name="send" class="h-4 w-4" />
-                    Send all announcements
-                </button>
-            </div>
         </form>
     </div>
 
@@ -147,10 +140,10 @@
                 <header class="flex shrink-0 items-center justify-between gap-4 border-b px-5 py-4 sm:px-7">
                     <div class="flex min-w-0 items-center gap-3">
                         @if ($user->profile_photo_path)
-                            <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-12 w-12 shrink-0 object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden')">
-                            <span class="hidden h-12 w-12 shrink-0 items-center justify-center admin-avatar text-base font-bold">{{ mb_substr($user->name, 0, 1) }}</span>
+                            <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-12 w-12 shrink-0 rounded-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden')">
+                            <span class="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full admin-avatar text-base font-bold">{{ mb_substr($user->name, 0, 1) }}</span>
                         @else
-                            <span class="flex h-12 w-12 shrink-0 items-center justify-center admin-avatar text-base font-bold">{{ mb_substr($user->name, 0, 1) }}</span>
+                            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full admin-avatar text-base font-bold">{{ mb_substr($user->name, 0, 1) }}</span>
                         @endif
                         <div class="min-w-0">
                             <p class="text-xs font-bold uppercase tracking-[.12em] admin-accent">User details</p>
