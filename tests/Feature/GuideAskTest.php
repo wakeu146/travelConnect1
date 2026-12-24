@@ -12,7 +12,7 @@ class GuideAskTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_logged_in_roles_see_a_role_specific_tc_guide_greeting(): void
+    public function test_logged_in_roles_see_a_role_specific_tc_guide_greeting_once_per_login_session(): void
     {
         foreach ([
             [UserRole::TRAVELER, 'Planning a trip? I can help you use TravelConnect.'],
@@ -25,7 +25,20 @@ class GuideAskTest extends TestCase
                 ->withSession(['locale' => 'en'])
                 ->get(route('contact'))
                 ->assertOk()
-                ->assertSee($greeting);
+                ->assertSee($greeting)
+                ->assertSee('data-tc-guide-greeting-visible="true"', false);
+
+            $this->get(route('faq'))
+                ->assertOk()
+                ->assertSee('data-tc-guide-greeting-visible="false"', false);
+
+            $this->post(route('logout'))
+                ->assertRedirect(route('home'));
+
+            $this->actingAs($user)
+                ->get(route('contact'))
+                ->assertOk()
+                ->assertSee('data-tc-guide-greeting-visible="true"', false);
         }
     }
 
