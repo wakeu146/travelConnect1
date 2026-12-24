@@ -1988,6 +1988,135 @@ body.dashboard-dark [data-scroll-to-top]:hover,
     backdrop-filter: blur(2px);
 }
 
+.admin-active-bg {
+    background: var(--admin-active-bg);
+}
+
+.admin-primary-action {
+    background: var(--admin-accent);
+    color: #ffffff;
+    transition: filter 140ms ease, transform 140ms ease;
+}
+
+.admin-primary-action:hover {
+    filter: brightness(0.94);
+}
+
+.admin-primary-action:active,
+.admin-secondary-action:active,
+.admin-trash-button:active {
+    transform: scale(0.97);
+}
+
+.admin-secondary-action {
+    background: var(--admin-surface);
+    color: var(--admin-text);
+    transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.admin-secondary-action:hover {
+    background: var(--admin-surface-soft);
+}
+
+.admin-announcement-section,
+.admin-announcement-row {
+    background: var(--admin-surface);
+    box-shadow: 0 1px 2px rgba(23, 48, 66, 0.03);
+}
+
+.admin-audience-option,
+.admin-recipient-card {
+    background: var(--admin-surface);
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.admin-audience-option:hover,
+.admin-recipient-card:hover {
+    background: var(--admin-surface-soft);
+}
+
+.admin-audience-option:has(input:checked),
+.admin-recipient-card:has(input:checked) {
+    border-color: var(--admin-accent);
+    background: var(--admin-active-bg);
+}
+
+.admin-trash-button {
+    color: #b94a3d;
+    background: color-mix(in srgb, #b94a3d 8%, var(--admin-surface));
+    transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.admin-trash-button:hover {
+    color: #9e3529;
+    background: color-mix(in srgb, #b94a3d 14%, var(--admin-surface));
+}
+
+.admin-dashboard :where(
+    button,
+    a,
+    article,
+    section,
+    label,
+    input,
+    textarea,
+    select,
+    [class*="rounded"]
+) {
+    border-radius: 0 !important;
+}
+
+.admin-audience-option.is-selected,
+.admin-recipient-card.is-selected {
+    border-width: 2px;
+    border-color: var(--admin-accent);
+    background: var(--admin-active-bg);
+}
+
+.admin-recipient-card,
+.admin-audience-option {
+    cursor: pointer;
+}
+
+.admin-modal-backdrop {
+    background: rgba(8, 20, 29, 0.62);
+    backdrop-filter: blur(3px);
+}
+
+.admin-modal,
+.admin-modal dl,
+.admin-modal-grid {
+    background: var(--admin-surface);
+}
+
+.admin-modal dl.bg-white {
+    background: var(--admin-surface);
+}
+
+.admin-modal {
+    box-shadow: 0 24px 70px rgba(8, 20, 29, 0.32);
+}
+
+.admin-modal-field {
+    background: var(--admin-surface-soft);
+    border-color: var(--admin-border);
+}
+
+.admin-modal [data-modal-scroll] {
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 639px) {
+    .admin-modal {
+        height: 100dvh;
+        max-height: 100dvh;
+        border-right: 0;
+        border-left: 0;
+        border-bottom: 0;
+    }
+}
+
 .admin-skip-link {
     position: fixed;
     left: 1rem;

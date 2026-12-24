@@ -92,6 +92,28 @@ class AdminDashboardControllerTest extends TestCase
             ->assertDontSee('data-agency-shell', false);
     }
 
+    public function test_announcement_navigation_pages_redirect_to_the_announcement_module(): void
+    {
+        $admin = User::factory()->withRole(UserRole::ADMIN)->create();
+        $this->actingAs($admin)->withSession([
+            'admin_login.verified_user_id' => $admin->id,
+            'admin_login.session_version' => $admin->admin_session_version,
+            'admin_login.verified_at' => now()->timestamp,
+            'admin_login.last_activity' => now()->timestamp,
+        ]);
+
+        $redirects = [
+            'all_announcements' => ['admin.announcements.index', ['lang' => 'en']],
+            'create_announcement' => ['admin.announcements.create', ['lang' => 'en']],
+            'delivery_history' => ['admin.announcements.index', ['lang' => 'en', 'history' => 1]],
+        ];
+
+        foreach ($redirects as $page => [$targetRoute, $routeParameters]) {
+            $this->get(route('admin.dashboard.page', ['page' => $page]))
+                ->assertRedirect(route($targetRoute, $routeParameters));
+        }
+    }
+
     public function test_verified_admin_can_render_all_navigation_destinations(): void
     {
         $admin = User::factory()->withRole(UserRole::ADMIN)->create();
