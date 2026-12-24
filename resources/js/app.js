@@ -434,7 +434,9 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 	const panel = guide.querySelector('[data-tc-guide-panel]');
 	const toggle = guide.querySelector('[data-tc-guide-toggle]');
 	const close = guide.querySelector('[data-tc-guide-close]');
+	const greetingWrap = guide.querySelector('[data-tc-guide-greeting-wrap]');
 	const greeting = guide.querySelector('[data-tc-guide-greeting]');
+	const greetingDismiss = guide.querySelector('[data-tc-guide-greeting-dismiss]');
 	const greetingCopy = guide.querySelector('[data-tc-guide-greeting-copy]');
 	const greetingOptions = Array.from(guide.querySelectorAll('[data-tc-guide-greeting-option]'));
 	const scrollLatest = guide.querySelector('[data-tc-guide-scroll-latest]');
@@ -500,7 +502,7 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 		toggle?.setAttribute('aria-expanded', String(isOpen));
 		if (isOpen) {
 			window.clearTimeout(greetingRotationTimer);
-			greeting?.classList.add('hidden');
+			greetingWrap?.classList.add('hidden');
 			setStatus(activeStatus);
 			window.requestAnimationFrame(updateScrollLatestButton);
 			input?.focus();
@@ -511,6 +513,11 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 
 	toggle?.addEventListener('click', () => setOpen(panel?.classList.contains('hidden') === true));
 	greeting?.addEventListener('click', () => setOpen(true));
+	greetingDismiss?.addEventListener('click', () => {
+		window.clearTimeout(greetingRotationTimer);
+		greetingWrap?.classList.add('hidden');
+		toggle?.focus();
+	});
 	close?.addEventListener('click', () => setOpen(false));
 	messages?.addEventListener('scroll', updateScrollLatestButton, { passive: true });
 	scrollLatest?.addEventListener('click', scrollToLatestMessage);

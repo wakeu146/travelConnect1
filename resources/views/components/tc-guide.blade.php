@@ -96,15 +96,20 @@
             </button>
         </form>
     </section>
-    <button type="button" data-tc-guide-greeting class="flex max-w-[min(19rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-[#dbe3e5] bg-white px-4 py-3 text-left shadow-[0_8px_24px_rgba(23,48,66,0.16)]" aria-label="{{ $guideLanguage === 'fr' ? 'Ouvrir TC Guide' : 'Open TC Guide' }}">
-        <img src="{{ asset('images/tc-guide-bot.jpeg') }}" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover">
-        <span class="text-sm leading-5 text-[#173042]">
-            <span data-tc-guide-greeting-copy>{{ $guideGreetingMessages[0] }}</span>
-            @foreach (array_slice($guideGreetingMessages, 1) as $greetingMessage)
-                <span data-tc-guide-greeting-option class="hidden">{{ $greetingMessage }}</span>
-            @endforeach
-        </span>
-    </button>
+    <div data-tc-guide-greeting-wrap class="relative max-w-[min(19rem,calc(100vw-2rem))]">
+        <button type="button" data-tc-guide-greeting class="flex max-w-full items-center gap-3 rounded-2xl border border-[#dbe3e5] bg-white py-3 pl-4 pr-10 text-left shadow-[0_8px_24px_rgba(23,48,66,0.16)]" aria-label="{{ $guideLanguage === 'fr' ? 'Ouvrir TC Guide' : 'Open TC Guide' }}">
+            <img src="{{ asset('images/tc-guide-bot.jpeg') }}" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover">
+            <span class="text-sm leading-5 text-[#173042]">
+                <span data-tc-guide-greeting-copy>{{ $guideGreetingMessages[0] }}</span>
+                @foreach (array_slice($guideGreetingMessages, 1) as $greetingMessage)
+                    <span data-tc-guide-greeting-option class="hidden">{{ $greetingMessage }}</span>
+                @endforeach
+            </span>
+        </button>
+        <button type="button" data-tc-guide-greeting-dismiss class="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full text-[#607985] hover:bg-[#f1f6f4] hover:text-[#173042] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6259d9]" aria-label="{{ $guideLanguage === 'fr' ? 'Fermer le message de TC Guide' : 'Dismiss TC Guide greeting' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </div>
     <div class="relative h-16 w-16 shrink-0">
         <span data-tc-guide-ripple aria-hidden="true" class="pointer-events-none absolute -inset-1.5 rounded-full border border-[#6259d9]/45 opacity-0"></span>
         <span data-tc-guide-ripple aria-hidden="true" class="pointer-events-none absolute -inset-1.5 rounded-full border border-[#6259d9]/35 opacity-0"></span>
