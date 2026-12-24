@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
+use App\Mail\AgencyCustomTravelRequestReceivedMail;
 use App\Models\Agency;
 use App\Models\AgencyDocument;
 use App\Models\Booking;
@@ -13,6 +14,7 @@ use App\Models\TravelRequestProposal;
 use App\Models\User;
 use App\Notifications\AdminCustomRequestReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -22,6 +24,8 @@ class CustomTravelRequestWorkflowTest extends TestCase
 
     public function test_traveler_publishes_to_selected_eligible_agencies_only(): void
     {
+        Mail::fake();
+
         $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
         $admin = User::factory()->withRole(UserRole::ADMIN)->create();
         $selectedAgency = $this->verifiedAgency();
@@ -45,6 +49,16 @@ class CustomTravelRequestWorkflowTest extends TestCase
         $this->assertSame(1, $selectedAgency->owner->notifications()->whereJsonContains('data->type', 'custom_request')->count());
         $this->assertSame(0, $otherAgency->owner->notifications()->count());
         $this->assertSame(0, $unverifiedAgency->owner->notifications()->count());
+        Mail::assertSent(
+            AgencyCustomTravelRequestReceivedMail::class,
+            function (AgencyCustomTravelRequestReceivedMail $mail) use ($selectedAgency, $travelRequest): bool {
+                $mail->assertSeeInHtml($travelRequest->title);
+
+                return $mail->hasTo($selectedAgency->owner->email)
+                    && $mail->travelRequest->is($travelRequest);
+            },
+        );
+        Mail::assertSentCount(1);
         $adminNotification = $admin->notifications()
             ->where('type', AdminCustomRequestReceived::class)
             ->firstOrFail();
@@ -213,6 +227,8 @@ class CustomTravelRequestWorkflowTest extends TestCase
 
     public function test_traveler_can_share_with_all_verified_active_agencies_and_cannot_target_an_unverified_agency(): void
     {
+        Mail::fake();
+
         $traveler = User::factory()->create(['role' => UserRole::TRAVELER]);
         $firstAgency = $this->verifiedAgency();
         $secondAgency = $this->verifiedAgency();
@@ -231,6 +247,17 @@ class CustomTravelRequestWorkflowTest extends TestCase
             $travelRequest->recipients()->pluck('agency_id')->all(),
         );
         $this->assertSame('all', $travelRequest->sharing_mode);
+        Mail::assertSent(
+            AgencyCustomTravelRequestReceivedMail::class,
+            fn (AgencyCustomTravelRequestReceivedMail $mail): bool => $mail->hasTo($firstAgency->owner->email)
+                && $mail->travelRequest->is($travelRequest),
+        );
+        Mail::assertSent(
+            AgencyCustomTravelRequestReceivedMail::class,
+            fn (AgencyCustomTravelRequestReceivedMail $mail): bool => $mail->hasTo($secondAgency->owner->email)
+                && $mail->travelRequest->is($travelRequest),
+        );
+        Mail::assertSentCount(2);
 
         $this->actingAs(User::factory()->create(['role' => UserRole::TRAVELER]))
             ->post(route('account.custom-requests.store'), $this->requestPayload(
