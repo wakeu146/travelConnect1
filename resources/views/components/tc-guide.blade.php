@@ -96,7 +96,7 @@
             </button>
         </form>
     </section>
-    <div data-tc-guide-greeting-wrap class="relative max-w-[min(19rem,calc(100vw-2rem))]">
+    <div data-tc-guide-greeting-wrap data-tc-guide-greeting-visible="{{ $tcGuideGreetingVisible ? 'true' : 'false' }}" class="relative max-w-[min(19rem,calc(100vw-2rem))] {{ $tcGuideGreetingVisible ? '' : 'hidden' }}">
         <button type="button" data-tc-guide-greeting class="flex max-w-full items-center gap-3 rounded-2xl border border-[#dbe3e5] bg-white py-3 pl-4 pr-10 text-left shadow-[0_8px_24px_rgba(23,48,66,0.16)]" aria-label="{{ $guideLanguage === 'fr' ? 'Ouvrir TC Guide' : 'Open TC Guide' }}">
             <img src="{{ asset('images/tc-guide-bot.jpeg') }}" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover">
             <span class="text-sm leading-5 text-[#173042]">

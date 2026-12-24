@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsurePendingAdminLogin;
 use App\Http\Middleware\EnsureTraveler;
 use App\Http\Middleware\PreventAuthenticatedWorkspaceCaching;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ShareTcGuideGreetingVisibility;
 use App\Http\Middleware\UpdateUserPresence;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->appendToGroup('web', SetLocale::class);
         $middleware->appendToGroup('web', UpdateUserPresence::class);
+        $middleware->appendToGroup('web', ShareTcGuideGreetingVisibility::class);
         $middleware->alias([
             'agency-owner' => EnsureAgencyOwner::class,
             'traveler' => EnsureTraveler::class,
