@@ -57,7 +57,7 @@
     <section data-tc-guide-panel class="relative hidden h-[min(34rem,calc(100vh-7rem))] w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#cbd9d8] bg-[#fbfaf7] shadow-[0_20px_48px_rgba(23,48,66,0.22)]" aria-label="{{ $guideLanguage === 'fr' ? 'Conversation avec TC Guide' : 'Conversation with TC Guide' }}">
         <header class="flex h-[4.75rem] items-center justify-between gap-3 border-b border-[#dbe3e5] bg-white px-4">
             <div class="flex min-w-0 items-center gap-3">
-                <img src="{{ asset('images/tc-guide-bot.jpeg') }}" alt="" class="h-11 w-11 shrink-0 rounded-full object-cover">
+                <x-tc-guide-avatar class="h-11 w-11" />
                 <div class="min-w-0">
                     <p class="truncate text-sm font-bold text-[#173042]">TC Guide</p>
                     <p class="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#607985]">
@@ -74,7 +74,7 @@
         </header>
         <div data-tc-guide-messages class="h-[calc(100%-11.25rem)] overflow-y-auto px-4 py-4" aria-live="polite">
             <div data-tc-guide-welcome class="flex items-start gap-2">
-                <img src="{{ asset('images/tc-guide-bot.jpeg') }}" alt="" class="mt-1 h-8 w-8 shrink-0 rounded-full object-cover">
+                <x-tc-guide-avatar class="mt-1 h-8 w-8" />
                 <p class="max-w-[15rem] rounded-2xl rounded-tl-sm border border-[#dfe8e5] bg-white px-3 py-2.5 text-[13px] leading-5 text-[#173042] shadow-sm">
                     {{ $guideLanguage === 'fr'
                         ? 'Bonjour. Comment puis-je vous aider avec TravelConnect ?'
@@ -96,9 +96,13 @@
             </button>
         </form>
     </section>
-    <div data-tc-guide-greeting-wrap data-tc-guide-greeting-visible="{{ $tcGuideGreetingVisible ? 'true' : 'false' }}" class="relative max-w-[min(19rem,calc(100vw-2rem))] {{ $tcGuideGreetingVisible ? '' : 'hidden' }}">
+    <div data-tc-guide-greeting-wrap
+         data-tc-guide-greeting-visible="{{ $tcGuideGreetingVisible ? 'true' : 'false' }}"
+         data-tc-guide-greeting-delay-ms="{{ $tcGuideGreetingDelayMs }}"
+         data-tc-guide-greeting-dismiss-url="{{ route('guide.greeting.dismiss') }}"
+         class="relative max-w-[min(19rem,calc(100vw-2rem))] {{ $tcGuideGreetingVisible ? '' : 'hidden' }}">
         <button type="button" data-tc-guide-greeting class="flex max-w-full items-center gap-3 rounded-2xl border border-[#dbe3e5] bg-white py-3 pl-4 pr-10 text-left shadow-[0_8px_24px_rgba(23,48,66,0.16)]" aria-label="{{ $guideLanguage === 'fr' ? 'Ouvrir TC Guide' : 'Open TC Guide' }}">
-            <img src="{{ asset('images/tc-guide-bot.jpeg') }}" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover">
+            <x-tc-guide-avatar class="h-10 w-10" />
             <span class="text-sm leading-5 text-[#173042]">
                 <span data-tc-guide-greeting-copy>{{ $guideGreetingMessages[0] }}</span>
                 @foreach (array_slice($guideGreetingMessages, 1) as $greetingMessage)
@@ -114,7 +118,7 @@
         <span data-tc-guide-ripple aria-hidden="true" class="pointer-events-none absolute -inset-1.5 rounded-full border border-[#6259d9]/45 opacity-0"></span>
         <span data-tc-guide-ripple aria-hidden="true" class="pointer-events-none absolute -inset-1.5 rounded-full border border-[#6259d9]/35 opacity-0"></span>
         <button type="button" data-tc-guide-toggle class="relative z-10 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#173042] shadow-[0_12px_30px_rgba(23,48,66,0.28)] ring-1 ring-[#cbd9d8] hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-0 focus-visible:border-[#e76f51] motion-safe:transition" aria-label="{{ $guideLanguage === 'fr' ? 'Ouvrir TC Guide' : 'Open TC Guide' }}" aria-expanded="false">
-            <img src="{{ asset('images/tc-guide-bot.jpeg') }}" alt="" class="h-full w-full rounded-full object-cover">
+            <x-tc-guide-avatar class="h-full w-full" />
         </button>
     </div>
 </aside>

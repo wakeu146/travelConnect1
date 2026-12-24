@@ -12,8 +12,10 @@ class GuideAskTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_logged_in_roles_see_a_role_specific_tc_guide_greeting_once_per_login_session(): void
+    public function test_logged_in_roles_can_dismiss_tc_guide_greeting_for_ten_minutes(): void
     {
+        $this->travelTo('2026-12-24 12:00:00');
+
         foreach ([
             [UserRole::TRAVELER, 'Planning a trip? I can help you use TravelConnect.'],
             [UserRole::AGENCY_OWNER, 'Need a hand with your agency workspace?'],
@@ -28,9 +30,32 @@ class GuideAskTest extends TestCase
                 ->assertSee($greeting)
                 ->assertSee('data-tc-guide-greeting-visible="true"', false);
 
+            $this->postJson(route('guide.greeting.dismiss'))
+                ->assertOk()
+                ->assertJsonPath('delay_ms', 600000);
+
             $this->get(route('faq'))
                 ->assertOk()
-                ->assertSee('data-tc-guide-greeting-visible="false"', false);
+                ->assertSee('data-tc-guide-greeting-visible="false"', false)
+                ->assertSee('data-tc-guide-greeting-delay-ms="600000"', false);
+
+            $this->travel(9)->minutes();
+
+            $this->get(route('contact'))
+                ->assertOk()
+                ->assertSee('data-tc-guide-greeting-visible="false"', false)
+                ->assertSee('data-tc-guide-greeting-delay-ms="60000"', false);
+
+            $this->travel(1)->minutes();
+
+            $this->get(route('faq'))
+                ->assertOk()
+                ->assertSee($greeting)
+                ->assertSee('data-tc-guide-greeting-visible="true"', false);
+
+            $this->postJson(route('guide.greeting.dismiss'))
+                ->assertOk()
+                ->assertJsonPath('delay_ms', 600000);
 
             $this->post(route('logout'))
                 ->assertRedirect(route('home'));
