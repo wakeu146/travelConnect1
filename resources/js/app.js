@@ -437,8 +437,10 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 	const greetingWrap = guide.querySelector('[data-tc-guide-greeting-wrap]');
 	const greeting = guide.querySelector('[data-tc-guide-greeting]');
 	const greetingDismiss = guide.querySelector('[data-tc-guide-greeting-dismiss]');
+	const greetingDismissUrl = greetingWrap?.dataset.tcGuideGreetingDismissUrl;
 	const greetingCopy = guide.querySelector('[data-tc-guide-greeting-copy]');
 	const greetingOptions = Array.from(guide.querySelectorAll('[data-tc-guide-greeting-option]'));
+	const initialGreetingDelayMs = Number(greetingWrap?.dataset.tcGuideGreetingDelayMs || 0);
 	const scrollLatest = guide.querySelector('[data-tc-guide-scroll-latest]');
 	const status = guide.querySelector('[data-tc-guide-status]');
 	const form = guide.querySelector('[data-tc-guide-form]');
@@ -451,7 +453,20 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 	const waitingStatus = locale === 'fr' ? 'Je cherche votre réponse...' : 'Finding your answer...';
 	const greetings = [greetingCopy?.textContent.trim(), ...greetingOptions.map((option) => option.textContent.trim())]
 		.filter(Boolean);
+	let greetingAvailable = greetingWrap?.dataset.tcGuideGreetingVisible === 'true';
 	let greetingRotationTimer;
+	let greetingDismissTimer;
+
+	guide.querySelectorAll('[data-tc-guide-avatar-image]').forEach((image) => {
+		const revealImage = () => {
+			image.classList.remove('opacity-0');
+			image.classList.add('opacity-100');
+		};
+
+		image.addEventListener('load', revealImage, { once: true });
+
+		if (image.complete && image.naturalWidth > 0) revealImage();
+	});
 
 	const setStatus = (message) => {
 		if (status) status.textContent = message;
@@ -477,7 +492,7 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 	};
 
 	const showGreetingCycle = () => {
-		if (!greeting || panel?.classList.contains('hidden') !== true || !greetings.length) return;
+		if (!greeting || !greetingAvailable || panel?.classList.contains('hidden') !== true || !greetings.length) return;
 
 		let greetingIndex = 0;
 		const showNextGreeting = () => {
@@ -496,6 +511,28 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 		showNextGreeting();
 	};
 
+	const revealGreeting = () => {
+		greetingAvailable = true;
+		if (panel?.classList.contains('hidden') === true) {
+			greetingWrap?.classList.remove('hidden');
+			showGreetingCycle();
+		}
+	};
+
+	const scheduleGreeting = (delayMs) => {
+		window.clearTimeout(greetingDismissTimer);
+		greetingAvailable = false;
+
+		if (delayMs <= 0) {
+			revealGreeting();
+			return;
+		}
+
+		greetingDismissTimer = window.setTimeout(revealGreeting, delayMs);
+	};
+
+	if (!greetingAvailable) scheduleGreeting(initialGreetingDelayMs);
+
 	const setOpen = (isOpen) => {
 		panel?.classList.toggle('hidden', !isOpen);
 		guide.dataset.guideOpen = String(isOpen);
@@ -508,21 +545,58 @@ document.querySelectorAll('[data-tc-guide]').forEach((guide) => {
 			input?.focus();
 		} else {
 			setStatus(idleStatus);
+			if (greetingAvailable) {
+				greetingWrap?.classList.remove('hidden');
+				showGreetingCycle();
+			}
 		}
 	};
 
 	toggle?.addEventListener('click', () => setOpen(panel?.classList.contains('hidden') === true));
 	greeting?.addEventListener('click', () => setOpen(true));
-	greetingDismiss?.addEventListener('click', () => {
+	greetingDismiss?.addEventListener('click', async () => {
+		if (!greetingDismissUrl || greetingDismiss.disabled) return;
+
 		window.clearTimeout(greetingRotationTimer);
+		greetingDismiss.disabled = true;
 		greetingWrap?.classList.add('hidden');
-		toggle?.focus();
+
+		try {
+			const response = await fetch(greetingDismissUrl, {
+				method: 'POST',
+				headers: {
+					'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+					Accept: 'application/json',
+				},
+			});
+
+			if (!response.ok) {
+				throw new Error(`TC Guide greeting dismissal failed with HTTP ${response.status}.`);
+			}
+
+			const result = await response.json();
+			const delayMs = Number(result.delay_ms);
+
+			if (!Number.isFinite(delayMs) || delayMs <= 0) {
+				throw new Error('TC Guide greeting dismissal returned an invalid cooldown.');
+			}
+
+			greetingWrap.dataset.tcGuideGreetingVisible = 'false';
+			greetingWrap.dataset.tcGuideGreetingDelayMs = String(delayMs);
+			scheduleGreeting(delayMs);
+			toggle?.focus();
+		} catch (error) {
+			greetingWrap?.classList.remove('hidden');
+			console.error('Unable to save the TC Guide greeting dismissal.', error);
+		} finally {
+			greetingDismiss.disabled = false;
+		}
 	});
 	close?.addEventListener('click', () => setOpen(false));
 	messages?.addEventListener('scroll', updateScrollLatestButton, { passive: true });
 	scrollLatest?.addEventListener('click', scrollToLatestMessage);
 	updateScrollLatestButton();
-	showGreetingCycle();
+	if (greetingAvailable) showGreetingCycle();
 
 	form?.addEventListener('submit', async (event) => {
 		event.preventDefault();

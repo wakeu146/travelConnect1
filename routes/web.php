@@ -18,6 +18,7 @@ use App\Http\Controllers\GuideAskController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ReviewReportController;
+use App\Http\Controllers\TcGuideGreetingController;
 use App\Http\Controllers\TravelerConversationController;
 use App\Http\Controllers\TravelerCustomRequestController;
 use App\Http\Controllers\TravelerIssueController;
@@ -103,6 +104,9 @@ Route::get('/robots.txt', fn () => response(file_get_contents(public_path('robot
 Route::post('/api/guide/ask', [GuideAskController::class, 'ask'])
     ->middleware('throttle:tc-guide')
     ->name('guide.ask');
+
+Route::post('/api/guide/greeting/dismiss', [TcGuideGreetingController::class, 'dismiss'])
+    ->name('guide.greeting.dismiss');
 
 Route::get('/', function () {
     if (Auth::check()) {
