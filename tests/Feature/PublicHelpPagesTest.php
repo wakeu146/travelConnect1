@@ -11,12 +11,15 @@ class PublicHelpPagesTest extends TestCase
         $this->withSession(['locale' => 'en'])
             ->get(route('contact'))
             ->assertOk()
-            ->assertSee('Hi! I’m TC Guide. How can I help you today?');
+            ->assertSee('Hi! I’m TC Guide. How can I help you today?')
+            ->assertSee('data-tc-guide-greeting-wrap', false)
+            ->assertSee('aria-label="Dismiss TC Guide greeting"', false);
 
         $this->withSession(['locale' => 'fr'])
             ->get(route('contact'))
             ->assertOk()
-            ->assertSee('Bonjour ! Je suis TC Guide. Comment puis-je vous aider ?');
+            ->assertSee('Bonjour ! Je suis TC Guide. Comment puis-je vous aider ?')
+            ->assertSee('aria-label="Fermer le message de TC Guide"', false);
     }
 
     public function test_how_it_works_explains_how_travelers_can_find_and_assess_agencies(): void

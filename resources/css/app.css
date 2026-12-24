@@ -2160,6 +2160,7 @@ body.dashboard-dark [data-scroll-to-top]:hover,
 
 [data-tc-guide-panel],
 [data-tc-guide-greeting],
+[data-tc-guide-greeting-dismiss],
 [data-tc-guide-toggle] {
     pointer-events: auto;
 }
@@ -2226,6 +2227,15 @@ body.dashboard-dark [data-scroll-to-top]:hover,
 :is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-greeting] {
     border-color: #2a3e4b;
     background-color: #182733;
+    color: #edf3f5;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-greeting-dismiss] {
+    color: #b9c9cf;
+}
+
+:is(body.dashboard-dark [data-tc-guide], [data-admin-shell][data-admin-theme="dark"] ~ [data-tc-guide]) [data-tc-guide-greeting-dismiss]:hover {
+    background-color: #2a3e4b;
     color: #edf3f5;
 }
 
