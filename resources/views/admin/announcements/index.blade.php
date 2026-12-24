@@ -50,7 +50,12 @@
                         </div>
                         <div class="grid gap-1 text-xs">
                             <span class="font-bold admin-heading">{{ ucwords(str_replace('_', ' ', $announcement->audience)) }}</span>
-                            @if ($announcement->recipient)
+                            @if ($announcement->audience === 'specific' && $announcement->recipients->isNotEmpty())
+                                <span class="truncate admin-muted">{{ $announcement->recipients->pluck('name')->take(2)->join(', ') }}</span>
+                                @if ($announcement->recipients->count() > 2)
+                                    <span class="admin-muted">+{{ $announcement->recipients->count() - 2 }} more selected</span>
+                                @endif
+                            @elseif ($announcement->recipient)
                                 <span class="truncate admin-muted">{{ $announcement->recipient->name }} · {{ $announcement->recipient->email }}</span>
                             @else
                                 <span class="admin-muted">{{ $announcement->recipient_count }} recipient{{ $announcement->recipient_count === 1 ? '' : 's' }}</span>

@@ -41,6 +41,9 @@ class AnnouncementMail extends Mailable
             with: [
                 'title' => $this->announcementTitle,
                 'announcementBody' => $this->announcementMessage,
+                'travelConnectDescription' => __('messages.travelconnect_connects_travelers'),
+                'websiteUrl' => route('home'),
+                'contactUrl' => route('contact'),
             ],
         );
     }

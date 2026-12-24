@@ -37,12 +37,13 @@
                 <input type="hidden" name="draft_id" value="{{ $continuingDraftId }}">
             @endif
             <div class="grid gap-5" data-announcement-sections>
-                @php($initialSection = $copiedSections[0] ?? [
+                @php($initialSection = $initialSections[0] ?? [
                     'title' => old('announcements.0.title', ''),
                     'message' => old('announcements.0.message', ''),
                     'audience' => old('announcements.0.audience', 'everyone'),
-                    'recipient_id' => old('announcements.0.recipient_id'),
+                    'recipient_ids' => old('announcements.0.recipient_ids', []),
                 ])
+                @php($selectedRecipientIds = array_map('strval', (array) old('announcements.0.recipient_ids', $initialSection['recipient_ids'] ?? [])))
 
                 <section class="admin-announcement-section grid gap-5 border p-4 sm:p-6" data-announcement-section>
                     <div class="flex items-center justify-between gap-3">
@@ -79,7 +80,7 @@
                                 'admins' => ['Admins', 'All administrators', 'shield'],
                                 'travelers' => ['Travelers', 'Traveler accounts', 'user'],
                                 'agencies' => ['Agencies', 'Agency owners', 'building'],
-                                'specific' => ['Specific user', 'Choose one account', 'user_plus'],
+                                'specific' => ['Specific users', 'Choose one or more accounts', 'user_plus'],
                             ] as $value => [$label, $description, $icon])
                                 <button type="button" class="admin-audience-option flex w-full cursor-pointer items-center gap-3 border p-3 text-left" data-audience-option data-audience="{{ $value }}" @class(['is-selected' => $initialSection['audience'] === $value])>
                                     <span class="flex h-9 w-9 shrink-0 items-center justify-center admin-active-bg admin-accent"><x-admin.icon :name="$icon" class="h-4.5 w-4.5" /></span>
@@ -95,41 +96,42 @@
                     <div class="hidden grid gap-3 border-t pt-5 admin-border" data-specific-recipient>
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <p class="text-sm font-bold admin-heading">Select a specific user</p>
+                                <p class="text-sm font-bold admin-heading">Select specific users</p>
                                 <p class="mt-1 text-xs admin-muted">{{ $users->count() }} active users available</p>
                             </div>
                             <input type="search" placeholder="Search name or email" class="admin-input h-10 w-full max-w-xs border px-3 text-sm" data-recipient-search>
                         </div>
-                        <input type="hidden" name="announcements[0][recipient_id]" value="{{ $initialSection['recipient_id'] }}" data-recipient-input>
+                        <p class="text-xs font-semibold admin-muted" aria-live="polite" data-selected-recipient-count>{{ count($selectedRecipientIds) }} selected</p>
                         <div class="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2" data-recipient-list>
                             @foreach ($users as $user)
-                                <div class="admin-recipient-card grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 border p-3" data-recipient-card data-recipient-id="{{ $user->id }}" data-search-text="{{ strtolower($user->name.' '.$user->email.' '.str_replace('_', ' ', $user->role->value)) }}" @class(['is-selected' => (string) $initialSection['recipient_id'] === (string) $user->id])>
+                                <div class="admin-recipient-card grid grid-cols-[auto_2.5rem_minmax(0,1fr)] items-center gap-3 border p-3" data-recipient-card data-recipient-id="{{ $user->id }}" data-search-text="{{ strtolower($user->name.' '.$user->email.' '.str_replace('_', ' ', $user->role->value)) }}">
+                                    <input type="checkbox" name="announcements[0][recipient_ids][]" value="{{ $user->id }}" class="h-4 w-4 accent-[var(--admin-accent)]" aria-label="Select {{ $user->name }}" data-recipient-input @checked(in_array((string) $user->id, $selectedRecipientIds, true))>
                                     <span class="flex h-10 w-10 items-center justify-center admin-avatar text-sm font-bold">{{ mb_substr($user->name, 0, 1) }}</span>
                                     <div class="min-w-0">
                                         <span class="block truncate text-sm font-bold admin-heading">{{ $user->name }}</span>
                                         <span class="block truncate text-xs admin-muted">{{ $user->email }}</span>
                                         <span class="mt-1 block text-[11px] font-semibold admin-accent">{{ ucwords(str_replace('_', ' ', $user->role->value)) }}@if($user->phone) · {{ $user->phone }}@endif</span>
-                                        <button type="button" class="admin-secondary-action mt-2 inline-flex min-h-8 items-center border px-2.5 text-xs font-bold" data-open-user-modal="user-modal-{{ $user->id }}">
-                                            View full info
-                                        </button>
                                     </div>
+                                    <button type="button" class="admin-secondary-action col-start-3 inline-flex min-h-8 items-center border px-2.5 text-xs font-bold" data-open-user-modal="user-modal-{{ $user->id }}">
+                                        View details
+                                    </button>
                                 </div>
                             @endforeach
                         </div>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-end gap-3 border-t pt-4 admin-border">
-                        <button type="submit" name="section_action" value="0:draft" class="admin-secondary-action inline-flex min-h-10 items-center border px-4 text-sm font-bold" data-section-action="draft">Save as draft</button>
+                        <button type="submit" name="section_action" value="0:draft" class="admin-secondary-action inline-flex min-h-10 items-center border px-4 text-sm font-bold" data-section-action="draft">Save this announcement</button>
                         <button type="submit" name="section_action" value="0:send" class="admin-primary-action inline-flex min-h-10 items-center gap-2 px-4 text-sm font-bold" data-section-action="send">
                             <x-admin.icon name="send" class="h-4 w-4" />
-                            Send announcement
+                            Send this announcement
                         </button>
                     </div>
                 </section>
             </div>
 
             <div class="sticky bottom-20 z-20 flex flex-wrap items-center justify-end gap-3 border-t pt-4 admin-border sm:bottom-20">
-                <button type="submit" name="action" value="draft" class="admin-secondary-action inline-flex min-h-11 items-center border px-5 text-sm font-bold">Save as draft — all forms</button>
+                <button type="submit" name="action" value="draft" class="admin-secondary-action inline-flex min-h-11 items-center border px-5 text-sm font-bold">Save all as drafts</button>
                 <button type="submit" name="action" value="send" class="admin-primary-action inline-flex min-h-11 items-center gap-2 px-5 text-sm font-bold">
                     <x-admin.icon name="send" class="h-4 w-4" />
                     Send all announcements
@@ -151,7 +153,7 @@
                             <span class="flex h-12 w-12 shrink-0 items-center justify-center admin-avatar text-base font-bold">{{ mb_substr($user->name, 0, 1) }}</span>
                         @endif
                         <div class="min-w-0">
-                            <p class="text-xs font-bold uppercase tracking-[.12em] admin-accent">Full user information</p>
+                            <p class="text-xs font-bold uppercase tracking-[.12em] admin-accent">User details</p>
                             <h2 id="user-modal-title-{{ $user->id }}" class="truncate text-lg font-extrabold admin-heading">{{ $user->name }}</h2>
                         </div>
                     </div>
@@ -160,52 +162,19 @@
                     </button>
                 </header>
                 <div class="grid min-h-0 flex-1 gap-5 overflow-y-auto overscroll-contain p-5 sm:p-7" data-modal-scroll>
-                    <section class="grid gap-3 border p-4 sm:grid-cols-3 sm:p-5" aria-label="User summary">
-                        <div class="grid gap-1">
-                            <span class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Account type</span>
-                            <strong class="text-sm admin-heading">{{ ucwords(str_replace('_', ' ', $user->role->value)) }}</strong>
-                        </div>
-                        <div class="grid gap-1">
-                            <span class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Email status</span>
-                            <strong class="text-sm admin-heading">{{ $user->email_verified_at ? 'Verified' : 'Not verified' }}</strong>
-                        </div>
-                        <div class="grid gap-1">
-                            <span class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Member since</span>
-                            <strong class="text-sm admin-heading">{{ $user->created_at?->format('d M Y') ?? 'Not provided' }}</strong>
-                        </div>
-                    </section>
-
                     <section class="grid gap-3">
                         <div class="flex items-center justify-between gap-3">
-                            <h3 class="text-sm font-extrabold admin-heading">Account details</h3>
-                            <span class="border px-2 py-1 text-[10px] font-bold uppercase tracking-[.08em] admin-muted">Complete record</span>
+                            <h3 class="text-sm font-extrabold admin-heading">Contact details</h3>
                         </div>
-                        <dl class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                            @foreach ($user->getAttributes() as $field => $value)
-                                @if (! in_array($field, ['password', 'remember_token'], true))
-                                    <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
-                                        <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">{{ str_replace('_', ' ', $field) }}</dt>
-                                        <dd class="break-words font-semibold admin-heading">
-                                            @switch($field)
-                                                @case('email_verified_at')
-                                                    {{ $value ? \Illuminate\Support\Carbon::parse($value)->format('d M Y, H:i') : 'Not verified' }}
-                                                    @break
-                                                @case('role')
-                                                    {{ ucwords(str_replace('_', ' ', (string) $value)) }}
-                                                    @break
-                                                @case('profile_photo_path')
-                                                    {{ $value ?: 'No profile photo' }}
-                                                    @break
-                                                @case('google_id')
-                                                    {{ $value ?: 'Not linked' }}
-                                                    @break
-                                                @default
-                                                    {{ $value === null || $value === '' ? 'Not provided' : $value }}
-                                            @endswitch
-                                        </dd>
-                                    </div>
-                                @endif
-                            @endforeach
+                        <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                            <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
+                                <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Email</dt>
+                                <dd class="break-words font-semibold admin-heading">{{ $user->email }}</dd>
+                            </div>
+                            <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
+                                <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Phone</dt>
+                                <dd class="break-words font-semibold admin-heading">{{ $user->phone ?: 'Not provided' }}</dd>
+                            </div>
                         </dl>
                     </section>
 
@@ -213,18 +182,42 @@
                         <section class="grid gap-3">
                             <h3 class="text-sm font-extrabold admin-heading">Agency profile</h3>
                             <dl class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                                @foreach ($user->agency->getAttributes() as $field => $value)
-                                    <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
-                                        <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">{{ str_replace('_', ' ', $field) }}</dt>
-                                        <dd class="break-words font-semibold admin-heading">{{ $value === null || $value === '' ? 'Not provided' : $value }}</dd>
-                                    </div>
-                                @endforeach
                                 <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
-                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">countries</dt>
+                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Agency name</dt>
+                                    <dd class="break-words font-semibold admin-heading">{{ $user->agency->company_name }}</dd>
+                                </div>
+                                <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
+                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Verification status</dt>
+                                    <dd class="break-words font-semibold admin-heading">{{ ucfirst($user->agency->verification_status->value) }}</dd>
+                                </div>
+                                <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
+                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Trust score</dt>
+                                    <dd class="break-words font-semibold admin-heading">{{ $user->agency->trust_score }}</dd>
+                                </div>
+                                <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
+                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Agency email</dt>
+                                    <dd class="break-words font-semibold admin-heading">{{ $user->agency->email ?: 'Not provided' }}</dd>
+                                </div>
+                                <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
+                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Agency phone</dt>
+                                    <dd class="break-words font-semibold admin-heading">{{ $user->agency->phone ?: 'Not provided' }}</dd>
+                                </div>
+                                <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
+                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Website</dt>
+                                    <dd class="break-words font-semibold admin-heading">{{ $user->agency->website ?: 'Not provided' }}</dd>
+                                </div>
+                                @if ($user->agency->description)
+                                    <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field sm:col-span-2 lg:col-span-3">
+                                        <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Description</dt>
+                                        <dd class="break-words font-semibold admin-heading">{{ $user->agency->description }}</dd>
+                                    </div>
+                                @endif
+                                <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
+                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Countries served</dt>
                                     <dd class="break-words font-semibold admin-heading">{{ $user->agency->countries->pluck('name')->join(', ') ?: 'Not provided' }}</dd>
                                 </div>
                                 <div class="grid min-h-20 content-start gap-1 border p-3 admin-modal-field">
-                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">services</dt>
+                                    <dt class="text-[11px] font-bold uppercase tracking-[.08em] admin-muted">Services</dt>
                                     <dd class="break-words font-semibold admin-heading">{{ $user->agency->services->pluck('name')->join(', ') ?: 'Not provided' }}</dd>
                                 </div>
                             </dl>
@@ -249,7 +242,9 @@
                 const renumber = () => {
                     [...sections.querySelectorAll('[data-announcement-section]')].forEach((section, index) => {
                         section.querySelectorAll('[data-announcement-number], [data-announcement-number-label]').forEach(el => el.textContent = String(index + 1));
-                        section.querySelector('[data-remove-announcement]').classList.toggle('hidden', index === 0);
+                        const removeButton = section.querySelector('[data-remove-announcement]');
+                        removeButton.classList.toggle('hidden', index === 0);
+                        removeButton.classList.toggle('flex', index > 0);
                         section.querySelectorAll('[data-section-action]').forEach(button => {
                             const action = button.dataset.sectionAction;
                             button.value = `${index}:${action}`;
@@ -261,6 +256,10 @@
                 };
 
                 const bindSection = (section) => {
+                    const refreshRecipientCount = () => {
+                        const selectedCount = section.querySelectorAll('[data-recipient-input]:checked').length;
+                        section.querySelector('[data-selected-recipient-count]').textContent = `${selectedCount} selected`;
+                    };
                     const refreshAudience = () => {
                         const audience = section.querySelector('[data-audience-input]')?.value || 'everyone';
                         section.querySelector('[data-specific-recipient]').classList.toggle('hidden', audience !== 'specific');
@@ -277,12 +276,18 @@
                         const query = event.target.value.toLowerCase();
                         section.querySelectorAll('[data-recipient-card]').forEach(card => card.classList.toggle('hidden', !card.dataset.searchText.includes(query)));
                     });
-                    section.querySelectorAll('[data-recipient-card]').forEach(card => {
+                    section.querySelectorAll('[data-recipient-input]').forEach(input => {
+                        const card = input.closest('[data-recipient-card]');
+                        const refreshSelection = () => {
+                            card.classList.toggle('is-selected', input.checked);
+                            refreshRecipientCount();
+                        };
+
+                        input.addEventListener('change', refreshSelection);
                         card.addEventListener('click', (event) => {
                             if (event.target.closest('[data-open-user-modal]')) return;
-                            section.querySelectorAll('[data-recipient-card]').forEach(item => item.classList.remove('is-selected'));
-                            card.classList.add('is-selected');
-                            section.querySelector('[data-recipient-input]').value = card.dataset.recipientId;
+                            if (event.target !== input) input.checked = !input.checked;
+                            refreshSelection();
                         });
                     });
                     section.querySelector('[data-remove-announcement]').addEventListener('click', () => {
@@ -290,6 +295,7 @@
                         renumber();
                     });
                     refreshAudience();
+                    refreshRecipientCount();
                 };
 
                 bindSection(template);
@@ -306,7 +312,9 @@
                     });
                     section.querySelectorAll('input[type="text"], textarea').forEach(el => el.value = '');
                     section.querySelector('[data-audience-input]').value = 'everyone';
-                    section.querySelector('[data-recipient-input]').value = '';
+                    section.querySelectorAll('[data-recipient-input]').forEach(input => {
+                        input.checked = false;
+                    });
                     section.querySelectorAll('[data-audience-option]').forEach((option, index) => option.classList.toggle('is-selected', index === 0));
                     section.querySelectorAll('[data-recipient-card]').forEach(card => card.classList.remove('is-selected'));
                     sections.appendChild(section);

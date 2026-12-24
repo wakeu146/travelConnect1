@@ -25,7 +25,11 @@
                     <tr>
                         <td style="padding:20px 32px;background:#f7f9fa;border-top:1px solid #e4e9ed;font-size:12px;line-height:1.6;color:#697987;">
                             This message was sent by TravelConnect.<br>
-                            <span style="color:#697987;">noreply@travelconnect.cm</span>
+                            <span>{{ $travelConnectDescription }}</span>
+                            <br>
+                            <a href="{{ $websiteUrl }}" style="color:#345c70;">Visit TravelConnect</a>
+                            <span aria-hidden="true"> · </span>
+                            <a href="{{ $contactUrl }}" style="color:#345c70;">Contact support</a>
                         </td>
                     </tr>
                 </table>
