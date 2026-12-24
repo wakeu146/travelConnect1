@@ -1679,20 +1679,6 @@ input:not([type='checkbox']):not([type='radio']) {
     background: color-mix(in srgb, #b94a3d 14%, var(--admin-surface));
 }
 
-.admin-dashboard :where(
-    button,
-    a,
-    article,
-    section,
-    label,
-    input,
-    textarea,
-    select,
-    [class*="rounded"]
-) {
-    border-radius: 0 !important;
-}
-
 .admin-audience-option.is-selected,
 .admin-recipient-card.is-selected {
     border-width: 2px;
