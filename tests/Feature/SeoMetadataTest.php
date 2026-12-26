@@ -32,11 +32,21 @@ class SeoMetadataTest extends TestCase
         $response->assertSee('type="application/ld+json"', false);
         $response->assertDontSee(route('sitemap'), false);
         $response->assertDontSee(__('messages.sitemap'));
-        $response->assertSee('property="og:image" content="https://travelconnect.cm/images/logos/travelconnect-Xmas1.png"', false);
-        $response->assertSee('property="og:image:width" content="660"', false);
-        $response->assertSee('property="og:image:height" content="339"', false);
+        $response->assertSee('property="og:image" content="https://travelconnect.cm/images/logos/travelconnect1.png"', false);
+        $response->assertDontSee('travelconnect-Xmas', false);
+        $response->assertSee('property="og:image:width" content="570"', false);
+        $response->assertSee('property="og:image:height" content="217"', false);
         $response->assertSee('name="robots" content="index, follow"', false);
         $response->assertSee('rel="icon" type="image/png" href="https://travelconnect.cm/images/logos/travelconnect-square.png" sizes="192x192"', false);
+        $response->assertDontSee('href="https://travelconnect.cm/favicon.ico"', false);
+        $faviconPath = public_path('images/logos/travelconnect-square.png');
+        $this->assertFileExists($faviconPath);
+
+        $favicon = imagecreatefrompng($faviconPath);
+        $this->assertSame(127, imagecolorsforindex($favicon, imagecolorat($favicon, 0, 0))['alpha']);
+        $this->assertSame(127, imagecolorsforindex($favicon, imagecolorat($favicon, 96, 96))['alpha']);
+        imagedestroy($favicon);
+
         $response->assertSee('images/destinations/new-york.jpg', false);
     }
 
@@ -93,6 +103,7 @@ class SeoMetadataTest extends TestCase
         $response->assertOk();
         $response->assertSee('name="robots" content="noindex, nofollow"', false);
         $response->assertSee('rel="icon" type="image/png" href="'.asset('images/logos/travelconnect-square.png').'" sizes="192x192"', false);
+        $response->assertDontSee('href="'.asset('favicon.ico').'"', false);
         $response->assertSee('rel="apple-touch-icon" href="'.asset('images/logos/travelconnect-square.png').'"', false);
         $response->assertSee('aria-label="Home"', false);
         $response->assertSee(route('home', ['lang' => 'en']), false);

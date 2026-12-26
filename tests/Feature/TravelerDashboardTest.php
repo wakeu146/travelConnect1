@@ -61,9 +61,10 @@ class TravelerDashboardTest extends TestCase
             ->assertSee('data-mobile-search-input', false)
             ->assertSee('data-mobile-search-filters', false)
             ->assertSee('data-brand-logo-light', false)
-            ->assertSee('images/logos/travelconnect-Xmas1.png', false)
+            ->assertSee('images/logos/travelconnect1.png', false)
             ->assertSee('data-brand-logo-dark', false)
-            ->assertSee('images/logos/travelconnect-Xmas.png', false);
+            ->assertSee('images/logos/travelconnect.png', false)
+            ->assertDontSee('travelconnect-Xmas', false);
         $response->assertSee('Good to see you, Maya Chen.');
         $response->assertSee('North Star Travel');
         $response->assertSee('>1</p>', false);
