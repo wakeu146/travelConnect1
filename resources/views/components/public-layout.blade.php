@@ -9,7 +9,7 @@
     $appUrl = \App\Support\CanonicalUrl::base();
     $pagePath = request()->getPathInfo();
     $canonical = $appUrl.$pagePath;
-    $socialImage = $image ?: $appUrl.'/images/logos/travelconnect-Xmas1.png';
+    $socialImage = $image ?: $appUrl.'/images/logos/travelconnect1.png';
     $structuredData = [
         '@context' => 'https://schema.org',
         '@graph' => array_merge([
@@ -52,7 +52,6 @@
     <link rel="alternate" hreflang="en" href="{{ $appUrl.$pagePath }}?lang=en">
     <link rel="alternate" hreflang="fr" href="{{ $appUrl.$pagePath }}?lang=fr">
     <link rel="alternate" hreflang="x-default" href="{{ $canonical }}">
-    <link rel="icon" type="image/x-icon" href="{{ $appUrl.'/favicon.ico' }}">
     <link rel="icon" type="image/png" href="{{ $appUrl.'/images/logos/travelconnect-square.png' }}" sizes="192x192">
     <link rel="apple-touch-icon" href="{{ $appUrl.'/images/logos/travelconnect-square.png' }}">
     <meta property="og:type" content="website">
@@ -63,8 +62,8 @@
     <meta property="og:url" content="{{ $canonical }}">
     <meta property="og:image" content="{{ $socialImage }}">
     @if (! $image)
-        <meta property="og:image:width" content="660">
-        <meta property="og:image:height" content="339">
+        <meta property="og:image:width" content="570">
+        <meta property="og:image:height" content="217">
     @endif
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $title }}">

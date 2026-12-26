@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" href="{{ asset('images/logos/travelconnect-square.png') }}" sizes="192x192">
     <link rel="apple-touch-icon" href="{{ asset('images/logos/travelconnect-square.png') }}">
     <title>{{ $title ?? 'Account | TravelConnect' }}</title>
