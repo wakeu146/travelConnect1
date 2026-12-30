@@ -17,9 +17,10 @@ class GuideAskController extends Controller
         ]);
 
         $url = (string) config('services.tc_guide.url');
-        $key = (string) config('services.tc_guide.key');
+        $username = (string) config('services.tc_guide.basic_auth_username');
+        $password = (string) config('services.tc_guide.basic_auth_password');
 
-        if ($url === '' || $key === '') {
+        if ($url === '' || (($username === '') !== ($password === ''))) {
             report(new \RuntimeException('TC Guide integration is not configured.'));
 
             return response()->json([
@@ -35,17 +36,21 @@ class GuideAskController extends Controller
         }
 
         try {
-            $response = Http::connectTimeout(3)
+            $pendingRequest = Http::connectTimeout(3)
                 ->timeout(20)
-                ->acceptJson()
-                ->withHeaders(['X-TC-Key' => $key])
-                ->post($url, [
-                    'message' => mb_substr(trim((string) $validated['message']), 0, 2000),
-                    'role' => $this->guideRole($request),
-                    'lang' => $validated['lang'] ?? (app()->getLocale() === 'fr' ? 'fr' : 'en'),
-                    'page' => $validated['page'] ?? '',
-                    'sessionId' => $request->session()->getId(),
-                ]);
+                ->acceptJson();
+
+            if ($username !== '') {
+                $pendingRequest = $pendingRequest->withBasicAuth($username, $password);
+            }
+
+            $response = $pendingRequest->post($url, [
+                'message' => mb_substr(trim((string) $validated['message']), 0, 2000),
+                'role' => $this->guideRole($request),
+                'lang' => $validated['lang'] ?? (app()->getLocale() === 'fr' ? 'fr' : 'en'),
+                'page' => $validated['page'] ?? '',
+                'sessionId' => $request->session()->getId(),
+            ]);
         } catch (\Throwable $exception) {
             report($exception);
 
