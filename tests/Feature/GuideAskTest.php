@@ -71,7 +71,6 @@ class GuideAskTest extends TestCase
     {
         config([
             'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
-            'services.tc_guide.key' => 'server-secret',
         ]);
         Http::preventStrayRequests();
         Http::fake([
@@ -91,19 +90,48 @@ class GuideAskTest extends TestCase
             'lang' => 'en',
         ])
             ->assertOk()
+            ->assertJsonPath('answer', 'Visitor answer')
             ->assertJsonPath('role', 'visitor');
 
         Http::assertSent(fn ($request) => $request->url() === 'https://n8n.example.test/webhook/tc-guide/ask'
-            && $request->header('X-TC-Key') === ['server-secret']
+            && ! $request->hasHeader('X-TC-Key')
             && $request['role'] === 'visitor'
             && $request['lang'] === 'en');
+    }
+
+    public function test_basic_auth_credentials_are_sent_only_from_server_configuration(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+            'services.tc_guide.basic_auth_username' => 'guide-user',
+            'services.tc_guide.basic_auth_password' => 'guide-password',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://n8n.example.test/webhook/tc-guide/ask' => Http::response([
+                'answer' => 'Protected guide reply',
+                'language' => 'en',
+                'role' => 'visitor',
+                'grounded' => true,
+                'sources' => [],
+                'disclosure' => 'AI assistant',
+            ]),
+        ]);
+
+        $this->postJson(route('guide.ask'), ['message' => 'Hello'])
+            ->assertOk()
+            ->assertJsonPath('answer', 'Protected guide reply');
+
+        Http::assertSent(fn ($request) => $request->hasHeader(
+            'Authorization',
+            'Basic '.base64_encode('guide-user:guide-password'),
+        ));
     }
 
     public function test_authenticated_traveler_role_is_injected_server_side(): void
     {
         config([
             'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
-            'services.tc_guide.key' => 'server-secret',
         ]);
         Http::preventStrayRequests();
         Http::fake([
@@ -131,7 +159,6 @@ class GuideAskTest extends TestCase
     {
         config([
             'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
-            'services.tc_guide.key' => 'server-secret',
         ]);
         Http::preventStrayRequests();
         Http::fake([
@@ -158,7 +185,6 @@ class GuideAskTest extends TestCase
     {
         config([
             'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
-            'services.tc_guide.key' => 'server-secret',
         ]);
         Http::preventStrayRequests();
         Http::fake([
@@ -181,17 +207,32 @@ class GuideAskTest extends TestCase
         Http::assertSent(fn ($request) => $request['role'] === 'admin');
     }
 
-    public function test_missing_configuration_returns_safe_failure(): void
+    public function test_missing_webhook_url_returns_safe_failure(): void
     {
         config([
-            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
-            'services.tc_guide.key' => '',
+            'services.tc_guide.url' => '',
         ]);
 
         $this->postJson(route('guide.ask'), ['message' => 'Hello', 'lang' => 'en'])
             ->assertServiceUnavailable()
             ->assertJsonPath('grounded', false)
             ->assertJsonPath('role', 'visitor');
+    }
+
+    public function test_incomplete_basic_auth_configuration_returns_safe_failure(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+            'services.tc_guide.basic_auth_username' => 'guide-user',
+            'services.tc_guide.basic_auth_password' => '',
+        ]);
+        Http::preventStrayRequests();
+
+        $this->postJson(route('guide.ask'), ['message' => 'Hello'])
+            ->assertServiceUnavailable()
+            ->assertJsonPath('grounded', false);
+
+        Http::assertNothingSent();
     }
 
     public function test_message_is_required_and_limited_to_2000_characters(): void
