@@ -153,6 +153,46 @@ class GuideAskTest extends TestCase
         Http::assertSent(fn ($request) => $request->hasHeader('X-TC-Key', 'server-side-test-key'));
     }
 
+    public function test_language_is_detected_from_message_and_uses_browser_hint_for_ambiguous_text(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://n8n.example.test/webhook/tc-guide/ask' => Http::response([
+                'answer' => 'Guide reply',
+                'language' => 'en',
+                'role' => 'visitor',
+                'grounded' => true,
+                'sources' => [],
+                'disclosure' => 'AI assistant',
+            ]),
+        ]);
+
+        $this->postJson(route('guide.ask'), [
+            'message' => 'Comment réserver un voyage ?',
+            'lang' => 'en',
+        ])->assertOk();
+
+        $this->postJson(route('guide.ask'), [
+            'message' => 'How can I book a trip?',
+            'lang' => 'fr',
+        ])->assertOk();
+
+        $this->postJson(route('guide.ask'), [
+            'message' => 'Hi',
+            'lang' => 'fr',
+        ])->assertOk();
+
+        Http::assertSent(fn ($request) => $request['message'] === 'Comment réserver un voyage ?'
+            && $request['lang'] === 'fr');
+        Http::assertSent(fn ($request) => $request['message'] === 'How can I book a trip?'
+            && $request['lang'] === 'en');
+        Http::assertSent(fn ($request) => $request['message'] === 'Hi'
+            && $request['lang'] === 'fr');
+    }
+
     public function test_authenticated_traveler_role_is_injected_server_side(): void
     {
         config([
