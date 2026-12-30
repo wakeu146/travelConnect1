@@ -128,6 +128,31 @@ class GuideAskTest extends TestCase
         ));
     }
 
+    public function test_tc_guide_key_is_sent_as_a_server_side_header_when_configured(): void
+    {
+        config([
+            'services.tc_guide.url' => 'https://n8n.example.test/webhook/tc-guide/ask',
+            'services.tc_guide.key' => 'server-side-test-key',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://n8n.example.test/webhook/tc-guide/ask' => Http::response([
+                'answer' => 'Guide reply',
+                'language' => 'en',
+                'role' => 'visitor',
+                'grounded' => true,
+                'sources' => [],
+                'disclosure' => 'AI assistant',
+            ]),
+        ]);
+
+        $this->postJson(route('guide.ask'), ['message' => 'Hello'])
+            ->assertOk()
+            ->assertJsonPath('answer', 'Guide reply');
+
+        Http::assertSent(fn ($request) => $request->hasHeader('X-TC-Key', 'server-side-test-key'));
+    }
+
     public function test_authenticated_traveler_role_is_injected_server_side(): void
     {
         config([
