@@ -42,7 +42,8 @@ return [
     ],
 
     'tc_guide' => [
-        'url' => env('TC_GUIDE_URL', 'https://n8n.srv1272508.hstgr.cloud/webhook-test/tc-guide/ask'),
+        'url' => env('TC_GUIDE_URL', 'https://n8n.srv1272508.hstgr.cloud/webhook/tc-guide/ask'),
+        'key' => env('TC_GUIDE_KEY'),
         'basic_auth_username' => env('TC_GUIDE_BASIC_AUTH_USERNAME'),
         'basic_auth_password' => env('TC_GUIDE_BASIC_AUTH_PASSWORD'),
     ],

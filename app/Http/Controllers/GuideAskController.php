@@ -17,6 +17,7 @@ class GuideAskController extends Controller
         ]);
 
         $url = (string) config('services.tc_guide.url');
+        $key = (string) config('services.tc_guide.key');
         $username = (string) config('services.tc_guide.basic_auth_username');
         $password = (string) config('services.tc_guide.basic_auth_password');
 
@@ -42,6 +43,10 @@ class GuideAskController extends Controller
 
             if ($username !== '') {
                 $pendingRequest = $pendingRequest->withBasicAuth($username, $password);
+            }
+
+            if ($key !== '') {
+                $pendingRequest = $pendingRequest->withHeader('X-TC-Key', $key);
             }
 
             $response = $pendingRequest->post($url, [
