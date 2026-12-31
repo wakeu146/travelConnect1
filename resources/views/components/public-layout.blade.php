@@ -48,6 +48,7 @@
     <meta name="description" content="{{ $description }}">
     <meta name="robots" content="{{ $robots }}">
     <meta name="theme-color" content="#173042">
+    <meta name="google-adsense-account" content="ca-pub-2431912089481060">
     <link rel="canonical" href="{{ $canonical }}">
     <link rel="alternate" hreflang="en" href="{{ $appUrl.$pagePath }}?lang=en">
     <link rel="alternate" hreflang="fr" href="{{ $appUrl.$pagePath }}?lang=fr">
